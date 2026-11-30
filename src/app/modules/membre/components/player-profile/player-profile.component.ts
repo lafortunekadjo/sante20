@@ -20,11 +20,12 @@ import { NiveauJoueurComponent } from '../../../../shared/components/niveau-joue
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { AccordPipe } from '../../../../core/pipes/accord.pipe';
+import { ProfilNotesComponent } from '../../../../shared/components/profil-notes/profil-notes.component';
 
 @Component({
   selector: 'app-player-profile',
   standalone: true,
-  imports: [AccordPipe, 
+  imports: [ProfilNotesComponent, AccordPipe, 
     CommonModule,
     RouterModule,
     MatCardModule,

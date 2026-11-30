@@ -32,12 +32,14 @@ import { GroupeContextService } from '../../../../core/services/groupe-context.s
 import { DEVISES, DEVISE_PAR_DEFAUT } from '../../../../core/devise';
 import { DevisePipe } from '../../../../core/pipes/devise.pipe';
 import { DeviseService } from '../../../../core/services/devise.service';
+import { NotationConfigComponent } from '../notation-config/notation-config.component';
 
 
 @Component({
   selector: 'app-groupe-config',
   standalone: true,
   imports: [
+    NotationConfigComponent,
     CommonModule,
     ReactiveFormsModule,
     FormsModule,

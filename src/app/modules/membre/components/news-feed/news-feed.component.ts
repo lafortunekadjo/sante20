@@ -48,6 +48,8 @@ import { nomComplet } from '../../../../core/utils/nom';
 import { CATEGORIES_MATCH } from '../../../../core/models/match.model';
 import { FicheMatchService, ResumeFiche } from '../../../../core/services/fiche-match.service';
 import { RouterModule } from '@angular/router';
+import { NotationService } from '../../../../core/services/notation.service';
+import { ClassementNotesComponent } from '../../../../shared/components/classement-notes/classement-notes.component';
 
 // // Interface Exercice
 // interface Exercice {
@@ -62,7 +64,7 @@ import { RouterModule } from '@angular/router';
 @Component({
   selector: 'app-news-feed',
   standalone: true,
-  imports: [DirectCardComponent, RouterModule, ExportClassementComponent, DevisePipe, 
+  imports: [ClassementNotesComponent, DirectCardComponent, RouterModule, ExportClassementComponent, DevisePipe, 
     CommonModule,
     MatCardModule,
     MatButtonModule,
@@ -108,6 +110,9 @@ export class NewsFeedComponent implements OnInit, OnDestroy {
 
   /** Feuilles que ce membre peut saisir (scribe désigné ou saisie ouverte à tous). */
   mesSaisies: ResumeFiche[] = [];
+
+  /** Nombre de coéquipiers que je peux encore noter (notation anonyme par les joueurs). */
+  coequipiersANoter = 0;
 
   // ── Période des classements : la saison en cours (par défaut), une année civile ou tout l'historique
   periodeClassement: 'saison' | 'annee' | 'tout' = 'saison';
@@ -209,6 +214,18 @@ export class NewsFeedComponent implements OnInit, OnDestroy {
     if (vue === 'equipes' && !this.classementEquipes && !this.classementChargement) this.chargerClassementEquipes();
   }
 
+  /** Bornes de la période choisie pour les classements (mêmes règles que le classement des équipes). */
+  private bornesClassement(): { debut?: string; fin?: string } {
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (this.periodeClassement === 'annee') return { debut: `${this.anneeClassement}-01-01`, fin: `${this.anneeClassement}-12-31` };
+    if (this.periodeClassement === 'tout') return { debut: '2000-01-01' };
+    return { debut: this.exerciceDateDebut ? iso(this.exerciceDateDebut) : undefined, fin: this.exerciceDateFin ? iso(this.exerciceDateFin) : undefined };
+  }
+
+  get debutClassement(): string | undefined { return this.bornesClassement().debut; }
+
+  get finClassement(): string | undefined { return this.bornesClassement().fin; }
+
   chargerClassementEquipes(): void {
     const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     this.classementChargement = true;
@@ -257,6 +274,7 @@ export class NewsFeedComponent implements OnInit, OnDestroy {
     private financesService: FinancesService,
     private authService: AuthService,
     private ficheMatchService: FicheMatchService,
+    private notationService: NotationService,
     private statsService: StatsService,
     private presenceService: PresenceService,
     private dialog: MatDialog,
@@ -270,6 +288,8 @@ export class NewsFeedComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.ficheMatchService.mesSaisies().pipe(takeUntil(this.destroy$)).subscribe({ next: l => this.mesSaisies = l, error: () => this.mesSaisies = [] });
+    this.notationService.mesMatchs().pipe(takeUntil(this.destroy$)).subscribe({
+      next: l => this.coequipiersANoter = l.reduce((s, m) => s + m.aNoter, 0), error: () => this.coequipiersANoter = 0 });
     this.groupeId = this.authService.getGroupe();
     this.loadGroupeAndExercice();
     this.loadAnnouncements();

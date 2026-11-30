@@ -688,6 +688,15 @@ export const routes: Routes = [
             path: 'saisies',
             loadComponent: () => import('./modules/membre/components/mes-saisies/mes-saisies.component').then(m => m.MesSaisiesComponent)
           },
+          // Notation anonyme des coéquipiers après un match
+          {
+            path: 'notes',
+            loadComponent: () => import('./modules/membre/components/notes-coequipiers/notes-coequipiers.component').then(m => m.NotesCoequipiersComponent)
+          },
+          {
+            path: 'notes/:matchId',
+            loadComponent: () => import('./modules/membre/components/notes-coequipiers/notes-coequipiers.component').then(m => m.NotesCoequipiersComponent)
+          },
           {
             path: 'saisie/:matchId',
             component: MatchDirectComponent,
@@ -792,6 +801,10 @@ export const routes: Routes = [
           {
             path: 'direct/:matchId',
             component: MatchDirectComponent
+          },
+          {
+            path: 'notation/:matchId',
+            loadComponent: () => import('./modules/responsable/components/notation-match/notation-match.component').then(m => m.NotationMatchComponent)
           },
           {
             path: 'feuilles-a-valider',

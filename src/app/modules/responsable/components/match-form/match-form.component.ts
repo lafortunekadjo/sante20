@@ -478,6 +478,11 @@ export class MatchFormComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
    // Dans votre composant parent
+/** Ouvre la notation des joueurs de ce match (le responsable note après la validation de la feuille). */
+openNotation(match: Match) {
+  this.router.navigate(['/responsable/notation', match.id]);
+}
+
 /** Désigne les membres qui saisiront la feuille de ce match (le responsable valide ensuite). */
 openScribes(match: Match) {
   const ref = this.dialog.open(ScribesDialogComponent, { width: '560px', maxWidth: '95vw', maxHeight: '90vh', data: { matchId: match.id } });
