@@ -105,12 +105,36 @@ export class AppComponent implements OnInit, OnDestroy {
             this.pushNotificationService.init();
           }
 
+          this.accueillirSansGroupe();
+
         } else if (isReady && !this.authService.isLoggedIn()) {
+          this.accueilSansGroupeFait = false;   // la prochaine connexion sera de nouveau accueillie
           // Déconnexion → fermer WebSocket
           this.rxStompService.disconnect();
           // Le token FCM est supprimé par layout.logout()
         }
       });
+  }
+
+  // ── Accueil d'un utilisateur sans 2-0 ─────────────────────
+  private accueilSansGroupeFait = false;
+
+  /**
+   * Un utilisateur connecté qui n'a aucun 2-0 est conduit vers /bienvenue (rejoindre ou créer), quelle que soit la façon dont il
+   * s'est connecté (mot de passe, Google, session déjà ouverte) : c'est le seul endroit qui voit tous ces cas.
+   * Une seule fois par connexion, et seulement depuis les pages d'entrée : s'il part explorer, on ne le ramène pas.
+   */
+  private accueillirSansGroupe(): void {
+    if (this.accueilSansGroupeFait) return;
+    this.accueilSansGroupeFait = true;
+    this.authService.getMesGroupes().subscribe(() => {
+      if (!this.authService.estSansGroupe()) return;
+      // l'adresse réelle du navigateur : au démarrage, la navigation initiale du routeur n'est pas toujours terminée
+      const chemin = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (['/', '/home', '/dashboard', '/membre2', '/login', '/signup'].includes(chemin)) {
+        this.router.navigate(['/bienvenue']);
+      }
+    });
   }
 
   // ── Notification toast ────────────────────────────────────

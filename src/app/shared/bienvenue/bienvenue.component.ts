@@ -30,11 +30,13 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
       <header class="bv-haut">
         <button type="button" class="bv-retour" *ngIf="peutRevenir" (click)="retour()" aria-label="Retour"><mat-icon>arrow_back</mat-icon></button>
         <span class="bv-vide" *ngIf="!peutRevenir"></span>
-        <span class="bv-marque">My<strong>2-0</strong></span>
-        <span class="bv-points" aria-hidden="true">
-          <ng-container *ngIf="indexCreation >= 0"><i *ngFor="let n of [0,1,2]" [class.on]="n <= indexCreation"></i></ng-container>
-        </span>
+        <span class="bv-marque"><img class="bv-logo" src="assets/images/my2-logo-blanc.png" alt="My2-0"></span>
+        <button type="button" class="bv-fermer" *ngIf="etape !== 'pret'" [disabled]="envoi" (click)="fermer()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+        <span class="bv-vide" *ngIf="etape === 'pret'"></span>
       </header>
+      <div class="bv-points" *ngIf="indexCreation >= 0" aria-hidden="true">
+        <i *ngFor="let n of [0,1,2]" [class.on]="n <= indexCreation"></i>
+      </div>
 
       <main class="bv-corps">
         <!-- ── Accueil ── -->
@@ -160,16 +162,10 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
         <button *ngIf="etape === 'envoye'" type="button" class="bv-secondaire" (click)="explorer()">Explorer d'autres 2-0</button>
 
         <button *ngIf="etape === 'nom'" type="button" class="bv-principal" [disabled]="nom.trim().length < 2 || !villeId" (click)="aller('quand')">Continuer</button>
-        <ng-container *ngIf="etape === 'quand'">
-          <button type="button" class="bv-principal" (click)="aller('cartons')">Continuer</button>
-          <button type="button" class="bv-secondaire" (click)="jour = ''; heure = ''; aller('cartons')">Passer</button>
-        </ng-container>
-        <ng-container *ngIf="etape === 'cartons'">
-          <button type="button" class="bv-principal" [disabled]="envoi || !montantsValides" (click)="creer()">
-            <mat-spinner *ngIf="envoi" diameter="22"></mat-spinner><span *ngIf="!envoi">Créer mon 2-0</span>
-          </button>
-          <button type="button" class="bv-secondaire" [disabled]="envoi" (click)="sanctions = false; creer()">Passer et créer</button>
-        </ng-container>
+        <button *ngIf="etape === 'quand'" type="button" class="bv-principal" (click)="aller('cartons')">{{ jour || heure ? 'Continuer' : 'Passer' }}</button>
+        <button *ngIf="etape === 'cartons'" type="button" class="bv-principal" [disabled]="envoi || !montantsValides" (click)="creer()">
+          <mat-spinner *ngIf="envoi" diameter="22"></mat-spinner><span *ngIf="!envoi">Créer mon 2-0</span>
+        </button>
 
         <ng-container *ngIf="etape === 'pret'">
           <button type="button" class="bv-principal" (click)="router.navigate(['/responsable/matchs'])"><mat-icon>sports_soccer</mat-icon> Créer mon premier match</button>
@@ -181,13 +177,17 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
   styles: [`
     :host { display: block; min-height: 100vh; min-height: 100dvh; background: var(--background-primary, #fff); color: var(--text-primary, #0f172a); }
     .bv { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; max-width: 520px; margin: 0 auto; }
-    .bv-haut { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 16px 6px; min-height: 56px; }
-    .bv-marque { font-size: 22px; font-weight: 800; letter-spacing: -.5px; flex: 1; text-align: center; }
-    .bv-marque strong { color: var(--primary-color, #2563eb); }
-    .bv-retour { width: 44px; height: 44px; border: 0; background: transparent; color: inherit; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    /* même bandeau que l'application (dégradé bleu nuit, filet doré) ; il passe sous la barre d'état de l'iPhone installé */
+    .bv-haut { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; min-height: 60px;
+      background: linear-gradient(90deg, #0a1628 0%, #1a3a8a 50%, #0a1628 100%); border-bottom: 2px solid #F0B429; color: #fff; }
+    .bv-marque { flex: 1; display: flex; justify-content: center; }
+    .bv-logo { height: 34px; width: auto; display: block; object-fit: contain; }
+    .bv-retour { width: 44px; height: 44px; border: 0; background: transparent; color: #fff; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .bv-vide { width: 44px; }
-    .bv-points { display: flex; gap: 6px; width: 44px; justify-content: flex-end; }
-    .bv-points i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--primary-color, #2563eb) 22%, transparent); }
+    .bv-fermer { width: 44px; height: 44px; border: 0; background: transparent; color: #fff; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .bv-fermer[disabled] { opacity: .4; cursor: default; }
+    .bv-points { display: flex; justify-content: center; gap: 8px; padding: 14px 0 0; }
+    .bv-points i { width: 28px; height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--primary-color, #2563eb) 22%, transparent); }
     .bv-points i.on { background: var(--primary-color, #2563eb); }
     .bv-corps { flex: 1; padding: 8px 20px 24px; }
     h1 { font-size: 26px; line-height: 1.2; margin: 10px 0 6px; }
@@ -307,6 +307,15 @@ export class BienvenueComponent implements OnInit {
   }
 
   explorer(): void { this.router.navigate(['/explorer']); }
+
+  /**
+   * Quitter la configuration rapide sans rien créer. Elle se rouvrira au prochain lancement tant que l'utilisateur n'a aucun 2-0
+   * (l'accueil est proposé une fois par ouverture de l'application) : on ne l'enferme pas, mais on ne l'oublie pas non plus.
+   */
+  fermer(): void {
+    if (this.envoi) return;
+    this.router.navigate(['/home']);
+  }
 
   deconnecter(): void { this.auth.logout(); }
 
