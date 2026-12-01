@@ -13,8 +13,8 @@ self.addEventListener('push', (event) => {
   let notificationData = {
     title: 'My2-0',
     body: 'Vous avez une nouvelle notification',
-    icon: '/assets/icons/icon-192x192.png',
-    badge: '/assets/icons/badge-72x72.png',
+    icon: '/icons/icon-192x192.png',
+    badge: '/icons/icon-72x72.png',
     tag: 'default',
     data: {
       url: '/'
@@ -29,7 +29,7 @@ self.addEventListener('push', (event) => {
         title: payload.title || notificationData.title,
         body: payload.message || payload.body || notificationData.body,
         icon: payload.icon || notificationData.icon,
-        badge: notificationData.badge,
+        badge: payload.badge || notificationData.badge,
         tag: payload.tag || payload.category || 'default',
         data: {
           url: payload.actionUrl || payload.url || '/',
@@ -102,6 +102,15 @@ self.addEventListener('notificationclose', (event) => {
   
   // Optionnel: envoyer au backend que la notification a été ignorée
   // fetch('/api/notifications/dismissed', { ... });
+});
+
+// Le navigateur a renouvelé l'abonnement : on prévient l'appli ouverte, qui le réenregistre au serveur (elle seule a la session)
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      windowClients.forEach((client) => client.postMessage({ type: 'PUSH_SUBSCRIPTION_CHANGED' }));
+    })
+  );
 });
 
 // Installation du Service Worker

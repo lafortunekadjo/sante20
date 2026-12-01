@@ -1,6 +1,7 @@
 import { t } from '../i18n/traduire';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, Injector, inject } from '@angular/core';
+import { WebPushService } from './web-push.service';
 import { Observable, tap, switchMap, throwError, catchError, map, forkJoin, of, BehaviorSubject, first } from 'rxjs';
 import { environment } from '../../environment';
 import { JwtHelperService } from '@auth0/angular-jwt';
@@ -151,6 +152,8 @@ public groupeActifAccess$ = this.groupeActifAccessSubject.asObservable();
   private isUserReadySubject = new BehaviorSubject<boolean>(false);
   public isUserReady$ = this.isUserReadySubject.asObservable();
   
+
+  private injector = inject(Injector);
 
   constructor(private http: HttpClient, private sanitizer: DomSanitizer, private router: Router) {
     this.initializeAuthState();
@@ -598,6 +601,12 @@ setCurrentUser(user: any): void {
    * @param navigate Indique si l'application doit naviguer vers '/explorer' après la déconnexion.
    */
   logout(navigate: boolean = true): void {
+    // cet appareil ne reçoit plus les notifications de ce compte (le jeton sert une dernière fois, avant d'être effacé)
+    const jeton = this.token ?? localStorage.getItem(this.TOKEN_KEY);
+    if (jeton) {
+      try { void this.injector.get(WebPushService).quitterAppareil(jeton); } catch { /* service indisponible */ }
+    }
+
     this.token = null;
     this.roles = [];
     this.userId = null;

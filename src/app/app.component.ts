@@ -17,6 +17,7 @@ import { BackButtonService }      from './core/services/back-button.service';
 import { resolveNotificationUrl } from './core/utils/notification-route';
 import { InstallBannerComponent } from './shared/components/install-banner/install-banner.component';
 import { PwaInstallService } from './core/services/pwa-install.service';
+import { NotifBannerComponent } from './shared/components/notif-banner/notif-banner.component';
 
 @Component({
   selector: 'app-root',
@@ -25,7 +26,8 @@ import { PwaInstallService } from './core/services/pwa-install.service';
     CommonModule,
     RouterModule,
     MatSnackBarModule,
-    InstallBannerComponent
+    InstallBannerComponent,
+    NotifBannerComponent
   ],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss']
