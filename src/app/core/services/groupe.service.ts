@@ -93,6 +93,11 @@ export class GroupeService {
     return this.http.post<Groupe>(`${environment.apiUrl}/addgroupe`, groupe);
   }
 
+  /** Démarrage rapide d'un 2-0 tout juste créé : exercice de l'année, jour/heure des matchs, sanctions des cartons. */
+  demarrerGroupe(groupeId: number, demande: any): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/groupes/${groupeId}/demarrage`, demande);
+  }
+
   updateGroupe(id: number, groupe: any): Observable<Groupe> {
     console.log(groupe)
     return this.http.put<Groupe>(`${environment.apiUrl}/groupes/${id}`, groupe);

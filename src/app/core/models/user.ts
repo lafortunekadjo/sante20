@@ -11,6 +11,10 @@ export interface User {
   motDePasse: string;
   groupe:number;
   profilePhotoUrl: string;
+  /** Téléphone du compte (profil, sinon fiche membre) : sert aux relances depuis la gestion des utilisateurs. */
+  tel?: string | null;
+  /** Date d'inscription (ISO). */
+  createdAt?: string | null;
 
   // --- NOUVEAUX CHAMPS STRUCTURÉS ---
   villeHabitation?: ZoneGeographique;

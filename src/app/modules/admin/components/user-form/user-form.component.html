@@ -76,6 +76,12 @@
           <span class="uf-results-count">
             {{ 'utilisateurs.filtres.resultats' | translate: { count: filteredUsers.length } }}
           </span>
+          <label class="uf-tri">
+            <mat-icon>sort</mat-icon>
+            <select [ngModel]="tri" (ngModelChange)="changerTri($event)" aria-label="Trier">
+              <option *ngFor="let o of optionsTri" [ngValue]="o.code">{{ o.libelle }}</option>
+            </select>
+          </label>
           <mat-button-toggle-group [(ngModel)]="viewMode" class="view-toggle">
             <mat-button-toggle value="grid" [matTooltip]="'utilisateurs.vues.cartes' | translate">
               <mat-icon>grid_view</mat-icon>
@@ -162,6 +168,15 @@
                 <mat-icon>groups</mat-icon>
                 <span>{{ getGroupeName(user) }}</span>
               </div>
+              <div class="info-row">
+                <mat-icon>call</mat-icon>
+                <a *ngIf="user.tel" class="uf-tel" [href]="'tel:' + user.tel">{{ user.tel }}</a>
+                <span *ngIf="!user.tel" class="uf-vide">Pas de téléphone</span>
+              </div>
+              <div class="info-row" *ngIf="user.createdAt">
+                <mat-icon>event</mat-icon>
+                <span>Inscrit le {{ user.createdAt | date:'dd/MM/yyyy' }} <small class="uf-anciennete">({{ ancienneteInscription(user) }})</small></span>
+              </div>
             </div>
 
             <div class="uc-content edit-mode" *ngIf="editingRows[i]">
@@ -244,6 +259,22 @@
                 <mat-form-field *ngIf="editingRows[i]" appearance="outline" class="inline-edit">
                   <input matInput type="email" [(ngModel)]="editUser.email">
                 </mat-form-field>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="tel">
+              <th mat-header-cell *matHeaderCellDef>Téléphone</th>
+              <td mat-cell *matCellDef="let user">
+                <a *ngIf="user.tel" class="uf-tel" [href]="'tel:' + user.tel">{{ user.tel }}</a>
+                <span *ngIf="!user.tel" class="uf-vide">-</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="createdAt">
+              <th mat-header-cell *matHeaderCellDef class="hide-mobile">Inscrit</th>
+              <td mat-cell *matCellDef="let user" class="hide-mobile">
+                <span *ngIf="user.createdAt">{{ user.createdAt | date:'dd/MM/yyyy' }}<small class="uf-anciennete"> {{ ancienneteInscription(user) }}</small></span>
+                <span *ngIf="!user.createdAt" class="uf-vide">-</span>
               </td>
             </ng-container>
 

@@ -139,6 +139,11 @@ private handleSuccessfulLogin(): void {
     this.router.navigate(['/partenaire/dashboard']);
     return;
   }
+  // Aucun 2-0 pour l'instant : rejoindre ou créer le sien
+  if (this.authService.estSansGroupe()) {
+    this.router.navigate(['/bienvenue']);
+    return;
+  }
   if (roles.includes('CANDIDAT') && !roles.includes('MEMBRE')) {
     this.router.navigate(['/explorer']);
     return;

@@ -15,6 +15,8 @@ import { RxStompService }         from './rx-stomp.service';
 import { PushNotificationService } from './core/services/push-notification.service';
 import { BackButtonService }      from './core/services/back-button.service';
 import { resolveNotificationUrl } from './core/utils/notification-route';
+import { InstallBannerComponent } from './shared/components/install-banner/install-banner.component';
+import { PwaInstallService } from './core/services/pwa-install.service';
 
 @Component({
   selector: 'app-root',
@@ -22,7 +24,8 @@ import { resolveNotificationUrl } from './core/utils/notification-route';
   imports: [
     CommonModule,
     RouterModule,
-    MatSnackBarModule
+    MatSnackBarModule,
+    InstallBannerComponent
   ],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss']
@@ -38,7 +41,9 @@ export class AppComponent implements OnInit, OnDestroy {
     private notificationService:     NotificationService,
     private snackBar:                MatSnackBar,
     private pushNotificationService: PushNotificationService,
-    private backButtonService:       BackButtonService
+    private backButtonService:       BackButtonService,
+    // instancié dès le démarrage : l'événement d'installation du navigateur n'arrive qu'une fois, très tôt
+    private pwaInstall:               PwaInstallService
   ) {}
 
   ngOnInit(): void {

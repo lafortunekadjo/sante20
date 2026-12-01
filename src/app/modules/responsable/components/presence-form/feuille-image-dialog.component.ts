@@ -26,9 +26,11 @@ export const FONDS_FEUILLE: { code: string; css: string }[] = [
 
 const CLE_FOND = 'feuille-fond-v2';
 const CLE_FORMAT = 'feuille-format';
+const CLE_FOND_NOTES = 'notes-fond';
 
 /**
- * Choix du fond et du format de l'image de la feuille de match, avec aperçu réel généré par le serveur.
+ * Choix du fond et du format de l'image de la feuille de match (ou, en mode « notes », de l'image des notes des joueurs,
+ * qui n'a qu'un format), avec aperçu réel généré par le serveur.
  * Le dernier choix est mémorisé sur l'appareil.
  */
 @Component({
@@ -38,7 +40,7 @@ const CLE_FORMAT = 'feuille-format';
   template: `
     <div class="fi">
       <header class="fi__tete">
-        <h2>{{ 'feuille.imageTitle' | translate }}</h2>
+        <h2 *ngIf="!notes">{{ 'feuille.imageTitle' | translate }}</h2><h2 *ngIf="notes">Image des notes</h2>
         <button class="fi__fermer" (click)="ref.close()" [attr.aria-label]="'feuille.close' | translate"><mat-icon>close</mat-icon></button>
       </header>
 
@@ -50,8 +52,8 @@ const CLE_FORMAT = 'feuille-format';
         </div>
 
         <div class="fi__reglages">
-          <h3>{{ 'feuille.format' | translate }}</h3>
-          <div class="fi__segment">
+          <h3 *ngIf="!notes">{{ 'feuille.format' | translate }}</h3>
+          <div class="fi__segment" *ngIf="!notes">
             <button type="button" [class.actif]="format() === 'full'" (click)="choisirFormat('full')">{{ 'feuille.formatFull' | translate }}</button>
             <button type="button" [class.actif]="format() === 'story'" (click)="choisirFormat('story')">{{ 'feuille.formatStory' | translate }}</button>
           </div>
@@ -105,35 +107,46 @@ export class FeuilleImageDialogComponent implements OnInit, OnDestroy {
 
   readonly fonds = FONDS_FEUILLE;
   format = signal<FormatFeuille>(this.lire(CLE_FORMAT, 'full') === 'story' ? 'story' : 'full');
-  fond = signal<string>(this.lire(CLE_FOND, 'DIFFUSION'));
+  fond = signal<string>(this.lire(this.data.mode === 'notes' ? CLE_FOND_NOTES : CLE_FOND, 'DIFFUSION'));
+  private dernierBlob: Blob | null = null;
   apercu = signal<SafeUrl | null>(null);
   chargement = signal(false);
   erreur = signal(false);
   private urlObjet: string | null = null;
   private requete = 0;
 
-  constructor(public ref: MatDialogRef<FeuilleImageDialogComponent>, @Inject(MAT_DIALOG_DATA) public data: { matchId: number }) {}
+  constructor(public ref: MatDialogRef<FeuilleImageDialogComponent>, @Inject(MAT_DIALOG_DATA) public data: { matchId: number; mode?: 'feuille' | 'notes' }) {}
+
+  get notes(): boolean { return this.data.mode === 'notes'; }
 
   ngOnInit(): void { this.rafraichir(); }
 
   ngOnDestroy(): void { this.liberer(); }
 
-  choisirFond(code: string): void { this.fond.set(code); this.ecrire(CLE_FOND, code); this.rafraichir(); }
+  choisirFond(code: string): void { this.fond.set(code); this.ecrire(this.notes ? CLE_FOND_NOTES : CLE_FOND, code); this.rafraichir(); }
 
   choisirFormat(f: FormatFeuille): void { this.format.set(f); this.ecrire(CLE_FORMAT, f); this.rafraichir(); }
 
-  telecharger(): void { this.images.downloadMatchImage(this.data.matchId, this.format(), this.fond()); }
+  telecharger(): void {
+    if (this.notes) { if (this.dernierBlob) this.images.sauvegarderBlob(this.dernierBlob, `notes-match-${this.data.matchId}.png`); return; }
+    this.images.downloadMatchImage(this.data.matchId, this.format(), this.fond());
+  }
 
-  partager(): void { void this.images.shareMatchImage(this.data.matchId, this.format(), this.fond()); }
+  partager(): void {
+    if (this.notes) { if (this.dernierBlob) void this.images.partagerBlob(this.dernierBlob, `notes-match-${this.data.matchId}.png`, 'Notes du match'); return; }
+    void this.images.shareMatchImage(this.data.matchId, this.format(), this.fond());
+  }
 
   /** Aperçu réel : c'est le serveur qui dessine ; une réponse tardive d'un ancien choix est ignorée. */
   private rafraichir(): void {
     const numero = ++this.requete;
     this.chargement.set(true);
     this.erreur.set(false);
-    this.images.obtenirImage(this.data.matchId, this.format(), this.fond()).subscribe({
+    const source = this.notes ? this.images.obtenirImageNotes(this.data.matchId, this.fond()) : this.images.obtenirImage(this.data.matchId, this.format(), this.fond());
+    source.subscribe({
       next: blob => {
         if (numero !== this.requete) return;
+        this.dernierBlob = blob;
         this.liberer();
         this.urlObjet = URL.createObjectURL(blob);
         this.apercu.set(this.sanitizer.bypassSecurityTrustUrl(this.urlObjet));

@@ -84,6 +84,7 @@ export class GoogleButtonComponent {
     const roles = this.auth.getRoles();
     if (roles.includes('ADMIN')) this.router.navigate(['/admin']);
     else if (roles.includes('PARTENAIRE')) this.router.navigate(['/partenaire/dashboard']);
+    else if (this.auth.estSansGroupe()) this.router.navigate(['/bienvenue']);
     else if (roles.includes('CANDIDAT') && !roles.includes('MEMBRE')) this.router.navigate(['/explorer']);
     else if (this.auth.isResponsable()) this.router.navigate(['/responsable']);
     else if (roles.includes('MEMBRE')) this.router.navigate(['/membre2']);

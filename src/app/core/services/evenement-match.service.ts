@@ -27,6 +27,19 @@ export interface LiveMatch {
   scoreMiTemps1: number | null;
   scoreMiTemps2: number | null;
   miTemps: boolean;
+  /** Message du serveur (ex. des passes saisies à la main qui n'ont pu être rattachées à un but). */
+  avertissement?: string | null;
+}
+
+/** Correction d'un événement : les champs absents ne changent pas. */
+export interface ModifEvenement {
+  minute?: number | null;
+  effacerMinute?: boolean;
+  joueurMembreId?: number | null;
+  joueurNom?: string | null;
+  passeurMembreId?: number | null;
+  passeurNom?: string | null;
+  retirerPasseur?: boolean;
 }
 
 export interface AjoutEvenement {
@@ -55,6 +68,14 @@ export class EvenementMatchService {
 
   modifierMinute(matchId: number, evenementId: number, minute: number | null): Observable<LiveMatch> {
     return this.http.patch<LiveMatch>(`${this.url(matchId)}/${evenementId}/minute`, { minute });
+  }
+
+  /** Ouvre le direct sur un match déjà saisi à la main : la saisie manuelle devient des événements sans minute. */
+  amorcer(matchId: number): Observable<LiveMatch> { return this.http.post<LiveMatch>(`${this.url(matchId)}/amorcer`, {}); }
+
+  /** Corrige un événement : minute, buteur ou passeur. */
+  modifier(matchId: number, evenementId: number, m: ModifEvenement): Observable<LiveMatch> {
+    return this.http.patch<LiveMatch>(`${this.url(matchId)}/${evenementId}`, m);
   }
 
   terminer(matchId: number): Observable<LiveMatch> { return this.http.post<LiveMatch>(`${this.url(matchId)}/terminer`, {}); }

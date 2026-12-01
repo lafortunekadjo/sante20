@@ -93,6 +93,11 @@ export class MatchImageService {
     return this.http.get(`${this.API_URL}/${matchId}/image?format=${format}&fond=${fond}`, { responseType: 'blob' });
   }
 
+  /** Image des notes des joueurs du match (responsable) : logo, en-tête, score, tableau classé et évolution. */
+  obtenirImageNotes(matchId: number, fond: string = 'DIFFUSION'): Observable<Blob> {
+    return this.http.get(`${this.API_URL}/${matchId}/notes-image?fond=${fond}`, { responseType: 'blob' });
+  }
+
   /** Fiche « Homme du match » : envoie la photo (facultative) et récupère l'image dessinée par le serveur. */
   genererFicheHdm(matchId: number, opts: { membreId: number | null; photo: Blob | null; fond: string; format: 'carte' | 'story' }): Observable<Blob> {
     const form = new FormData();

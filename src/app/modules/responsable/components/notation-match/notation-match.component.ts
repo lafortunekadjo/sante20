@@ -1,11 +1,15 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { CritereConfig, CritereNote, FeuilleNotation, JoueurANoter, NotationService } from '../../../../core/services/notation.service';
+import * as XLSX from 'xlsx';
+import { CritereConfig, CritereNote, FeuilleNotation, JoueurANoter, NoteDuLot, NotationService } from '../../../../core/services/notation.service';
+import { MatchService } from '../../../../core/services/match.service';
+import { FeuilleImageDialogComponent } from '../presence-form/feuille-image-dialog.component';
 
 type Points = Partial<Record<CritereNote, number>>;
 interface Brouillon { points: Points; commentaire: string; envoi: boolean; }
@@ -32,6 +36,10 @@ interface Brouillon { points: Points; commentaire: string; envoi: boolean; }
           <div class="nm-barre"><div class="nm-barre-remplie" [style.width.%]="pourcentage"></div></div>
           <span>{{ nbNotes }} / {{ feuille.joueurs.length }} joueur(s) noté(s)</span>
         </div>
+        <div class="nm-export" *ngIf="feuille.joueurs.length">
+          <button type="button" (click)="exporter('xlsx')"><mat-icon>table_view</mat-icon> Excel</button>
+          <button type="button" (click)="exporter('image')"><mat-icon>image</mat-icon> Image</button>
+        </div>
         <p class="nm-vide" *ngIf="!feuille.joueurs.length">Aucun joueur n'est enregistré comme ayant joué ce match.</p>
 
         <ul class="nm-liste">
@@ -39,6 +47,10 @@ interface Brouillon { points: Points; commentaire: string; envoi: boolean; }
             <button type="button" class="nm-tete" (click)="basculer(j)" [attr.aria-expanded]="ouvert === j.membreId">
               <span class="nm-nom">{{ j.nom }}</span>
               <span class="nm-note" *ngIf="affichee(j) !== null" [class.bas]="affichee(j)! < 5" [class.haut]="affichee(j)! >= 7.5">{{ affichee(j) | number:'1.1-1' }}</span>
+              <span class="nm-prog" *ngIf="progression(j) as p" [class.hausse]="p.sens === 'hausse'" [class.baisse]="p.sens === 'baisse'"
+                    [title]="p.detail">{{ p.texte }}</span>
+              <span class="nm-brouillon" *ngIf="etat(j) === 'modifie'" title="Modifié, pas encore enregistré">●</span>
+              <span class="nm-brouillon incomplet" *ngIf="etat(j) === 'incomplet'" title="Critères manquants">!</span>
               <span class="nm-anoter" *ngIf="affichee(j) === null">{{ feuille.mode === 'JOUEURS' ? 'pas assez de notes' : 'à noter' }}</span>
               <mat-icon>{{ ouvert === j.membreId ? 'expand_less' : 'expand_more' }}</mat-icon>
             </button>
@@ -48,6 +60,7 @@ interface Brouillon { points: Points; commentaire: string; envoi: boolean; }
                 <span *ngIf="feuille.mode !== 'JOUEURS'">Ta note : <strong>{{ j.note !== null ? (j.note | number:'1.1-1') : '—' }}</strong></span>
                 <span *ngIf="feuille.mode !== 'RESPONSABLE'">Joueurs : <strong>{{ j.moyenneJoueurs !== null ? (j.moyenneJoueurs | number:'1.1-1') : '—' }}</strong>
                   <small>({{ j.nbNotesJoueurs }} note{{ j.nbNotesJoueurs > 1 ? 's' : '' }}{{ j.moyenneJoueurs === null && j.nbNotesJoueurs > 0 ? ', trop peu pour afficher une moyenne' : '' }})</small></span>
+                <span *ngIf="j.notePrecedente !== null">Match précédent : <strong>{{ j.notePrecedente | number:'1.1-1' }}</strong></span>
                 <span *ngIf="feuille.mode === 'COMBINE'">Finale : <strong>{{ j.noteFinale !== null ? (j.noteFinale | number:'1.1-1') : '—' }}</strong></span>
               </div>
               <ng-container *ngIf="feuille.mode !== 'JOUEURS'">
@@ -64,15 +77,25 @@ interface Brouillon { points: Points; commentaire: string; envoi: boolean; }
 
               <div class="nm-actions">
                 <span class="nm-apercu">Note du match : <strong>{{ apercu(b) !== null ? (apercu(b) | number:'1.1-1') : '—' }}</strong> / 10</span>
-                <button mat-flat-button color="primary" type="button" [disabled]="!feuille.modifiable || apercu(b) === null || b.envoi" (click)="enregistrer(j, b)">
-                  <mat-spinner *ngIf="b.envoi" diameter="18"></mat-spinner><span *ngIf="!b.envoi">Enregistrer</span>
-                </button>
+                <button mat-stroked-button type="button" (click)="suivant(j)">Joueur suivant <mat-icon>arrow_forward</mat-icon></button>
               </div>
               </ng-container>
             </div>
           </li>
         </ul>
       </ng-container>
+    </div>
+
+    <div class="nm-barre-save" *ngIf="feuille && feuille.modifiable && feuille.mode !== 'JOUEURS' && feuille.joueurs.length">
+      <span class="nm-save-info">
+        <ng-container *ngIf="aEnregistrer.length || incompletes.length; else toutAJour">
+          {{ aEnregistrer.length }} à enregistrer<ng-container *ngIf="incompletes.length"> · {{ incompletes.length }} incomplet(s)</ng-container>
+        </ng-container>
+        <ng-template #toutAJour>Tout est enregistré</ng-template>
+      </span>
+      <button mat-flat-button color="primary" type="button" [disabled]="!aEnregistrer.length || envoi" (click)="enregistrerTout()">
+        <mat-spinner *ngIf="envoi" diameter="18"></mat-spinner><span *ngIf="!envoi">Enregistrer tout</span>
+      </button>
     </div>
   `,
   styles: [`
@@ -100,6 +123,18 @@ interface Brouillon { points: Points; commentaire: string; envoi: boolean; }
     .nm-note.haut { background: color-mix(in srgb, var(--accent-color) 24%, transparent); }
     .nm-note.bas { background: rgba(220,38,38,.14); }
     .nm-anoter { font-size: 12px; color: var(--text-secondary); }
+    .nm-prog { font-size: 12.5px; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+    .nm-prog.hausse { color: #15803d; }
+    .nm-prog.baisse { color: #b91c1c; }
+    .nm-brouillon { color: var(--primary-color); font-size: 14px; font-weight: 800; }
+    .nm-brouillon.incomplet { color: #b45309; }
+    .nm-export { display: flex; gap: 8px; margin: 0 0 12px; }
+    .nm-export button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border-color, rgba(128,128,128,.4)); background: transparent; color: inherit; font-weight: 600; cursor: pointer; }
+    .nm-export mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    .nm-barre-save { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--background-primary, #fff); border-top: 1px solid var(--border-color, rgba(128,128,128,.3)); box-shadow: 0 -4px 16px rgba(0,0,0,.08); }
+    .nm-save-info { font-size: 13.5px; color: var(--text-secondary); }
+    .nm-barre-save button { min-height: 46px; padding: 0 22px; border-radius: 12px; font-weight: 700; }
 
     .nm-corps { padding: 4px 12px 14px; border-top: 1px solid var(--divider-color, rgba(128,128,128,.18)); }
     .nm-synthese { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 13.5px; color: var(--text-secondary); }
@@ -126,10 +161,23 @@ export class NotationMatchComponent implements OnInit {
   ouvert: number | null = null;
   private brouillons = new Map<number, Brouillon>();
 
-  constructor(private route: ActivatedRoute, private notation: NotationService, private snackBar: MatSnackBar) {}
+  envoi = false;
+  private titre = 'Notes du match';
+
+  constructor(private route: ActivatedRoute, private notation: NotationService, private snackBar: MatSnackBar, private matchs: MatchService, private dialog: MatDialog) {}
+
+  /** Évite de perdre des notes remplies mais pas encore enregistrées en fermant l'onglet. */
+  @HostListener('window:beforeunload', ['$event'])
+  avantFermeture(e: BeforeUnloadEvent): void {
+    if (this.aEnregistrer.length || this.incompletes.length) e.preventDefault();
+  }
 
   ngOnInit(): void {
     this.matchId = Number(this.route.snapshot.paramMap.get('matchId'));
+    this.matchs.getMatch(this.matchId).subscribe({
+      next: m => { if (m?.dateMatch) this.titre = 'Notes du match du ' + new Date(m.dateMatch).toLocaleDateString('fr-FR'); },
+      error: () => { /* le titre reste générique */ }
+    });
     this.notation.feuille(this.matchId).subscribe({
       next: f => {
         this.feuille = f;
@@ -179,19 +227,103 @@ export class NotationMatchComponent implements OnInit {
 
   apercu(b: Brouillon): number | null { return NotationService.noteSur10(b.points, this.feuille?.criteres ?? []); }
 
-  enregistrer(j: JoueurANoter, b: Brouillon): void {
-    if (b.envoi || this.apercu(b) === null) return;
-    b.envoi = true;
-    this.notation.noter(this.matchId, j.membreId, b.points, b.commentaire).subscribe({
-      next: r => {
-        b.envoi = false;
-        j.points = r.points; j.note = r.note; j.commentaire = r.commentaire;
-        j.moyenneJoueurs = r.moyenneJoueurs; j.nbNotesJoueurs = r.nbNotesJoueurs; j.noteFinale = r.noteFinale;
-        this.snackBar.open(`${j.nom} : ${r.note?.toFixed(1)} / 10`, 'OK', { duration: 2000 });
-        // on passe au joueur suivant resté sans note
-        this.ouvert = this.feuille?.joueurs.find(x => x.note === null)?.membreId ?? null;
-      },
-      error: err => { b.envoi = false; this.snackBar.open(err?.error?.message || 'Enregistrement impossible.', 'Fermer', { duration: 5000 }); }
+  /** Aucune modification, modifié et complet (prêt à enregistrer), ou modifié mais avec des critères manquants. */
+  etat(j: JoueurANoter): 'propre' | 'modifie' | 'incomplet' {
+    const b = this.brouillons.get(j.membreId);
+    if (!b) return 'propre';
+    const inchange = this.actifs.every(c => b.points[c.code] === j.points[c.code]) && b.commentaire.trim() === (j.commentaire ?? '').trim();
+    if (inchange) return 'propre';
+    return this.apercu(b) === null ? 'incomplet' : 'modifie';
+  }
+
+  get aEnregistrer(): JoueurANoter[] { return (this.feuille?.joueurs ?? []).filter(j => this.etat(j) === 'modifie'); }
+
+  get incompletes(): JoueurANoter[] { return (this.feuille?.joueurs ?? []).filter(j => this.etat(j) === 'incomplet'); }
+
+  /** Passe au joueur suivant dans la liste. */
+  suivant(j: JoueurANoter): void {
+    const l = this.feuille?.joueurs ?? [];
+    const i = l.findIndex(x => x.membreId === j.membreId);
+    this.ouvert = i >= 0 && i + 1 < l.length ? l[i + 1].membreId : null;
+  }
+
+  /** Enregistre en une fois toutes les notes remplies (tout ou rien côté serveur). Les fiches incomplètes restent à finir. */
+  enregistrerTout(): void {
+    const lot: NoteDuLot[] = this.aEnregistrer.map(j => {
+      const b = this.brouillon(j);
+      return { membreId: j.membreId, points: b.points, commentaire: b.commentaire };
     });
+    if (!lot.length || this.envoi) return;
+    const reste = this.incompletes.length;
+    this.envoi = true;
+    this.notation.noterTous(this.matchId, lot).subscribe({
+      next: f => {
+        this.envoi = false;
+        this.feuille = f;
+        const msg = `${lot.length} note(s) enregistrée(s)` + (reste ? ` — ${reste} fiche(s) incomplète(s) à terminer` : '');
+        this.snackBar.open(msg, 'OK', { duration: reste ? 5000 : 2500 });
+        if (!reste) this.ouvert = null;
+      },
+      error: err => { this.envoi = false; this.snackBar.open(err?.error?.message || 'Enregistrement impossible.', 'Fermer', { duration: 6000 }); }
+    });
+  }
+
+  // ── Progression par rapport au match précédent ─────────────────────────────
+  /** Écart (en points) en dessous duquel un joueur est jugé « stable » : une variation de quelques dixièmes n'est pas une tendance. */
+  static readonly SEUIL_STABLE = 0.3;
+
+  /** ▲ progresse / ▼ régresse / ＝ stable par rapport au match précédent (rien sans match précédent). Le détail chiffré est dans l'infobulle. */
+  progression(j: JoueurANoter): { texte: string; sens: 'hausse' | 'baisse' | 'stable'; ecart: number; detail: string } | null {
+    const actuelle = this.affichee(j);
+    if (actuelle === null || j.notePrecedente === null || j.notePrecedente === undefined) return null;
+    const ecart = Math.round((actuelle - j.notePrecedente) * 10) / 10;
+    const f = (n: number) => n.toFixed(1).replace('.', ',');
+    const signe = ecart > 0 ? '+' : ecart < 0 ? '−' : '';
+    const detail = `Match précédent : ${f(j.notePrecedente)} (${signe}${f(Math.abs(ecart))})`;
+    if (ecart > NotationMatchComponent.SEUIL_STABLE) return { texte: '▲', sens: 'hausse', ecart, detail };
+    if (ecart < -NotationMatchComponent.SEUIL_STABLE) return { texte: '▼', sens: 'baisse', ecart, detail };
+    return { texte: '＝', sens: 'stable', ecart, detail };
+  }
+
+  // ── Export ─────────────────────────────────────────────────────────────────
+  /** « ▲ +0,6 » dans le tableau exporté : la flèche seule sur l'image, mais le chiffre reste utile dans un fichier. */
+  private progressionExport(j: JoueurANoter): string {
+    const p = this.progression(j);
+    if (!p) return '—';
+    return p.sens === 'stable' ? `${p.texte} ${p.ecart === 0 ? '' : (p.ecart > 0 ? '+' : '−') + Math.abs(p.ecart).toFixed(1).replace('.', ',')}`.trim()
+      : `${p.texte} ${p.ecart > 0 ? '+' : '−'}${Math.abs(p.ecart).toFixed(1).replace('.', ',')}`;
+  }
+
+  private lignesExport(): { entetes: string[]; lignes: (string | number)[][] } {
+    const criteres = this.actifs;
+    const fmt = (n: number | null | undefined) => n === null || n === undefined ? '' : Number(n.toFixed(1));
+    const entetes = ['Joueur', ...criteres.map(c => `${c.libelle} (/${c.bareme})`), 'Note du match', 'Moyenne joueurs', 'Note finale', 'Match précédent', 'Progression'];
+    const lignes = (this.feuille?.joueurs ?? []).map(j => [
+      j.nom,
+      ...criteres.map(c => j.points[c.code] ?? ''),
+      fmt(j.note), fmt(j.moyenneJoueurs), fmt(this.affichee(j)), fmt(j.notePrecedente),
+      this.progressionExport(j)
+    ]);
+    return { entetes, lignes };
+  }
+
+  exporter(format: 'xlsx' | 'image'): void {
+    if (!this.feuille?.joueurs.length) return;
+    const fichier = `notes-match-${this.matchId}`;
+    if (format === 'image') {
+      // l'image est dessinée par le serveur d'après les notes ENREGISTRÉES : on ne l'exporte pas avec des saisies en attente
+      if (this.aEnregistrer.length || this.incompletes.length) {
+        this.snackBar.open('Enregistrez d\'abord les notes : l\'image reprend les notes enregistrées.', 'OK', { duration: 4000 });
+        return;
+      }
+      this.dialog.open(FeuilleImageDialogComponent, { data: { matchId: this.matchId, mode: 'notes' }, maxWidth: '100vw', autoFocus: false });
+      return;
+    }
+    const { entetes, lignes } = this.lignesExport();
+    const ws = XLSX.utils.aoa_to_sheet([[this.titre], [], entetes, ...lignes]);
+    ws['!cols'] = entetes.map((e, i) => ({ wch: i === 0 ? 24 : Math.max(10, e.length + 2) }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Notes');
+    XLSX.writeFile(wb, fichier + '.xlsx');
   }
 }

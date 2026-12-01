@@ -17,6 +17,7 @@ import { Match, TypeMatch, SourceAdversaire, CATEGORIES_MATCH } from '../../../.
 import { Presence } from '../../../../core/models/presence.model';
 import { Sanction } from '../../../../core/models/sanction.model';
 import { MatchService } from '../../../../core/services/match.service';
+import { NotationService } from '../../../../core/services/notation.service';
 import { SanctionService } from '../../../../core/services/sanction.service';
 import { ConfirmationDialogComponent } from '../../../../shared/components/confirmation-dialog/confirmation-dialog.component';
 import { GroupeService } from '../../../../core/services/groupe.service';
@@ -198,8 +199,12 @@ export class MatchFormComponent implements OnInit, AfterViewInit, OnDestroy {
     private authService: AuthService,
     private dialog: MatDialog,
     private router: Router,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private notation: NotationService
   ) {}
+
+  /** La notation des joueurs est-elle activée dans les réglages du groupe ? Sinon le bouton « Notes » n'est pas proposé. */
+  notationActive = false;
 
   // ============ TABS NAVIGATION ============
 
@@ -223,6 +228,7 @@ export class MatchFormComponent implements OnInit, AfterViewInit, OnDestroy {
   // ============ LIFECYCLE ============
 
   ngOnInit() {
+    this.notation.config().subscribe({ next: c => this.notationActive = !!c?.active, error: () => this.notationActive = false });
     this.loadExercices();
   }
 

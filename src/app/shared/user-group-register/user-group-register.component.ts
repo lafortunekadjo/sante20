@@ -23,7 +23,6 @@ import { AuthService } from '../../core/services/auth.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize, catchError, of, switchMap, tap } from 'rxjs';
 import { Ville } from '../../core/models/ville';
-import { OnboardingService } from '../../core/services/onboarding.service';
 import { GroupeContextService } from '../../core/services/groupe-context.service';
  
 
@@ -85,7 +84,6 @@ export class UserGroupRegisterComponent implements OnInit {
     private groupeService: GroupeService,
     private authService: AuthService,
     private router: Router,
-    private onboardingService: OnboardingService,
     private route: ActivatedRoute,
     private groupeContext: GroupeContextService
   ) {}
@@ -151,10 +149,6 @@ export class UserGroupRegisterComponent implements OnInit {
       this.groupeCreeNom = response.nom;
 
       this.showSuccess(`Groupe "${response.nom}" créé avec succès !`);
-
-      if (!this.isModeAjout) {
-        this.onboardingService.complete();
-      }
 
       // FIX : laisser le temps au message de succès + à l'UI
       // de refléter "formulaire fermé" avant de naviguer,

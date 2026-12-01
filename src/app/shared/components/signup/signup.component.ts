@@ -207,7 +207,14 @@ export class SignupComponent implements OnInit {
       return;
     }
 
-    // Priorité 3 : redirection par rôle
+    // Priorité 3 : aucun 2-0 pour l'instant (cas d'un nouveau compte) : rejoindre ou créer le sien
+    this.authService.getMesGroupes().subscribe(() => {
+      if (this.authService.estSansGroupe()) { this.router.navigate(['/bienvenue']); return; }
+      this.redirigerParRole();
+    });
+  }
+
+  private redirigerParRole(): void {
     const roles = this.authService.getRoles();
     if (roles.includes('ADMIN'))           this.router.navigate(['/admin']);
     else if (roles.includes('RESPONSABLE')) this.router.navigate(['/responsable']);

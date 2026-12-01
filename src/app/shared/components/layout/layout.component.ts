@@ -34,7 +34,6 @@ import { NavbarComponent }        from '../navbar/navbar.component';
 import { ProfilEditComponent, optionsDialogProfil } from '../profil-edit/profil-edit.component';
 import { Menu, MenuCategorie }    from '../../../core/models/menu.model';
 import { TranslateModule }        from '@ngx-translate/core';
-import { OnboardingService }      from '../../../core/services/onboarding.service';
 import { SplashScreenService }    from '../../../core/services/splash-screen.service';
 import { JoinGroupDialogComponent } from '../../../modules/membre/components/join-group-dialog/join-group-dialog.component';
 import { BottomNavComponent } from '../bottom-nav/bottom-nav.component';
@@ -139,7 +138,6 @@ export class LayoutComponent implements OnInit, OnDestroy {
     public  router:            Router,
     private dialog:            MatDialog,
     private breakpointObserver:BreakpointObserver,
-    public  onboardingService: OnboardingService,
     private splashService:     SplashScreenService,
     private cdr:               ChangeDetectorRef,
     private memberService:     MembreService,
@@ -207,18 +205,6 @@ this.authStatusSubscription = this.authService.isUserReady$.subscribe(isReady =>
       this.cdr.detectChanges();
     });
 
-    this.checkOnboardingStatus();
-  }
-
-  private checkOnboardingStatus(): void {
-    const currentStep = this.onboardingService.getStep();
-    if (currentStep === 'CREATE_ACCOUNT' || currentStep === 'NONE') {
-      if (this.isMobile) {
-        this.onboardingService.setStep('OPEN_MENU');
-      } else {
-        this.onboardingService.setStep('CREATE_GROUPE');
-      }
-    }
   }
 
   private revalidateCurrentRoute(): void {

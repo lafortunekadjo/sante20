@@ -92,7 +92,17 @@ export class UserFormComponent implements OnInit, AfterViewInit, OnDestroy {
   allUsers: User[] = [];
   // DataSource connecté au template — contient les users FILTRÉS
   dataSource = new MatTableDataSource<User>([]);
-  displayedColumns: string[] = ['username', 'email', 'roles', 'groupe', 'active', 'actions'];
+  displayedColumns: string[] = ['username', 'email', 'tel', 'createdAt', 'roles', 'groupe', 'active', 'actions'];
+
+  // ── Tri ────────────────────────────────────────────────────
+  /** Par défaut les derniers inscrits d'abord : c'est eux qu'on relance. */
+  tri: 'RECENT' | 'ANCIEN' | 'AZ' | 'ZA' = 'RECENT';
+  readonly optionsTri: { code: 'RECENT' | 'ANCIEN' | 'AZ' | 'ZA'; libelle: string }[] = [
+    { code: 'RECENT', libelle: "Plus récents d'abord" },
+    { code: 'ANCIEN', libelle: "Plus anciens d'abord" },
+    { code: 'AZ', libelle: 'Nom A → Z' },
+    { code: 'ZA', libelle: 'Nom Z → A' }
+  ];
 
   // Getter pour le HTML — pointe sur dataSource.data (filtrés)
   // Le HTML peut continuer à utiliser filteredUsers sans changement
@@ -294,6 +304,8 @@ export class UserFormComponent implements OnInit, AfterViewInit, OnDestroy {
       filtered = filtered.filter(u =>
         u.username?.toLowerCase().includes(search) ||
         u.email?.toLowerCase().includes(search) ||
+        this.chiffres(u.tel).includes(this.chiffres(search)) && this.chiffres(search).length >= 3 ||
+        (u.tel ?? '').toLowerCase().includes(search) ||
         this.getGroupeName(u).toLowerCase().includes(search)
       );
     }
@@ -317,7 +329,39 @@ export class UserFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // FIX : mettre à jour dataSource.data (pas filteredUsers)
     // MatTableDataSource se recharge automatiquement dans le template
-    this.dataSource.data = filtered;
+    this.dataSource.data = this.trier(filtered);
+  }
+
+  // ── Tri, téléphone, ancienneté ─────────────────────────────
+
+  changerTri(code: 'RECENT' | 'ANCIEN' | 'AZ' | 'ZA'): void {
+    this.tri = code;
+    this.applyFilters();
+  }
+
+  private trier(users: User[]): User[] {
+    const date = (u: User) => u.createdAt ? new Date(u.createdAt).getTime() : 0;
+    const nom = (u: User) => (u.username ?? '').toLowerCase();
+    const copie = [...users];
+    switch (this.tri) {
+      case 'RECENT': return copie.sort((a, b) => date(b) - date(a) || nom(a).localeCompare(nom(b), 'fr'));
+      case 'ANCIEN': return copie.sort((a, b) => date(a) - date(b) || nom(a).localeCompare(nom(b), 'fr'));
+      case 'ZA':     return copie.sort((a, b) => nom(b).localeCompare(nom(a), 'fr'));
+      default:       return copie.sort((a, b) => nom(a).localeCompare(nom(b), 'fr'));
+    }
+  }
+
+  private chiffres(texte: string | null | undefined): string { return (texte ?? '').replace(/\D/g, ''); }
+
+  /** « aujourd'hui », « hier », « il y a 5 j », « il y a 3 mois » : repère rapide pour décider qui relancer. */
+  ancienneteInscription(u: User): string {
+    if (!u.createdAt) return '';
+    const jours = Math.floor((Date.now() - new Date(u.createdAt).getTime()) / 86400000);
+    if (jours <= 0) return "aujourd'hui";
+    if (jours === 1) return 'hier';
+    if (jours < 31) return `il y a ${jours} j`;
+    if (jours < 365) return `il y a ${Math.floor(jours / 30)} mois`;
+    return `il y a ${Math.floor(jours / 365)} an(s)`;
   }
 
   resetFilters(): void {

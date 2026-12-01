@@ -82,14 +82,15 @@
         <h2>{{ 'direct.timeline' | translate }}</h2>
         <p class="chrono-liste__vide" *ngIf="!live()?.evenements?.length">{{ 'direct.noEvents' | translate }}</p>
         <article class="evt" *ngFor="let e of live()?.evenements"
-                 [class.evt--mitemps]="e.type === 'MI_TEMPS'" [class.evt--eq2]="e.equipePosition === 2">
+                 [class.evt--mitemps]="e.type === 'MI_TEMPS'" [class.evt--eq2]="e.equipePosition === 2"
+                 [class.evt--modifiable]="e.type !== 'MI_TEMPS'" (click)="ouvrirEdition(e)">
           <span class="evt__minute">{{ e.minute != null ? e.minute + "'" : '—' }}</span>
           <span class="evt__icone">{{ icone(e.type) }}</span>
           <span class="evt__texte">
             {{ resume(e) }}
-            <small *ngIf="e.type !== 'MI_TEMPS'">{{ nomEquipe(e.equipePosition) }}</small>
+            <small *ngIf="e.type !== 'MI_TEMPS'">{{ nomEquipe(e.equipePosition) }}<ng-container *ngIf="e.minute == null"> · sans minute, touche pour préciser</ng-container></small>
           </span>
-          <button class="evt__suppr" (click)="confirmerSuppression(e)" [attr.aria-label]="'direct.delete' | translate"><mat-icon>delete_outline</mat-icon></button>
+          <button class="evt__suppr" (click)="$event.stopPropagation(); confirmerSuppression(e)" [attr.aria-label]="'direct.delete' | translate"><mat-icon>delete_outline</mat-icon></button>
         </article>
       </section>
 
@@ -121,10 +122,10 @@
 
         <div class="minute">
           <button (click)="changerMinute(-1)" [attr.aria-label]="'-1'"><mat-icon>remove</mat-icon></button>
-          <button class="minute__val" (click)="effacerMinute()" [title]="'direct.clearMinute' | translate">
-            {{ s.minute != null ? s.minute + "'" : '—' }}
-          </button>
+          <input class="minute__input" type="number" inputmode="numeric" min="0" max="200" placeholder="—"
+                 [ngModel]="s.minute" (ngModelChange)="fixerMinute($event)" aria-label="Minute">
           <button (click)="changerMinute(1)" [attr.aria-label]="'+1'"><mat-icon>add</mat-icon></button>
+          <button class="minute__x" *ngIf="s.minute != null" (click)="effacerMinute()" [title]="'direct.clearMinute' | translate"><mat-icon>close</mat-icon></button>
         </div>
 
         <!-- Équipe extérieure : pas de fiche joueur, on enregistre simplement -->
@@ -151,6 +152,57 @@
             </button>
           </div>
         </ng-template>
+      </div>
+    </div>
+
+    <!-- ── Correction d'un événement : minute, buteur, passeur ── -->
+    <div class="feuille-fond" *ngIf="edition() as d" (click)="fermerEdition()">
+      <div class="feuille" (click)="$event.stopPropagation()">
+        <header class="feuille__tete">
+          <strong>{{ icone(d.e.type) }} {{ ('direct.types.' + d.e.type) | translate }} — {{ nomEquipe(d.e.equipePosition) }}</strong>
+          <button class="feuille__fermer" (click)="fermerEdition()" [attr.aria-label]="'direct.close' | translate"><mat-icon>close</mat-icon></button>
+        </header>
+
+        <ng-container *ngIf="!d.liste">
+          <h3 class="feuille__titre">Minute</h3>
+          <div class="minute">
+            <button (click)="edMinute(-1)" aria-label="-1"><mat-icon>remove</mat-icon></button>
+            <input class="minute__input" type="number" inputmode="numeric" min="0" max="200" placeholder="—"
+                   [ngModel]="d.minute" (ngModelChange)="edFixerMinute($event)" aria-label="Minute">
+            <button (click)="edMinute(1)" aria-label="+1"><mat-icon>add</mat-icon></button>
+            <button class="minute__x" *ngIf="d.minute != null" (click)="edEffacerMinute()" [title]="'direct.clearMinute' | translate"><mat-icon>close</mat-icon></button>
+          </div>
+
+          <h3 class="feuille__titre">Buteur</h3>
+          <button class="joueur joueur--ligne" (click)="edListe('buteur')">
+            <span class="joueur__nom">{{ d.buteur ? d.buteur.nom : 'Sans buteur — choisir un joueur' }}</span>
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+
+          <ng-container *ngIf="edAPasseur(d) && d.buteur">
+            <h3 class="feuille__titre">Passeur</h3>
+            <button class="joueur joueur--ligne" (click)="edListe('passeur')">
+              <span class="joueur__nom">{{ d.passeur ? d.passeur.nom : 'Aucun passeur — choisir un joueur' }}</span>
+              <mat-icon>chevron_right</mat-icon>
+            </button>
+          </ng-container>
+
+          <button class="btn-primary feuille__valider" [disabled]="envoi()" (click)="enregistrerEdition()">{{ 'direct.save' | translate }}</button>
+        </ng-container>
+
+        <ng-container *ngIf="d.liste">
+          <h3 class="feuille__titre">{{ d.liste === 'buteur' ? 'Choisir le buteur' : 'Choisir le passeur' }}</h3>
+          <input class="feuille__recherche" type="search" [(ngModel)]="recherche" name="recherche-edition"
+                 *ngIf="edJoueurs(d).length > 12" [placeholder]="'direct.search' | translate"/>
+          <div class="grille">
+            <button *ngIf="d.liste === 'passeur'" class="joueur joueur--aucun" (click)="edChoisir(null)">{{ 'direct.noAssist' | translate }}</button>
+            <button *ngFor="let j of edJoueurs(d)" class="joueur" (click)="edChoisir(j)">
+              <span class="joueur__avatar">{{ initiale(j.nom) }}</span>
+              <span class="joueur__nom">{{ j.nom }}</span>
+            </button>
+          </div>
+          <button class="btn-secondaire feuille__retour" (click)="edListe(null)">Retour</button>
+        </ng-container>
       </div>
     </div>
   </ng-container>

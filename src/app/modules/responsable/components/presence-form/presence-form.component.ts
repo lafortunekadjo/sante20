@@ -1047,6 +1047,50 @@ get equipe2Players(): Presence[] {
     return `${this.translate.instant('direct.types.' + e.type)} — ${joueur}${passe}`;
   }
 
+  private estJoueur(p: Presence, membreId: number | null, nom: string | null): boolean {
+    if (membreId != null) return p.membre?.id === membreId;
+    return !p.membre?.id && !!nom && nom.trim().toLowerCase() === (p.nomOccasionnel ?? '').trim().toLowerCase();
+  }
+
+  /** Minutes des événements d'un joueur (triées), et nombre d'événements sans minute. */
+  private minutesJoueur(p: Presence, types: string[], commeButeur: boolean): { minutes: number[]; sansMinute: number } {
+    const evts = this.liveEvenements.filter(e => types.includes(e.type) && (commeButeur
+      ? this.estJoueur(p, e.joueurMembreId, e.joueurNom)
+      : this.estJoueur(p, e.passeurMembreId, e.passeurNom)));
+    const minutes = evts.filter(e => e.minute != null).map(e => e.minute as number).sort((a, b) => a - b);
+    return { minutes, sansMinute: evts.length - minutes.length };
+  }
+
+  /**
+   * Minutes des buts d'un joueur pour la feuille : « 12' 67' », « 12' +1 » s'il reste un but sans minute,
+   * « 80' csc » pour un but contre son camp. Vide s'il n'y a rien à ajouter au nom (l'appelant garde alors « (2) »).
+   */
+  minutesButs(p: Presence): string {
+    const evts = this.liveEvenements.filter(e => ['BUT', 'COUP_FRANC_MARQUE', 'PENALTI_MARQUE', 'CONTRE_SON_CAMP'].includes(e.type)
+      && this.estJoueur(p, e.joueurMembreId, e.joueurNom));
+    const datés = evts.filter(e => e.minute != null).sort((a, b) => (a.minute as number) - (b.minute as number));
+    const sansMinute = evts.filter(e => e.minute == null);
+    const sansMinuteCsc = sansMinute.filter(e => e.type === 'CONTRE_SON_CAMP').length;
+    const sansMinuteNormaux = sansMinute.length - sansMinuteCsc;
+
+    const parts = datés.map(e => e.minute + "'" + (e.type === 'CONTRE_SON_CAMP' ? ' csc' : ''));
+    for (let i = 0; i < sansMinuteCsc; i++) parts.push('csc');
+    if (sansMinuteNormaux > 0 && parts.length) parts.push(`+${sansMinuteNormaux}`);
+    else if (sansMinuteNormaux > 1) parts.push(`(${sansMinuteNormaux})`);
+    return parts.join(' ');
+  }
+
+  /** Minutes des passes décisives d'un joueur pour la feuille. */
+  minutesPasses(p: Presence): string {
+    const r = this.minutesJoueur(p, ['BUT', 'COUP_FRANC_MARQUE'], false);
+    return this.formaterMinutes(r.minutes, r.sansMinute);
+  }
+
+  private formaterMinutes(minutes: number[], sansMinute: number): string {
+    if (!minutes.length) return '';
+    return minutes.map(m => m + "'").join(' ') + (sansMinute > 0 ? ` +${sansMinute}` : '');
+  }
+
   get presentsSansJouer(): Presence[] { return this.dataSource.data.filter(p => p.present && !p.aJoue); }
 
   libelleMotifJoueur(code: string | null | undefined): string {

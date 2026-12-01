@@ -108,6 +108,7 @@ import { ConcoursPublicComponent } from "./modules/jeu/concours-public/concours-
 import { ConcoursAdminComponent } from "./modules/jeu/concoursadmin/concoursadmin.component";
 import { ConcoursLiveComponent } from "./modules/jeu/concours-live/concours-live.component";
 import { responsableGuard } from "./core/guards/responsable.guard";
+import { AuthenticatedGuard } from "./core/guards/authenticated.guard";
 import { UserMergeComponent } from "./modules/shared/components/user-merge/user-merge.component";
 
 //import { CaisseComponent } from "./modules/responsable/components/caisses/caisse.component";
@@ -1087,6 +1088,14 @@ export const routes: Routes = [
   // //   data: { title: 'Réinitialiser mot de passe' }
   // // }
   //   ]},
+
+  // Premier écran d'un utilisateur sans 2-0 : rejoindre ou créer (plein écran, mobile d'abord)
+  {
+    path: 'bienvenue',
+    canActivate: [AuthenticatedGuard],
+    loadComponent: () => import('./shared/bienvenue/bienvenue.component').then(m => m.BienvenueComponent),
+    title: 'Bienvenue - My 2.0'
+  },
 
   // Route par défaut - redirection vers accueil public
   { path: '**', redirectTo: '/home' }

@@ -1055,6 +1055,16 @@ getMesGroupesCache(): MonGroupeDTO[] {
 }
 
 /**
+ * Vrai pour un utilisateur ordinaire (ni admin ni partenaire) qui n'appartient encore à aucun groupe : il est accueilli sur /bienvenue
+ * (rejoindre ou créer un 2-0). À appeler une fois les groupes chargés (getMesGroupes).
+ */
+estSansGroupe(): boolean {
+  const roles = this.getRoles();
+  if (roles.includes('ADMIN') || roles.includes('PARTENAIRE')) return false;
+  return this.getMesGroupesCache().length === 0;
+}
+
+/**
  * Switche vers un autre groupe.
  * Met à jour currentGroupeIdSubject + membreId actif.
  * Déclenche forceMenuRefresh pour que les menus se rechargent.

@@ -11,7 +11,7 @@ import { forkJoin } from 'rxjs';
 
 import { MatchService } from '../../../../core/services/match.service';
 import { PresenceService } from '../../../../core/services/presence.service';
-import { AjoutEvenement, EvenementMatch, EvenementMatchService, LiveMatch, TypeEvenementMatch } from '../../../../core/services/evenement-match.service';
+import { AjoutEvenement, ModifEvenement, EvenementMatch, EvenementMatchService, LiveMatch, TypeEvenementMatch } from '../../../../core/services/evenement-match.service';
 import { Match } from '../../../../core/models/match.model';
 import { Presence } from '../../../../core/models/presence.model';
 import { ConfirmationDialogComponent } from '../../../../shared/components/confirmation-dialog/confirmation-dialog.component';
@@ -31,6 +31,20 @@ type EtatChrono = 'avant' | 'premiere' | 'mitemps' | 'seconde';
 interface Chrono { etat: EtatChrono; demarreLe: number | null; minuteDeBase: number; dureeMiTemps: number; }
 
 /** Feuille de saisie d'un événement (ouverte par les gros boutons). */
+/** Correction en cours d'un événement : valeurs modifiées dans la feuille, envoyées à l'enregistrement. */
+interface Edition {
+  e: EvenementMatch;
+  minute: number | null;
+  effacerMinute: boolean;
+  buteur: Joueur | null;
+  buteurChange: boolean;
+  passeur: Joueur | null;
+  passeurChange: boolean;
+  retirerPasseur: boolean;
+  /** Liste de joueurs ouverte : choix du buteur ou du passeur. */
+  liste: 'buteur' | 'passeur' | null;
+}
+
 interface Saisie {
   type: TypeEvenementMatch;
   equipe: 1 | 2;
@@ -116,12 +130,108 @@ export class MatchDirectComponent implements OnInit, OnDestroy {
         this.live.set(live);
         if (live.miTemps && this.chrono().etat === 'avant') this.modifierChrono({ etat: 'mitemps' });
         this.chargement.set(false);
+        if (!live.evenements.length) this.amorcer();
       },
       error: () => { this.chargement.set(false); this.alerter(this.translate.instant('direct.loadError')); }
     });
   }
 
   ngOnDestroy(): void { if (this.horloge) clearInterval(this.horloge); }
+
+  /**
+   * Match déjà saisi à la main (buts, passes, score) : le serveur le reprend sous forme d'événements sans minute, qu'on peut
+   * ensuite dater, attribuer ou retirer. Sans saisie manuelle, il ne se passe rien.
+   */
+  private amorcer(): void {
+    this.api.amorcer(this.matchId).subscribe({
+      next: live => {
+        if (live.evenements.length) this.live.set(live);
+        if (live.avertissement) this.alerter(live.avertissement);
+      },
+      error: () => { /* pas de droit de saisie ou rien à reprendre : l'écran reste tel quel */ }
+    });
+  }
+
+  // ── Correction d'un événement (minute, buteur, passeur) ───────────────────
+  edition = signal<Edition | null>(null);
+
+  ouvrirEdition(e: EvenementMatch): void {
+    if (e.type === 'MI_TEMPS' || this.envoi()) return;
+    this.recherche = '';
+    this.edition.set({
+      e, minute: e.minute, effacerMinute: false,
+      buteur: this.joueurDe(e.joueurMembreId, e.joueurNom), buteurChange: false,
+      passeur: this.joueurDe(e.passeurMembreId, e.passeurNom), passeurChange: false, retirerPasseur: false,
+      liste: null
+    });
+  }
+
+  fermerEdition(): void { this.edition.set(null); }
+
+  private joueurDe(membreId: number | null, nom: string | null): Joueur | null {
+    if (membreId == null && !nom) return null;
+    return this.joueurs().find(j => membreId != null ? j.membreId === membreId : (j.nomOccasionnel ?? '').toLowerCase() === (nom ?? '').toLowerCase()) ?? null;
+  }
+
+  edMinute(delta: number): void {
+    this.edition.update(d => d ? { ...d, minute: Math.max(0, Math.min(200, (d.minute ?? 0) + delta)), effacerMinute: false } : d);
+  }
+
+  /** Minute tapée au clavier (vide = sans minute). */
+  edFixerMinute(v: number | string | null): void {
+    const m = this.minuteSaisie(v);
+    this.edition.update(d => d ? { ...d, minute: m, effacerMinute: m == null } : d);
+  }
+
+  fixerMinute(v: number | string | null): void {
+    const m = this.minuteSaisie(v);
+    this.saisie.update(s => s ? { ...s, minute: m } : s);
+  }
+
+  private minuteSaisie(v: number | string | null): number | null {
+    if (v === null || v === '') return null;
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) ? Math.max(0, Math.min(200, n)) : null;
+  }
+
+  edEffacerMinute(): void { this.edition.update(d => d ? { ...d, minute: null, effacerMinute: true } : d); }
+
+  edListe(liste: 'buteur' | 'passeur' | null): void { this.recherche = ''; this.edition.update(d => d ? { ...d, liste } : d); }
+
+  edChoisir(j: Joueur | null): void {
+    this.edition.update(d => {
+      if (!d) return d;
+      if (d.liste === 'buteur') return { ...d, buteur: j, buteurChange: true, liste: null };
+      return { ...d, passeur: j, passeurChange: true, retirerPasseur: j === null, liste: null };
+    });
+  }
+
+  /** Joueurs que l'on peut choisir pour cet événement : de l'équipe concernée, sans le buteur quand on choisit le passeur. */
+  edJoueurs(d: Edition): Joueur[] {
+    const equipe = (d.e.equipePosition === 2 ? 2 : 1) as 1 | 2;
+    return this.joueursAffiches(equipe, d.liste === 'passeur' ? d.buteur : null);
+  }
+
+  edAPasseur(d: Edition): boolean { return d.e.type === 'BUT' || d.e.type === 'COUP_FRANC_MARQUE'; }
+
+  enregistrerEdition(): void {
+    const d = this.edition();
+    if (!d || this.envoi()) return;
+    const m: ModifEvenement = {};
+    if (d.effacerMinute) m.effacerMinute = true;
+    else if (d.minute !== d.e.minute && d.minute != null) m.minute = d.minute;
+    if (d.buteurChange && d.buteur) { m.joueurMembreId = d.buteur.membreId; m.joueurNom = d.buteur.nomOccasionnel; }
+    if (d.passeurChange) {
+      if (d.passeur) { m.passeurMembreId = d.passeur.membreId; m.passeurNom = d.passeur.nomOccasionnel; }
+      else m.retirerPasseur = true;
+    }
+    if (!Object.keys(m).length) { this.fermerEdition(); return; }
+    this.envoi.set(true);
+    this.api.modifier(this.matchId, d.e.id, m).subscribe({
+      next: live => { this.envoi.set(false); this.live.set(live); this.fermerEdition(); },
+      error: err => { this.envoi.set(false); this.alerter(err?.error?.message ?? this.translate.instant('direct.saveError')); }
+    });
+  }
 
   // ── Équipes et joueurs ────────────────────────────────────
   private nomsEquipes(m: Match): [string, string] {

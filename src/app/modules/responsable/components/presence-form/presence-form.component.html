@@ -810,7 +810,7 @@
         <div>
           <span *ngIf="buteursPlayers.length === 0" style="color: #999; font-style: italic;">{{ 'PRESENCE.PRINT.NONE' | translate }}</span>
           <span *ngFor="let p of buteursPlayers; let last = last">
-            {{ getMembreNameAbbreviated(p) }}<span *ngIf="(p.buts || 0) + (p.penalti || 0) > 1"> ({{ (p.buts || 0) + (p.penalti || 0) }})</span><span *ngIf="!last">, </span>
+            {{ getMembreNameAbbreviated(p) }}<span *ngIf="minutesButs(p) as mn"> {{ mn }}</span><span *ngIf="!minutesButs(p) && (p.buts || 0) + (p.penalti || 0) > 1"> ({{ (p.buts || 0) + (p.penalti || 0) }})</span><span *ngIf="!last">, </span>
           </span>
         </div>
       </div>
@@ -819,7 +819,7 @@
         <div>
           <span *ngIf="passeursPlayers.length === 0" style="color: #999; font-style: italic;">{{ 'PRESENCE.PRINT.NONE' | translate }}</span>
           <span *ngFor="let p of passeursPlayers; let last = last">
-            {{ getMembreNameAbbreviated(p) }}<span *ngIf="p.passes > 1"> ({{ p.passes }})</span><span *ngIf="!last">, </span>
+            {{ getMembreNameAbbreviated(p) }}<span *ngIf="minutesPasses(p) as mn"> {{ mn }}</span><span *ngIf="!minutesPasses(p) && p.passes > 1"> ({{ p.passes }})</span><span *ngIf="!last">, </span>
           </span>
         </div>
       </div>
@@ -985,7 +985,8 @@
         <div style="font-size: 13px; line-height: 1.6; padding-left: 24px;">
           <span *ngFor="let p of buteursPlayers; let last = last">
             <span [style.color]="p.equipeMatch === equipeNames[0] ? '#64b5f6' : '#ef5350'">{{ getMembreNameAbbreviated(p) }}</span>
-            <span *ngIf="(p.buts || 0) + (p.penalti || 0) > 1" style="color: #888;"> ({{ (p.buts || 0) + (p.penalti || 0) }})</span>
+            <span *ngIf="minutesButs(p) as mn" [style.color]="p.equipeMatch === equipeNames[0] ? '#64b5f6' : '#ef5350'"> {{ mn }}</span>
+            <span *ngIf="!minutesButs(p) && (p.buts || 0) + (p.penalti || 0) > 1" style="color: #888;"> ({{ (p.buts || 0) + (p.penalti || 0) }})</span>
             <span *ngIf="!last" style="color: #444;"> · </span>
           </span>
         </div>

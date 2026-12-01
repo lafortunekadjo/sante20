@@ -47,7 +47,12 @@ export interface JoueurANoter {
   moyenneJoueurs: number | null;
   nbNotesJoueurs: number;
   noteFinale: number | null;
+  /** Note finale du joueur au match noté juste avant celui-ci (null s'il n'en a pas) : sert à la progression. */
+  notePrecedente: number | null;
 }
+
+/** Une note à enregistrer dans un lot. */
+export interface NoteDuLot { membreId: number; points: Partial<Record<CritereNote, number>>; commentaire: string | null; }
 
 export interface FeuilleNotation {
   matchId: number;
@@ -104,6 +109,11 @@ export class NotationService {
 
   // ── Le responsable note
   feuille(matchId: number): Observable<FeuilleNotation> { return this.http.get<FeuilleNotation>(`${this.url}/match/${matchId}`); }
+
+  /** Enregistre toutes les notes d'un coup (tout ou rien) et renvoie la feuille à jour. */
+  noterTous(matchId: number, notes: NoteDuLot[]): Observable<FeuilleNotation> {
+    return this.http.put<FeuilleNotation>(`${this.url}/match/${matchId}/joueurs`, { notes });
+  }
 
   noter(matchId: number, membreId: number, points: Partial<Record<CritereNote, number>>, commentaire?: string | null): Observable<JoueurANoter> {
     return this.http.put<JoueurANoter>(`${this.url}/match/${matchId}/joueurs/${membreId}`, { points, commentaire: commentaire ?? null });
