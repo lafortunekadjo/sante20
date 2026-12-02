@@ -547,6 +547,11 @@ export const routes: Routes = [
             component: UserFormComponent
           },
           {
+            path: 'nettoyage',
+            loadComponent: () => import('./modules/admin/components/nettoyage-donnees/nettoyage-donnees.component').then(m => m.NettoyageDonneesComponent),
+            title: 'Nettoyage des données - My 2.0'
+          },
+          {
             path: 'suivi-parcours',
             loadComponent: () => import('./modules/admin/components/suivi-parcours/suivi-parcours.component').then(m => m.SuiviParcoursComponent),
             title: 'Suivi des nouveaux utilisateurs - My 2.0'

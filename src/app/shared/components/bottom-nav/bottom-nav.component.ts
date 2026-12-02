@@ -127,63 +127,100 @@ export class BottomNavComponent implements OnInit, OnDestroy {
     const isMembre      = !isAdmin && !isPartenaire && !isResponsable
                           && roles.some(r => r === 'MEMBRE' || r === 'ROLE_MEMBRE');
 
-    const tabs: NavTab[] = [];
-
-    // Tab 1 : Accueil — toujours présent
-    tabs.push({ id: 'home', label: t('admin.home'), cle: 'admin.home', icon: 'home', route: '/home' });
+    const accueil: NavTab = { id: 'home', label: t('admin.home'), cle: 'admin.home', icon: 'home', route: '/home' };
+    let contenu: NavTab[];
 
     if (isAdmin) {
-      tabs.push({ id: 'groups', label: t('admin.groups'), cle: 'admin.groups',       icon: 'group',  route: '/admin/groupes'       });
-      tabs.push({ id: 'users',  label: t('menu.items.USER'), cle: 'menu.items.USER',  icon: 'person', route: '/admin/utilisateurs'  });
+      contenu = [
+        accueil,
+        { id: 'groups', label: t('admin.groups'), cle: 'admin.groups',      icon: 'group',      route: '/admin/groupes' },
+        { id: 'users',  label: t('menu.items.USER'), cle: 'menu.items.USER', icon: 'person',     route: '/admin/utilisateurs' },
+        { id: 'suivi',  label: 'Suivi',                                      icon: 'monitoring', route: '/admin/suivi-parcours' },
+      ];
 
     } else if (isResponsable && hasGroup) {
-      const hasMatchMenu   = this.hasMenuInCategories('MATCHS')  || this.hasMenuInCategories('SPORT');
-      const hasMembresMenu = this.hasMenuInCategories('MEMBRES') || this.hasMenuInCategories('GESTION');
-      const hasFinanceMenu = this.hasMenuInCategories('FINANCES');
-
-      if (hasMembresMenu) {
-        tabs.push({ id: 'membres',  label: t('menu.items.MEMBRES'), cle: 'menu.items.MEMBRES',  icon: 'group',            route: '/responsable/membres'             });
-      }
-      if (hasMatchMenu) {
-        tabs.push({ id: 'matchs',   label: t('menu.items.MATCHS'), cle: 'menu.items.MATCHS',   icon: 'sports_soccer',    route: '/responsable/matchs',
-                    badge: this.upcomingMatchCount > 0 ? this.upcomingMatchCount : undefined });
-      }
-      if (hasFinanceMenu) {
-        tabs.push({ id: 'finances', label: 'Finances', icon: 'account_balance',  route: '/responsable/finances/dashboard'  });
-
-      }
-      if (hasFinanceMenu) {
-       // Compétitions — toujours visible pour le responsable
-      tabs.push({ id: 'competitions', label: t('competition.nav.competitions'), cle: 'competition.nav.competitions', icon: 'emoji_events', route: '/competitions' });
-      }
+      // Tout ce que l'utilisateur a le droit de voir, classé par pertinence : les 4 premiers vont dans la barre, le reste dans « Plus ».
+      contenu = this.onglets(accueil);
 
     } else if (isMembre && hasGroup) {
-      tabs.push({ id: 'actus',   label: 'Actus',   icon: 'newspaper',  route: '/actualites'       });
-      tabs.push({ id: 'tableau', label: 'Tableau',  icon: 'dashboard',  route: '/membre/dashboard' });
+      contenu = [
+        accueil,
+        { id: 'actus',   label: 'Actus',   icon: 'newspaper', route: '/actualites' },
+        { id: 'tableau', label: 'Tableau', icon: 'dashboard', route: '/membre/dashboard' },
+        ...this.deMenusCommuns(),
+      ];
 
     } else if (isPartenaire) {
-      tabs.push({ id: 'dashboard', label: 'Dashboard',  icon: 'dashboard', route: '/partenaire/dashboard' });
-      tabs.push({ id: 'pubs',      label: t('admin.publicites.publicites'), cle: 'admin.publicites.publicites', icon: 'campaign',  route: '/partenaire/publicite' });
+      contenu = [
+        accueil,
+        { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', route: '/partenaire/dashboard' },
+        { id: 'pubs', label: t('admin.publicites.publicites'), cle: 'admin.publicites.publicites', icon: 'campaign', route: '/partenaire/publicite' },
+      ];
 
     } else {
-      tabs.push({ id: 'explorer', label: t('menu.items.EXPLORER'), cle: 'menu.items.EXPLORER', icon: 'explore', route: '/explorer' });
+      contenu = [accueil, { id: 'explorer', label: t('menu.items.EXPLORER'), cle: 'menu.items.EXPLORER', icon: 'explore', route: '/explorer' }];
     }
 
-    // Tab Chat : masqué le temps de finaliser la fonctionnalité (la route /chat reste en place)
+    // Chat : masqué le temps de finaliser la fonctionnalité (la route /chat reste en place)
     const CHAT_ACTIF = false;
     if (CHAT_ACTIF && (isResponsable || isMembre) && hasGroup) {
-      tabs.push({
+      contenu.push({
         id: 'chat', label: 'Chat', icon: 'chat_bubble_outline',
         route: '/chat',
         badge: this.unreadCount > 0 ? this.unreadCount : undefined
       });
     }
 
-    // Tab Plus — toujours en 5ème position
-    const contentTabs = tabs.slice(0, 4);
-    contentTabs.push({ id: 'more', label: t('ui.ts_plus_32ba'), cle: 'ui.ts_plus_32ba', icon: 'more_horiz', route: '' });
-    this.tabs = contentTabs;
+    // « Plus » reste toujours le dernier onglet (profil, langue, changement de groupe, tous les autres menus)
+    const sansDoublon = contenu.filter((o, i) => contenu.findIndex(x => x.route === o.route) === i);
+    this.tabs = [
+      ...sansDoublon.slice(0, BottomNavComponent.ONGLETS_CONTENU),
+      { id: 'more', label: t('ui.ts_plus_32ba'), cle: 'ui.ts_plus_32ba', icon: 'more_horiz', route: '' }
+    ];
     this.cdr.markForCheck();
+  }
+
+  /** Nombre d'onglets de menus dans la barre, « Plus » en plus. Passer à 5 pour une barre à 6 onglets. */
+  private static readonly ONGLETS_CONTENU = 4;
+
+  /** Ordre d'importance des menus de gestion : membres, matchs, caisse, configuration. Viennent ensuite l'accueil, les compétitions, le reste. */
+  private static readonly PRIORITES: RegExp[] = [/membre/, /match/, /caisse|financ|cotisation|tr[ée]sor/, /config|param[èe]tre|r[ée]glage/];
+  private static readonly RANG_ACCUEIL = 4;
+  private static readonly RANG_COMPETITION = 5;
+  private static readonly RANG_AUTRE = 10;
+
+  /** Onglets d'un utilisateur qui gère (responsable, ou membre avec un rôle personnalisé) : ses menus réels, du plus au moins pertinent. */
+  private onglets(accueil: NavTab): NavTab[] {
+    const classes: { rang: number; onglet: NavTab }[] = [{ rang: BottomNavComponent.RANG_ACCUEIL, onglet: accueil }];
+    let ordre = 0;
+    for (const cat of this._menuCategories) {
+      if (cat.code === 'COMPETITION') continue;                 // catégorie ajoutée par l'appli (plusieurs liens) : un seul onglet « Compétitions » ci-dessous
+      for (const m of cat.menus) {
+        if (!m.route || m.actif === false) continue;
+        const texte = `${m.code} ${m.route} ${m.label}`.toLowerCase();
+        const p = BottomNavComponent.PRIORITES.findIndex(r => r.test(texte));
+        const rang = p >= 0 ? p : /competition|comp[ée]tition/.test(texte) ? BottomNavComponent.RANG_COMPETITION
+                                                                              : BottomNavComponent.RANG_AUTRE + ordre++ / 1000;
+        classes.push({
+          rang,
+          onglet: {
+            id: 'menu-' + m.code, label: m.label, cle: 'menu.items.' + m.code, icon: m.icone || 'folder', route: m.route,
+            badge: p === 1 && this.upcomingMatchCount > 0 ? this.upcomingMatchCount : undefined
+          }
+        });
+      }
+    }
+    if (!this.authService.isPartenaire() && !classes.some(c => c.onglet.route.startsWith('/competitions'))) {
+      classes.push({ rang: BottomNavComponent.RANG_COMPETITION, onglet: { id: 'competitions', label: t('competition.nav.competitions'), cle: 'competition.nav.competitions', icon: 'emoji_events', route: '/competitions' } });
+    }
+    return classes.sort((a, b) => a.rang - b.rang).map(c => c.onglet);
+  }
+
+  /** Menus communs à tous les membres du groupe (hors ceux déjà proposés), pour compléter la barre d'un membre simple. */
+  private deMenusCommuns(): NavTab[] {
+    return this._menusCommuns
+      .filter(m => m.route && m.actif !== false)
+      .map(m => ({ id: 'commun-' + m.code, label: m.label, cle: 'menu.items.' + m.code, icon: m.icone || 'folder', route: m.route as string }));
   }
 
   private hasMenuInCategories(keyword: string): boolean {
