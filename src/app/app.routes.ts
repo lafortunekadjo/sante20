@@ -546,6 +546,11 @@ export const routes: Routes = [
             path: 'utilisateurs',
             component: UserFormComponent
           },
+          {
+            path: 'suivi-parcours',
+            loadComponent: () => import('./modules/admin/components/suivi-parcours/suivi-parcours.component').then(m => m.SuiviParcoursComponent),
+            title: 'Suivi des nouveaux utilisateurs - My 2.0'
+          },
            {
             path: 'partenaires',
             component: PartenairesListComponent
