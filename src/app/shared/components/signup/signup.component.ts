@@ -19,6 +19,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { MembreService } from '../../../core/services/membre.service';
 import { MatStepperModule } from '@angular/material/stepper';
+import { ChampTelephoneComponent, MOTIF_TELEPHONE } from '../champ-telephone/champ-telephone.component';
 
 function confirmPasswordValidator(group: FormGroup) {
   const password = group.get('password')?.value;
@@ -29,7 +30,7 @@ function confirmPasswordValidator(group: FormGroup) {
 @Component({
   selector: 'app-signup',
   standalone: true,
-  imports: [
+  imports: [ChampTelephoneComponent, 
     GoogleButtonComponent,
     CommonModule, ReactiveFormsModule, RouterModule,
     MatCardModule, MatFormFieldModule, MatInputModule,
@@ -97,7 +98,7 @@ export class SignupComponent implements OnInit {
       prenom: ['', [Validators.minLength(2), Validators.maxLength(50)]],
       dateNaissance: [''],
       sexe: ['', [Validators.required]],
-      tel: ['', [Validators.required, Validators.pattern('^[0-9]{9,15}$')]],
+      tel: ['', [Validators.required, Validators.pattern(MOTIF_TELEPHONE)]],
       adresse: [''],
       accepteConditions: [false, [Validators.requiredTrue]]
     });

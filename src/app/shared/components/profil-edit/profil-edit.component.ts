@@ -32,6 +32,8 @@ import { Observable, of, delay, switchMap, map, catchError, forkJoin } from 'rxj
 import { VideoUploadDialogComponent } from '../../../modules/membre/components/video-upload-dialog/video-upload-dialog.component';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { UserProfileService } from '../../../core/services/user-profile.service';
+import { SelecteurPostesComponent } from '../selecteur-postes/selecteur-postes.component';
+import { PosteLibellePipe } from '../../../core/pipes/poste-libelle.pipe';
 
 /**
  * Réglages d'ouverture de la boîte « Mon profil » : plein écran sur téléphone, boîte centrée sur ordinateur.
@@ -51,7 +53,7 @@ export function optionsDialogProfil(data: any): MatDialogConfig {
   templateUrl: './profil-edit.component.html',
   styleUrls: ['./profil-edit.component.scss'],
   standalone: true,
-  imports: [
+  imports: [PosteLibellePipe, SelecteurPostesComponent, 
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -320,6 +322,7 @@ private loadProfileData(): void {
       // ── 3. Données sportives par groupe depuis Membre ───────
       const sportPatch: any = membre ? {
         poste:  membre.poste             || '',
+        postesSecondaires: membre.postesSecondaires ?? [],
         roleCo: membre.roleCustom?.nom   || membre.roleCO || '',
       } : {};
  
@@ -371,6 +374,7 @@ private loadProfileData(): void {
       prenom: ['', [Validators.minLength(2)]],
       date_naissance: [''],
       poste: [''],
+      postesSecondaires: [[] as string[]],
       roleCo: [{ value: '', disabled: true }],
       sexe: ['', Validators.required],
       cni: [''],
@@ -454,6 +458,7 @@ this.userProfileService.getMyProfile().subscribe({
       next: (membre) => {
         this.profileForm.patchValue({
           poste:  membre.poste  || '',
+          postesSecondaires: membre.postesSecondaires ?? [],
           roleCo: membre.roleCustom?.nom || membre.roleCO || '',
           // NE PAS écraser nom/prenom/tel depuis Membre —
           // UserProfile est la source de vérité désormais
@@ -479,6 +484,7 @@ this.userProfileService.getMyProfile().subscribe({
           tel:            membre.tel           || '',
           assurance:      membre.assurance     ?? false,
           poste:          membre.poste         || '',
+          postesSecondaires: membre.postesSecondaires ?? [],
           roleCo:         membre.roleCustom?.nom || '',
         });
         this.isLoading = false;
@@ -490,6 +496,17 @@ this.userProfileService.getMyProfile().subscribe({
   }
 
 // 1. Ajoute les validateurs asynchrones en bas de ton composant ou à l'intérieur
+/** Les postes se choisissent avec app-selecteur-postes : le formulaire doit le savoir (bouton « enregistrer », modifications non enregistrées). */
+changerPoste(poste: string | null): void {
+  const c = this.profileForm.get('poste');
+  c?.setValue(poste ?? ''); c?.markAsDirty();
+}
+
+changerSecondaires(postes: string[]): void {
+  const c = this.profileForm.get('postesSecondaires');
+  c?.setValue(postes); c?.markAsDirty();
+}
+
 usernameUniqueValidator(userId: number): AsyncValidatorFn {
   return (control: AbstractControl): Observable<ValidationErrors | null> => {
     if (!control.value || control.value.length < 3) return of(null);
@@ -635,6 +652,7 @@ saveProfile(): void {
   // et la structure du payload existant
   const membrePayload: Record<string, any> = {
     poste:  f.poste  || null,
+    postesSecondaires: f.postesSecondaires ?? [],
     roleCO: f.roleCo || null,
     // Les autres champs requis par updateMembre
     nom:             f.nom    || null,

@@ -63,13 +63,7 @@
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-select [(ngModel)]="selectedPostes" (selectionChange)="applyAdvancedFilters()" multiple
                       [placeholder]="'directory.filters.all_positions' | translate">
-            <mat-option value="Gardien de but">{{ 'directory.positions.goalkeeper' | translate }}</mat-option>
-            <mat-option value="Défenseur Central">{{ 'directory.positions.center_back' | translate }}</mat-option>
-            <mat-option value="Arrière Latéral">{{ 'directory.positions.full_back' | translate }}</mat-option>
-            <mat-option value="Milieu Défensif">{{ 'directory.positions.defensive_midfielder' | translate }}</mat-option>
-            <mat-option value="Milieu Offensif">{{ 'directory.positions.attacking_midfielder' | translate }}</mat-option>
-            <mat-option value="Ailier">{{ 'directory.positions.winger' | translate }}</mat-option>
-            <mat-option value="Avant-centre">{{ 'directory.positions.striker' | translate }}</mat-option>
+            <mat-option *ngFor="let p of postesFiltre" [value]="p">{{ p | posteLibelle }}</mat-option>
           </mat-select>
         </mat-form-field>
       </div>
@@ -153,7 +147,8 @@
                  (change)="toggleCompare(player, $event)">
           <span>{{ 'directory.compare.checkbox_label' | translate }}</span>
         </label>
-        <span class="position-tag" [class]="player.poste?.toLowerCase() || ''">{{ player.poste }}</span>
+        <span class="position-tag" [class]="player.poste?.toLowerCase() || ''">{{ player.poste | posteLibelle }}</span>
+        <small class="position-aussi" *ngIf="player.postesSecondaires?.length">{{ 'postes_ui.aussi' | translate }} {{ player.postesSecondaires | posteLibelle }}</small>
       </div>
 
       <div class="card-avatar-zone">

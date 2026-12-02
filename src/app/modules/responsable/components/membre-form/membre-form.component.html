@@ -192,7 +192,7 @@
                       <mat-icon>shield</mat-icon>{{ membre.equipe?.nom }}
                     </span>
                     <span class="meta-chip" *ngIf="membre.poste">
-                      <mat-icon>sports_soccer</mat-icon>{{ membre.poste }}
+                      <mat-icon>sports_soccer</mat-icon>{{ membre.poste | posteLibelle }}<ng-container *ngIf="membre.postesSecondaires?.length"> · {{ 'postes_ui.aussi' | translate }} {{ membre.postesSecondaires | posteLibelle }}</ng-container>
                     </span>
                     <span class="meta-chip role" *ngIf="membre.roleCustom"
                           [style.color]="membre.roleCustom.couleur">
@@ -289,19 +289,10 @@
                     </mat-select>
                     <mat-icon matPrefix>wc</mat-icon>
                   </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>{{ 'membres.position' | translate }}</mat-label>
-                    <mat-select [(ngModel)]="editMembre.poste" [name]="'editPoste_'+getGlobalIndex(i)">
-                      <mat-option value="Gardien de but">{{ 'directory.positions.goalkeeper' | translate }}</mat-option>
-                      <mat-option value="Défenseur Central">{{ 'directory.positions.center_back' | translate }}</mat-option>
-                      <mat-option value="Arrière Latéral">{{ 'directory.positions.full_back' | translate }}</mat-option>
-                      <mat-option value="Milieu Défensif">{{ 'directory.positions.defensive_midfielder' | translate }}</mat-option>
-                      <mat-option value="Milieu Offensif">Milieu Offensif</mat-option>
-                      <mat-option value="Ailier">Ailier</mat-option>
-                      <mat-option value="Avant-centre">Avant-centre</mat-option>
-                    </mat-select>
-                    <mat-icon matPrefix>sports_soccer</mat-icon>
-                  </mat-form-field>
+                  <app-selecteur-postes class="champ-postes" [idPrefix]="'em' + getGlobalIndex(i)" [discipline]="groupe?.discipline || 'Football'"
+                                        [poste]="editMembre.poste" (posteChange)="editMembre.poste = $event ?? ''"
+                                        [secondaires]="editMembre.postesSecondaires ?? []" (secondairesChange)="editMembre.postesSecondaires = $event">
+                  </app-selecteur-postes>
                   <mat-form-field appearance="outline">
                     <mat-label>{{ 'membres.email' | translate }}</mat-label>
                     <input matInput type="email" [(ngModel)]="editMembre.email">
@@ -499,19 +490,10 @@
               {{ 'membres.sportInfo' | translate }}
             </div>
             <div class="form-grid">
-              <mat-form-field appearance="outline">
-                <mat-label>{{ 'membres.position' | translate }}</mat-label>
-                <mat-select [(ngModel)]="newMembre.poste" name="poste">
-                  <mat-option value="Gardien de but">{{ 'directory.positions.goalkeeper' | translate }}</mat-option>
-                  <mat-option value="Défenseur Central">{{ 'directory.positions.center_back' | translate }}</mat-option>
-                  <mat-option value="Arrière Latéral">{{ 'directory.positions.full_back' | translate }}</mat-option>
-                  <mat-option value="Milieu Défensif">{{ 'directory.positions.defensive_midfielder' | translate }}</mat-option>
-                  <mat-option value="Milieu Offensif">{{ 'directory.positions.attacking_midfielder' | translate }}</mat-option>
-                  <mat-option value="Ailier">{{ 'directory.positions.winger' | translate }}</mat-option>
-                  <mat-option value="Avant-centre">{{ 'directory.positions.striker' | translate }}</mat-option>
-                </mat-select>
-                <mat-icon matPrefix>sports</mat-icon>
-              </mat-form-field>
+              <app-selecteur-postes class="champ-postes" idPrefix="nm" [discipline]="groupe?.discipline || 'Football'"
+                                    [poste]="newMembre.poste" (posteChange)="newMembre.poste = $event ?? ''"
+                                    [secondaires]="newMembre.postesSecondaires ?? []" (secondairesChange)="newMembre.postesSecondaires = $event">
+              </app-selecteur-postes>
               <mat-form-field appearance="outline">
                 <mat-label>{{ 'membres.team' | translate }}</mat-label>
                 <mat-select [(ngModel)]="newMembre.equipe" [compareWith]="compareEquipes">

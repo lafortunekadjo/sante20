@@ -19,6 +19,7 @@ import { Ville } from '../../../../core/models/ville';
 import { Stade } from '../../../../core/models/stade';
 import { DEVISES, DEVISE_PAR_DEFAUT } from '../../../../core/devise';
 import { DevisePipe } from '../../../../core/pipes/devise.pipe';
+import { SelecteurVilleComponent } from '../../../../shared/components/selecteur-ville/selecteur-ville.component';
 
 interface DialogData {
   groupe: Groupe | null;
@@ -30,7 +31,7 @@ interface DialogData {
 @Component({
   selector: 'app-groupe-form-dialog',
   standalone: true,
-  imports: [
+  imports: [SelecteurVilleComponent, 
     CommonModule,
     ReactiveFormsModule,
     MatDialogModule,
@@ -77,15 +78,10 @@ interface DialogData {
         </div>
 
         <div class="form-row two-columns">
-          <mat-form-field appearance="outline">
-            <mat-label>Ville</mat-label>
-            <mat-select formControlName="ville">
-              <mat-option *ngFor="let ville of data.villes" [value]="ville.id">
-                {{ ville.nom }}
-              </mat-option>
-            </mat-select>
-            <mat-error *ngIf="form.get('ville')?.hasError('required')">La ville est requise</mat-error>
-          </mat-form-field>
+          <div class="selecteur-ville-bloc">
+            <app-selecteur-ville idPrefix="gf" formControlName="ville"></app-selecteur-ville>
+            <small class="champ-erreur" *ngIf="form.get('ville')?.touched && form.get('ville')?.hasError('required')">La ville est requise</small>
+          </div>
 
           <mat-form-field appearance="outline">
             <mat-label>Stade</mat-label>

@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environment';
 import { ZoneGeographique, Ethnie } from '../models/zonegeographique.model';
+import { CategoriePoste } from '../utils/postes';
 
 
 @Injectable({
@@ -28,4 +29,9 @@ export class DonneesReferenceService {
   getPostesParDiscipline(discipline: string): Observable<string[]> {
   return this.http.get<string[]>(`${this.apiUrl}/postes/${discipline}`);
 }
+
+  /** Les postes d'une discipline regroupés par ligne de jeu (gardien, défense, milieu, attaque). */
+  getPostesGroupes(discipline: string): Observable<CategoriePoste[]> {
+    return this.http.get<CategoriePoste[]>(`${this.apiUrl}/postes-groupes/${discipline}`);
+  }
 }

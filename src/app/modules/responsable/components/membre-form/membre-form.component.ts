@@ -48,12 +48,14 @@ import { DevisePipe } from '../../../../core/pipes/devise.pipe';
 import { nomComplet } from '../../../../core/utils/nom';
 import { NomCompletPipe } from '../../../../core/pipes/nom-complet.pipe';
 import { OccasionnelsDialogComponent } from '../occasionnels-dialog/occasionnels-dialog.component';
+import { SelecteurPostesComponent } from '../../../../shared/components/selecteur-postes/selecteur-postes.component';
+import { PosteLibellePipe } from '../../../../core/pipes/poste-libelle.pipe';
 
 @Component({
   selector: 'app-membre-form',
   encapsulation: ViewEncapsulation.None,
   standalone: true,
-  imports: [NomCompletPipe, DevisePipe, 
+  imports: [PosteLibellePipe, SelecteurPostesComponent, NomCompletPipe, DevisePipe, 
     CommonModule,
     MatCardModule,
     MatButtonModule,
@@ -470,7 +472,8 @@ hasSanctionsEnabled(): boolean {
 
     if (this.filters.poste) {
       const posteSearch = this.filters.poste.toLowerCase();
-      filtered = filtered.filter(m => m.poste?.toLowerCase().includes(posteSearch));
+      filtered = filtered.filter(m => m.poste?.toLowerCase().includes(posteSearch)
+        || (m.postesSecondaires ?? []).some(p => p.toLowerCase().includes(posteSearch)));   // principal ou secondaire
     }
 
       // 3. ⭐ NOUVEAU : Filtrer les membres sans compte utilisateur ⭐

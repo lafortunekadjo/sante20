@@ -24,6 +24,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { finalize, catchError, of, switchMap, tap } from 'rxjs';
 import { Ville } from '../../core/models/ville';
 import { GroupeContextService } from '../../core/services/groupe-context.service';
+import { SelecteurVilleComponent } from '../components/selecteur-ville/selecteur-ville.component';
  
 
 interface GroupeRequest {
@@ -37,7 +38,7 @@ interface GroupeRequest {
 @Component({
   selector: 'app-user-group-register',
   standalone: true,
-  imports: [TranslateModule, 
+  imports: [SelecteurVilleComponent, TranslateModule, 
     CommonModule,
     FormsModule,
     MatCardModule,
@@ -90,7 +91,6 @@ export class UserGroupRegisterComponent implements OnInit {
 
   ngOnInit(): void {
     this.isModeAjout = this.route.snapshot.queryParams['mode'] === 'add';
-    this.loadVilles();
   }
 
   loadVilles(): void {

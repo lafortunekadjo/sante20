@@ -21,6 +21,7 @@ export interface PlayerProfile {
   email: string;
   profilePhotoUrl: string | null;
   poste: string;
+  postesSecondaires?: string[];
   piedFort: string;
   quartier: string;
   sexe: string;
@@ -38,7 +39,7 @@ export interface PlayerProfile {
 }
 
 /** Résumé d'un joueur dans l'annuaire : l'essentiel, sans historique ni e-mail (la fiche complète se charge à l'ouverture). */
-export type ResumeJoueur = Pick<PlayerProfile, 'id' | 'username' | 'profilePhotoUrl' | 'poste' | 'piedFort' | 'quartier' | 'sexe'
+export type ResumeJoueur = Pick<PlayerProfile, 'id' | 'username' | 'profilePhotoUrl' | 'poste' | 'postesSecondaires' | 'piedFort' | 'quartier' | 'sexe'
   | 'totalMatchsJoues' | 'totalButsGlobal' | 'totalPassesGlobal' | 'totalCartonsGlobal' | 'butsEncaisses' | 'cleanSheets'> & { niveau?: number };
 
 export interface SaisonStats {

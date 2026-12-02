@@ -4,6 +4,7 @@ export interface PlayerProfile {
   email: string;
   profilePhotoUrl: string | null;
   poste: string;
+  postesSecondaires?: string[];
   piedFort: string;
   quartier: string;
   sexe: string;

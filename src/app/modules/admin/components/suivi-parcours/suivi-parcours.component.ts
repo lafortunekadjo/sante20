@@ -7,6 +7,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import {
   CanalRelance, LigneJournal, LigneSuivi, ModeleMessage, PasEntonnoir, ProfilSuivi, ReponseSuivi, SuiviParcoursService
 } from '../../../../core/services/suivi-parcours.service';
+import { InfoTelephone, PAYS, Pays, analyserTelephone, internationalAvec } from '../../../../core/utils/telephone';
 
 type Tri = 'RECENT' | 'ANCIEN' | 'BLOQUE' | 'NOM';
 type FiltreProfil = 'TOUS' | ProfilSuivi;
@@ -89,6 +90,7 @@ const LIBELLE_CANAL: Record<string, string> = {
             <button type="button" [class.on]="bloquesSeulement" (click)="bloquesSeulement = !bloquesSeulement; appliquer()">Bloqués</button>
             <button type="button" [class.on]="jamaisRelances" (click)="jamaisRelances = !jamaisRelances; appliquer()">Jamais relancés</button>
             <button type="button" [class.on]="sansAppareil" (click)="sansAppareil = !sansAppareil; appliquer()">Sans appareil</button>
+            <button type="button" [class.on]="etranger" (click)="etranger = !etranger; appliquer()">À l'étranger · {{ nbEtrangers }}</button>
             <button type="button" class="effacer" *ngIf="filtresActifs" (click)="reinitialiser()">Effacer</button>
           </div>
           <p class="sp-compte">{{ filtrees.length }} utilisateur{{ filtrees.length > 1 ? 's' : '' }}<ng-container *ngIf="etape"> à l'étape « {{ libelleEtape(etape) }} »</ng-container></p>
@@ -119,6 +121,17 @@ const LIBELLE_CANAL: Record<string, string> = {
           </p>
           <p class="sp-groupe" *ngIf="l.groupeNom"><mat-icon>groups</mat-icon> {{ l.groupeNom }}</p>
 
+          <div class="sp-tel" *ngIf="infoTel(l) as t">
+            <span class="sp-tel-num">
+              <span class="sp-drapeau" *ngIf="t.pays">{{ t.pays.drapeau }}</span><mat-icon *ngIf="!t.pays">phone</mat-icon>
+              <strong>{{ t.affichage }}</strong>
+            </span>
+            <button type="button" class="sp-copier" (click)="copier(t)" aria-label="Copier le numéro"><mat-icon>content_copy</mat-icon></button>
+            <span class="sp-pays etranger" *ngIf="t.etranger && t.pays">À l'étranger · {{ t.pays.nom }}<em *ngIf="t.suppose"> (supposé)</em></span>
+            <span class="sp-pays" *ngIf="!t.etranger && t.pays">{{ t.pays.nom }}<em *ngIf="t.suppose"> (supposé)</em></span>
+            <span class="sp-pays confirmer" *ngIf="t.aConfirmer">Pays à confirmer</span>
+          </div>
+
           <div class="sp-badges">
             <span class="sp-badge" *ngIf="l.demandeEnAttente"><mat-icon>hourglass_top</mat-icon> Demande en attente</span>
             <span class="sp-badge mauvais" *ngIf="!l.appareil"><mat-icon>notifications_off</mat-icon> Aucun appareil</span>
@@ -134,8 +147,9 @@ const LIBELLE_CANAL: Record<string, string> = {
           </p>
 
           <div class="sp-actions">
-            <a class="sp-act" *ngIf="l.tel" [href]="'tel:' + l.tel" (click)="contact(l, 'APPEL')"><mat-icon>call</mat-icon><span>Appeler</span></a>
-            <a class="sp-act wa" *ngIf="l.tel" [href]="lienWhatsApp(l)" target="_blank" rel="noopener" (click)="contact(l, 'WHATSAPP')"><mat-icon>chat</mat-icon><span>WhatsApp</span></a>
+            <a class="sp-act" *ngIf="l.tel" [href]="lienAppel(l)" (click)="contact(l, 'APPEL')"><mat-icon>call</mat-icon><span>Appeler</span></a>
+            <a class="sp-act wa" *ngIf="l.tel && !infoTel(l)?.aConfirmer" [href]="lienWhatsApp(l)" target="_blank" rel="noopener" (click)="contact(l, 'WHATSAPP')"><mat-icon>chat</mat-icon><span>WhatsApp</span></a>
+            <button type="button" class="sp-act wa" *ngIf="l.tel && infoTel(l)?.aConfirmer" (click)="ouvrirPays(l)"><mat-icon>chat</mat-icon><span>WhatsApp</span></button>
             <button type="button" class="sp-act" *ngIf="!l.complet" (click)="ouvrirNotification(l)"><mat-icon>notifications</mat-icon><span>Notifier</span></button>
             <button type="button" class="sp-act" (click)="ouvrirNote(l)"><mat-icon>edit_note</mat-icon><span>Note</span></button>
             <button type="button" class="sp-act detail" (click)="basculer(l)" [attr.aria-expanded]="ouvert === l.userId"><mat-icon>{{ ouvert === l.userId ? 'expand_less' : 'expand_more' }}</mat-icon></button>
@@ -166,6 +180,21 @@ const LIBELLE_CANAL: Record<string, string> = {
           </div>
         </article>
       </ng-container>
+    </div>
+
+    <!-- ── Fenêtre : pays du numéro (WhatsApp) ── -->
+    <div class="sp-voile" *ngIf="choixPays" (click)="choixPays = null"></div>
+    <div class="sp-fenetre" *ngIf="choixPays as c" role="dialog" aria-label="Pays du numéro">
+      <h2>De quel pays est ce numéro ?</h2>
+      <p class="sp-fenetre-sous">{{ c.ligne.username }} · {{ c.ligne.tel }} : l'indicatif n'a pas été saisi à l'inscription.</p>
+      <select class="sp-select-pays" [(ngModel)]="c.indicatif" aria-label="Pays">
+        <option *ngFor="let p of paysTries" [value]="p.indicatif">{{ p.drapeau }} {{ p.nom }} (+{{ p.indicatif }})</option>
+      </select>
+      <p class="sp-fenetre-sous">Numéro utilisé : +{{ numeroChoisi(c) }}</p>
+      <div class="sp-fenetre-actions">
+        <button type="button" class="sp-secondaire" (click)="choixPays = null">Annuler</button>
+        <button type="button" class="sp-principal" (click)="lancerWhatsApp(c)">Ouvrir WhatsApp</button>
+      </div>
     </div>
 
     <!-- ── Fenêtre : notification ou note ── -->
@@ -255,6 +284,17 @@ const LIBELLE_CANAL: Record<string, string> = {
     .sp-badge mat-icon { font-size: 15px; width: 15px; height: 15px; }
     .sp-badge.mauvais { background: rgba(220,38,38,.12); color: #b91c1c; }
     .sp-dates { margin: 8px 0 0; font-size: 12px; color: var(--text-secondary); }
+    .sp-tel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; }
+    .sp-tel-num { display: inline-flex; align-items: center; gap: 6px; font-size: 15.5px; }
+    .sp-tel-num mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--text-secondary); }
+    .sp-drapeau { font-size: 18px; line-height: 1; }
+    .sp-copier { width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .sp-copier mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    .sp-pays { padding: 2px 9px; border-radius: 999px; font-size: 12px; background: rgba(128,128,128,.14); }
+    .sp-pays em { font-style: normal; color: var(--text-secondary); }
+    .sp-pays.etranger { background: color-mix(in srgb, #2563eb 16%, transparent); font-weight: 600; }
+    .sp-pays.confirmer { background: color-mix(in srgb, #f59e0b 22%, transparent); }
+    .sp-select-pays { width: 100%; min-height: 50px; padding: 0 12px; font-size: 16px; border-radius: 12px; border: 1px solid var(--border-color, rgba(128,128,128,.4)); background: var(--background-primary); color: inherit; }
     .sp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .sp-act { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 0 14px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; color: inherit;
       border: 1px solid var(--border-color, rgba(128,128,128,.4)); background: transparent; }
@@ -304,7 +344,10 @@ export class SuiviParcoursComponent implements OnInit {
   bloquesSeulement = false;
   jamaisRelances = false;
   sansAppareil = false;
+  etranger = false;
   filtrees: LigneSuivi[] = [];
+  choixPays: { ligne: LigneSuivi; indicatif: string } | null = null;
+  private infos = new Map<number, InfoTelephone | null>();
 
   // détail et relances
   ouvert: number | null = null;
@@ -331,7 +374,7 @@ export class SuiviParcoursComponent implements OnInit {
 
   // ── Filtres ────────────────────────────────────────────────────────────────
   get filtresActifs(): boolean {
-    return !!this.recherche.trim() || this.profil !== 'TOUS' || !!this.etape || this.bloquesSeulement || this.jamaisRelances || this.sansAppareil;
+    return !!this.recherche.trim() || this.profil !== 'TOUS' || !!this.etape || this.bloquesSeulement || this.jamaisRelances || this.sansAppareil || this.etranger;
   }
 
   appliquer(): void {
@@ -343,6 +386,7 @@ export class SuiviParcoursComponent implements OnInit {
       if (this.bloquesSeulement && !u.bloque) return false;
       if (this.jamaisRelances && (u.nbRelances > 0 || u.complet)) return false;
       if (this.sansAppareil && u.appareil) return false;
+      if (this.etranger && !this.infoTel(u)?.etranger) return false;
       if (!q) return true;
       return (u.username ?? '').toLowerCase().includes(q) || (u.email ?? '').toLowerCase().includes(q)
         || (u.groupeNom ?? '').toLowerCase().includes(q)
@@ -359,7 +403,7 @@ export class SuiviParcoursComponent implements OnInit {
   }
 
   reinitialiser(): void {
-    this.recherche = ''; this.profil = 'TOUS'; this.etape = null; this.bloquesSeulement = false; this.jamaisRelances = false; this.sansAppareil = false;
+    this.recherche = ''; this.profil = 'TOUS'; this.etape = null; this.bloquesSeulement = false; this.jamaisRelances = false; this.sansAppareil = false; this.etranger = false;
     this.appliquer();
   }
 
@@ -403,12 +447,19 @@ export class SuiviParcoursComponent implements OnInit {
   }
 
   // ── Contacts ───────────────────────────────────────────────────────────────
-  /** Numéro au format international sans « + » (Cameroun par défaut pour un numéro local à 9 chiffres). */
-  private numeroInternational(tel: string): string {
-    let n = tel.replace(/\D/g, '');
-    if (n.startsWith('00')) n = n.substring(2);
-    else if (n.length === 9) n = '237' + n;
-    return n;
+  /** Analyse du numéro (pays reconnu ou supposé), mise en mémoire : la liste est redessinée souvent. */
+  infoTel(l: LigneSuivi): InfoTelephone | null {
+    if (!this.infos.has(l.userId)) this.infos.set(l.userId, analyserTelephone(l.tel));
+    return this.infos.get(l.userId) ?? null;
+  }
+
+  /** Combien de numéros semblent venir de l'étranger (ou ne permettent pas de le dire). */
+  get nbEtrangers(): number { return (this.donnees?.utilisateurs ?? []).filter(u => this.infoTel(u)?.etranger).length; }
+
+  /** « tel:+33… » quand le pays est connu (l'appel part du bon numéro, d'où que l'on appelle), sinon le numéro saisi. */
+  lienAppel(l: LigneSuivi): string {
+    const t = this.infoTel(l);
+    return 'tel:' + (t?.international ? '+' + t.international : (l.tel ?? ''));
   }
 
   private texteWhatsApp(l: LigneSuivi): string {
@@ -417,8 +468,42 @@ export class SuiviParcoursComponent implements OnInit {
     return `Bonjour ${l.username}, c'est l'équipe My2-0. ${corps}`;
   }
 
+  private urlWhatsApp(l: LigneSuivi, international: string): string {
+    return `https://wa.me/${international}?text=${encodeURIComponent(this.texteWhatsApp(l))}`;
+  }
+
+  /** Lien WhatsApp quand le pays est connu ou supposé ; sinon on demande le pays (voir ouvrirPays). */
   lienWhatsApp(l: LigneSuivi): string {
-    return `https://wa.me/${this.numeroInternational(l.tel ?? '')}?text=${encodeURIComponent(this.texteWhatsApp(l))}`;
+    return this.urlWhatsApp(l, this.infoTel(l)?.international ?? '');
+  }
+
+  copier(t: InfoTelephone): void {
+    const valeur = t.international ? '+' + t.international : t.brut;
+    const ok = () => this.snackBar.open('Numéro copié', 'OK', { duration: 1800 });
+    if (navigator.clipboard) navigator.clipboard.writeText(valeur).then(ok, () => this.snackBar.open(valeur, 'Fermer', { duration: 6000 }));
+    else this.snackBar.open(valeur, 'Fermer', { duration: 6000 });
+  }
+
+  // ── Pays à confirmer (numéro saisi sans indicatif, ex. 0612345678) ─────────
+  /** Pays proposés : le dernier utilisé en tête (on enchaîne souvent plusieurs numéros du même pays), puis la liste. */
+  get paysTries(): Pays[] {
+    const dernier = this.dernierIndicatif();
+    return [...PAYS].sort((a, b) => Number(b.indicatif === dernier) - Number(a.indicatif === dernier));
+  }
+
+  private dernierIndicatif(): string {
+    try { return localStorage.getItem('suivi-dernier-indicatif') || '33'; } catch { return '33'; }
+  }
+
+  ouvrirPays(l: LigneSuivi): void { this.choixPays = { ligne: l, indicatif: this.dernierIndicatif() }; }
+
+  numeroChoisi(c: { ligne: LigneSuivi; indicatif: string }): string { return internationalAvec(c.indicatif, c.ligne.tel ?? ''); }
+
+  lancerWhatsApp(c: { ligne: LigneSuivi; indicatif: string }): void {
+    try { localStorage.setItem('suivi-dernier-indicatif', c.indicatif); } catch { /* mémoire indisponible */ }
+    window.open(this.urlWhatsApp(c.ligne, this.numeroChoisi(c)), '_blank', 'noopener');
+    this.contact(c.ligne, 'WHATSAPP');
+    this.choixPays = null;
   }
 
   /** Garde la trace d'un appel ou d'un WhatsApp lancé depuis ici : le journal montre ensuite qui a déjà été contacté. */

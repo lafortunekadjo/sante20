@@ -31,7 +31,7 @@
         <h3 class="pf-name">{{ nomComplet() || profileForm.get('username')?.value }}</h3>
         <p class="pf-user" *ngIf="profileForm.get('username')?.value">&#64;{{ profileForm.get('username')?.value }}</p>
         <div class="pf-chips" *ngIf="profileForm.get('poste')?.value || profileForm.get('roleCo')?.value">
-          <span class="pf-chip" *ngIf="profileForm.get('poste')?.value"><mat-icon>sports_soccer</mat-icon>{{ profileForm.get('poste')?.value }}</span>
+          <span class="pf-chip" *ngIf="profileForm.get('poste')?.value"><mat-icon>sports_soccer</mat-icon>{{ profileForm.get('poste')?.value | posteLibelle }}</span>
           <span class="pf-chip alt" *ngIf="profileForm.get('roleCo')?.value"><mat-icon>military_tech</mat-icon>{{ profileForm.get('roleCo')?.value }}</span>
         </div>
       </section>
@@ -117,12 +117,10 @@
         <section class="pf-card" id="pf-sport">
           <h3><mat-icon>sports_soccer</mat-icon>{{ 'profil.fields.profilterrain' | translate }}</h3>
 
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>{{ 'profil.fields.poste' | translate }}</mat-label>
-            <mat-select formControlName="poste" [placeholder]="'ui.selectionnez_votre_poste_ef65' | translate">
-              <mat-option *ngFor="let poste of postesList" [value]="poste">{{ poste }}</mat-option>
-            </mat-select>
-          </mat-form-field>
+          <app-selecteur-postes idPrefix="pe" discipline="Football"
+                                [poste]="profileForm.get('poste')?.value" (posteChange)="changerPoste($event)"
+                                [secondaires]="profileForm.get('postesSecondaires')?.value ?? []" (secondairesChange)="changerSecondaires($event)">
+          </app-selecteur-postes>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'profil.fields.piedFort' | translate }}</mat-label>

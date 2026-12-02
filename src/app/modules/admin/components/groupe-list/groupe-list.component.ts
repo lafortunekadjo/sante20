@@ -22,7 +22,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { Subject, forkJoin } from 'rxjs';
+import { Subject, forkJoin, of } from 'rxjs';
 import { takeUntil, debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { trigger, transition, style, animate } from '@angular/animations';
 
@@ -33,6 +33,7 @@ import { GroupeService } from '../../../../core/services/groupe.service';
 import { ConfirmationDialogComponent } from '../../../../shared/components/confirmation-dialog/confirmation-dialog.component';
 import { GroupeFormDialogComponent } from '../groupe-form-dialog/groupe-form-dialog.component';
 import { DevisePipe } from '../../../../core/pipes/devise.pipe';
+import { SelecteurVilleComponent } from '../../../../shared/components/selecteur-ville/selecteur-ville.component';
 
 interface GroupeStats {
   total: number;
@@ -44,7 +45,7 @@ interface GroupeStats {
 @Component({
   selector: 'app-groupe-list',
   standalone: true,
-  imports: [DevisePipe, TranslateModule, 
+  imports: [SelecteurVilleComponent, DevisePipe, TranslateModule, 
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -184,14 +185,14 @@ export class GroupeListComponent implements OnInit, AfterViewInit, OnDestroy {
     
     forkJoin([
       this.groupeService.getAllGroupes(),
-      this.groupeService.getVilles(),
+      of([] as Ville[]),   // le filtre se construit avec les villes des groupes ; la saisie passe par app-selecteur-ville
       this.groupeService.getStades()
     ]).pipe(takeUntil(this.destroy$))
     .subscribe({
       next: ([groupes, villes, stades]) => {
         this.groupes = groupes;
         this.dataSource.data = groupes;
-        this.villes = villes;
+        this.villes = this.villesDesGroupes(groupes);
         this.stades = stades;
         this.editingRows = new Array(groupes.length).fill(false);
         this.calculateStats();
@@ -535,7 +536,19 @@ export class GroupeListComponent implements OnInit, AfterViewInit, OnDestroy {
 
   editRow(index: number, groupe: Groupe): void {
     this.editingRows[index] = true;
-    this.editGroupe = { ...groupe };
+    // la ville se modifie par son identifiant (sélecteur pays puis ville)
+    const ville = typeof groupe.ville === 'object' && groupe.ville ? (groupe.ville as Ville).id : groupe.ville;
+    this.editGroupe = { ...groupe, ville: ville as any };
+  }
+
+  /** Villes où il y a au moins un groupe : le filtre ne propose que celles-là (pas les dizaines de milliers de villes du monde). */
+  private villesDesGroupes(groupes: Groupe[]): Ville[] {
+    const parId = new Map<number, Ville>();
+    for (const g of groupes) {
+      const v = g.ville as unknown;
+      if (v && typeof v === 'object' && (v as Ville).id != null) parId.set((v as Ville).id, v as Ville);
+    }
+    return [...parId.values()].sort((x, y) => (x.nom ?? '').localeCompare(y.nom ?? '', 'fr'));
   }
 
   isEditFormValid(): boolean {

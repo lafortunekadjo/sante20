@@ -19,12 +19,13 @@ import { InvitationPublic, InvitationService, CreateDemandeAdhesionRequest } fro
 import { MatDivider } from '@angular/material/divider';
 import { TranslateModule } from '@ngx-translate/core';
 import { GoogleButtonComponent } from '../../../shared/components/google-button/google-button.component';
+import { ChampTelephoneComponent, MOTIF_TELEPHONE } from '../../../shared/components/champ-telephone/champ-telephone.component';
 
 
 @Component({
   selector: 'app-join',
   standalone: true,
-  imports: [
+  imports: [ChampTelephoneComponent, 
     CommonModule,
     RouterModule,
     ReactiveFormsModule,
@@ -89,7 +90,7 @@ export class JoinComponent implements OnInit {
       prenom: ['', [Validators.required, Validators.minLength(2)]],
       email: ['', [Validators.required, Validators.email]],
       // facultatif : le membre pourra le compléter plus tard
-      telephone: ['', [Validators.pattern(/^[0-9]{9,15}$/)]],
+      telephone: ['', [Validators.pattern(MOTIF_TELEPHONE)]],
       
       // Identifiants
       username: ['', [

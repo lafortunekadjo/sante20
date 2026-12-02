@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -10,7 +10,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { GroupeService } from '../../core/services/groupe.service';
 import { GroupeContextService } from '../../core/services/groupe-context.service';
 import { InvitationGroupe, InvitationService } from '../../core/services/invitation.service';
-import { Ville } from '../../core/models/ville';
+import { SelecteurVilleComponent } from '../components/selecteur-ville/selecteur-ville.component';
 
 type Etape = 'accueil' | 'code' | 'envoye' | 'nom' | 'quand' | 'cartons' | 'pret';
 
@@ -24,7 +24,7 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
 @Component({
   selector: 'app-bienvenue',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule],
+  imports: [SelecteurVilleComponent, CommonModule, FormsModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule],
   template: `
     <div class="bv">
       <header class="bv-haut">
@@ -91,11 +91,7 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
           <p class="bv-sous">Comment s'appelle ton groupe ?</p>
           <label class="bv-etiquette" for="bv-nom">Nom du 2-0</label>
           <input id="bv-nom" class="bv-champ" type="text" [(ngModel)]="nom" maxlength="60" autocomplete="off" placeholder="Ex. Les Lions du dimanche">
-          <label class="bv-etiquette" for="bv-ville">Ville</label>
-          <select id="bv-ville" class="bv-champ" [(ngModel)]="villeId">
-            <option [ngValue]="null" disabled>{{ chargementVilles ? 'Chargement…' : 'Choisis ta ville' }}</option>
-            <option *ngFor="let v of villes" [ngValue]="v.id">{{ v.nom }}</option>
-          </select>
+          <div class="bv-ville"><app-selecteur-ville idPrefix="bv" [(ngModel)]="villeId"></app-selecteur-ville></div>
           <p class="bv-info"><mat-icon>sports_soccer</mat-icon> Football</p>
         </section>
 
@@ -207,6 +203,7 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
     .bv-carte--fort { border-color: var(--primary-color, #2563eb); background: color-mix(in srgb, var(--primary-color, #2563eb) 9%, transparent); }
     .bv-lien { display: block; margin: 18px auto 0; min-height: 44px; border: 0; background: none; color: var(--text-secondary, #64748b); font-size: 14px; text-decoration: underline; cursor: pointer; }
 
+    .bv-ville { margin-top: 16px; }
     .bv-etiquette { display: block; margin: 16px 0 6px; font-size: 14px; font-weight: 600; }
     .bv-champ { width: 100%; box-sizing: border-box; min-height: 52px; padding: 0 14px; font-size: 16px; color: inherit; border-radius: 14px;
       border: 1px solid var(--border-color, rgba(128,128,128,.4)); background: var(--background-secondary, #f8fafc); font-family: inherit; }
@@ -247,7 +244,7 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
     .bv-secondaire { border: 1px solid var(--border-color, rgba(128,128,128,.4)); background: transparent; color: inherit; }
   `]
 })
-export class BienvenueComponent implements OnInit {
+export class BienvenueComponent {
   etape: Etape = 'accueil';
   envoi = false;
   readonly jours = JOURS;
@@ -262,8 +259,6 @@ export class BienvenueComponent implements OnInit {
   // créer
   nom = '';
   villeId: number | null = null;
-  villes: Ville[] = [];
-  chargementVilles = true;
   jour = '';
   heure = '';
   sanctions = false;
@@ -281,13 +276,6 @@ export class BienvenueComponent implements OnInit {
     private invitations: InvitationService,
     private snackBar: MatSnackBar
   ) {}
-
-  ngOnInit(): void {
-    this.groupes.getVilles().subscribe({
-      next: v => { this.villes = [...(v ?? [])].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); this.chargementVilles = false; },
-      error: () => { this.chargementVilles = false; }
-    });
-  }
 
   /** 0, 1, 2 pendant la création (points de progression) ; -1 ailleurs. */
   get indexCreation(): number { return ({ nom: 0, quand: 1, cartons: 2 } as Record<string, number>)[this.etape] ?? -1; }

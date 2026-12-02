@@ -124,6 +124,7 @@ ngOnInit(): void {
       next: (groupes) => {
 
         this.groupes = groupes.filter(g => g.isActive && g.isPublic);
+        this.villes = this.villesDesGroupes(this.groupes);
         this.applyFilters();
         this.isLoading = false;
         this.traiterDemandeDepuisProfil();
@@ -136,16 +137,17 @@ ngOnInit(): void {
     });
   }
 
-  loadVilles(): void {
-    this.groupesService.getVilles().subscribe({
-      next: (villes) => {
-        this.villes = villes;
-      },
-      error: (err) => {
-        console.error('Erreur chargement villes:', err);
-      }
-    });
+  /** Le filtre ne propose que les villes où il y a au moins un groupe (la liste complète des villes du monde n'est pas chargée). */
+  private villesDesGroupes(groupes: any[]): Ville[] {
+    const parId = new Map<number, Ville>();
+    for (const g of groupes) {
+      const v = g.ville;
+      if (v && typeof v === 'object' && v.id != null) parId.set(v.id, v as Ville);
+    }
+    return [...parId.values()].sort((x, y) => (x.nom ?? '').localeCompare(y.nom ?? '', 'fr'));
   }
+
+  loadVilles(): void { /* les villes viennent des groupes chargés (voir loadGroupes) */ }
 
  onVilleChange(villeNom: string): void {
   // 1. On met à jour l'objet de filtres

@@ -21,11 +21,12 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { AccordPipe } from '../../../../core/pipes/accord.pipe';
 import { ProfilNotesComponent } from '../../../../shared/components/profil-notes/profil-notes.component';
+import { PosteLibellePipe } from '../../../../core/pipes/poste-libelle.pipe';
 
 @Component({
   selector: 'app-player-profile',
   standalone: true,
-  imports: [ProfilNotesComponent, AccordPipe, 
+  imports: [PosteLibellePipe, ProfilNotesComponent, AccordPipe, 
     CommonModule,
     RouterModule,
     MatCardModule,

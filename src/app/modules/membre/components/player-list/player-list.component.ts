@@ -16,10 +16,14 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
+import { DonneesReferenceService } from '../../../../core/services/donnees-reference.service';
+import { jouePosteParmi } from '../../../../core/utils/postes';
+import { PosteLibellePipe } from '../../../../core/pipes/poste-libelle.pipe';
+
 @Component({
   selector: 'app-player-list',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, MatCardModule, MatIconModule, MatButtonModule, MatProgressSpinnerModule, TranslateModule, MatOptionModule,MatFormFieldModule,
+  imports: [PosteLibellePipe, CommonModule, RouterModule, FormsModule, MatCardModule, MatIconModule, MatButtonModule, MatProgressSpinnerModule, TranslateModule, MatOptionModule,MatFormFieldModule,
     MatSelectModule,
     MatIconModule,
     MatButtonModule,
@@ -56,7 +60,10 @@ selectedQuartiers: string[] = [];
   showComparisonModal = false;
   showMobileFilters: boolean = true;
 
-  constructor(private profileService: ProfileService, private snackBar: MatSnackBar) {}
+  /** Postes proposés au filtre : tous ceux du football (principal ou secondaire, un joueur apparaît dans les deux cas). */
+  postesFiltre: string[] = [];
+
+  constructor(private profileService: ProfileService, private snackBar: MatSnackBar, private reference: DonneesReferenceService) {}
 
   get visiblePlayers(): ResumeJoueur[] {
     return this.filteredPlayers.slice(0, this.visibles);
@@ -88,6 +95,7 @@ selectedQuartiers: string[] = [];
     if (window.innerWidth <= 768) {
     this.showMobileFilters = false;
   }
+    this.reference.getPostesParDiscipline('Football').subscribe({ next: p => this.postesFiltre = p, error: () => { /* filtre vide */ } });
     this.profileService.getAnnuaire().subscribe({
       next: (data) => {
         this.players = data;
@@ -112,7 +120,7 @@ toggleMobileFilters(): void {
  applyAdvancedFilters(): void {
   this.filteredPlayers = this.players.filter(player => {
     const matchesSearch = player.username.toLowerCase().includes(this.searchQuery.toLowerCase());
-    const matchesPoste = this.selectedPostes.length === 0 || this.selectedPostes.includes(player.poste);
+    const matchesPoste = jouePosteParmi(player.poste, player.postesSecondaires, this.selectedPostes);
     const matchesPied = this.selectedPied === 'all' || player.piedFort === this.selectedPied;
     
     // GESTION SOUPLE DU SEXE (M/Masculin, F/Féminin)

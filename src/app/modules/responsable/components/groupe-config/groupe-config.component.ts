@@ -27,18 +27,19 @@ import { QuestionCandidatureService } from '../../../../core/services/question-c
 import { finalize, switchMap, takeUntil } from 'rxjs/operators';
 import { environment } from '../../../../environment';
 import { TranslateModule } from '@ngx-translate/core';
-import { forkJoin, Subject } from 'rxjs';
+import { forkJoin, of, Subject } from 'rxjs';
 import { GroupeContextService } from '../../../../core/services/groupe-context.service';
 import { DEVISES, DEVISE_PAR_DEFAUT } from '../../../../core/devise';
 import { DevisePipe } from '../../../../core/pipes/devise.pipe';
 import { DeviseService } from '../../../../core/services/devise.service';
 import { NotationConfigComponent } from '../notation-config/notation-config.component';
+import { SelecteurVilleComponent } from '../../../../shared/components/selecteur-ville/selecteur-ville.component';
 
 
 @Component({
   selector: 'app-groupe-config',
   standalone: true,
-  imports: [
+  imports: [SelecteurVilleComponent, 
     NotationConfigComponent,
     CommonModule,
     ReactiveFormsModule,
@@ -443,7 +444,7 @@ loadData(): void {
   // APRÈS : forkJoin pour paralléliser, puis switchMap pour le groupe
  
   forkJoin({
-    villes: this.groupeService.getVilles(),
+    villes: of([] as Ville[]),   // plus de liste complète : la ville se choisit par pays puis recherche (app-selecteur-ville)
     stades: this.groupeService.getStades()
   }).pipe(
     takeUntil(this.destroy$),

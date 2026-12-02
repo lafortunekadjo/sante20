@@ -44,7 +44,7 @@ export class GoogleButtonComponent {
       try { ref = localStorage.getItem('my20_ref_code'); } catch { /* sans parrainage */ }
       if (this.codeInvitation) {
         const tel = (this.telephone ?? '').trim();
-        this.auth.rejoindreGroupeGoogle(idToken, this.codeInvitation, /^[0-9]{9,15}$/.test(tel) ? tel : null, ref).subscribe({
+        this.auth.rejoindreGroupeGoogle(idToken, this.codeInvitation, /^\+[0-9]{8,15}$/.test(tel) ? tel : null, ref).subscribe({
           next: (reponse) => {
             this.enCours = false;
             this.demandeEnvoyee.emit({ groupeNom: reponse?.groupeNom ?? '' });

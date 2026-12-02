@@ -10,6 +10,8 @@ export interface Membre {
   prenom: string;
   dateNaissance: string;
   poste: string;
+  /** Postes où le joueur dépanne (deux au plus), en plus de son poste principal. */
+  postesSecondaires?: string[];
   email: string;
   cotisationPayee: boolean;
   estSuspendu: boolean;
