@@ -169,8 +169,9 @@ export class BottomNavComponent implements OnInit, OnDestroy {
       tabs.push({ id: 'explorer', label: t('menu.items.EXPLORER'), cle: 'menu.items.EXPLORER', icon: 'explore', route: '/explorer' });
     }
 
-    // Tab Chat
-    if ((isResponsable || isMembre) && hasGroup) {
+    // Tab Chat : masqué le temps de finaliser la fonctionnalité (la route /chat reste en place)
+    const CHAT_ACTIF = false;
+    if (CHAT_ACTIF && (isResponsable || isMembre) && hasGroup) {
       tabs.push({
         id: 'chat', label: 'Chat', icon: 'chat_bubble_outline',
         route: '/chat',
