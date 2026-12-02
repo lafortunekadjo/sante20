@@ -804,7 +804,11 @@ isResponsable(): boolean {
   if (access.isAdminGlobal) return true;
  
   // Responsable du groupe actif = accès total à ce groupe
-  return access.estResponsableGroupe;
+  if (access.estResponsableGroupe) return true;
+
+  // Membre à qui le responsable a donné un rôle personnalisé (sans cocher « responsable ») : il a l'interface de gestion,
+  // limitée aux menus de son rôle (responsableGuard filtre les routes, getUserMenus ne renvoie que ces menus).
+  return !!access.roleCustom && access.roleCustom.actif !== false;
 }
 
 // ── NOUVEAU : accès au rôle custom du groupe actif ─────────────
