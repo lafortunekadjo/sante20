@@ -12,7 +12,10 @@ import { GroupeContextService } from '../../core/services/groupe-context.service
 import { InvitationGroupe, InvitationService } from '../../core/services/invitation.service';
 import { SelecteurVilleComponent } from '../components/selecteur-ville/selecteur-ville.component';
 
-type Etape = 'accueil' | 'code' | 'envoye' | 'nom' | 'quand' | 'cartons' | 'pret';
+type Etape = 'accueil' | 'code' | 'envoye' | 'nom' | 'quand' | 'equipes' | 'cartons' | 'inviter' | 'pret';
+
+/** Comment le 2-0 joue : mêmes équipes à chaque fois, équipes refaites à chaque séance, ou contre d'autres équipes. */
+type Jeu = 'STATIQUE' | 'DYNAMIQUE' | 'EXTERNE';
 
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 
@@ -35,7 +38,7 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
         <span class="bv-vide" *ngIf="etape === 'pret'"></span>
       </header>
       <div class="bv-points" *ngIf="indexCreation >= 0" aria-hidden="true">
-        <i *ngFor="let n of [0,1,2]" [class.on]="n <= indexCreation"></i>
+        <i *ngFor="let n of [0,1,2,3]" [class.on]="n <= indexCreation"></i>
       </div>
 
       <main class="bv-corps">
@@ -106,7 +109,42 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
           <input id="bv-heure" class="bv-champ" type="time" [(ngModel)]="heure">
         </section>
 
-        <!-- ── 3. cartons ── -->
+        <!-- ── 3. équipes ── -->
+        <section *ngIf="etape === 'equipes'">
+          <h1>Comment jouez-vous ?</h1>
+          <p class="bv-sous">Facultatif. On prépare tes équipes pour ton premier match.</p>
+
+          <button type="button" class="bv-carte" [class.bv-carte--fort]="jeu === 'STATIQUE'" (click)="choisirJeu('STATIQUE')" [attr.aria-pressed]="jeu === 'STATIQUE'">
+            <mat-icon>groups</mat-icon>
+            <span><strong>Mêmes équipes à chaque fois</strong><small>Par exemple Jaune contre Rouge, comme un petit championnat entre vous</small></span>
+          </button>
+          <button type="button" class="bv-carte" [class.bv-carte--fort]="jeu === 'DYNAMIQUE'" (click)="choisirJeu('DYNAMIQUE')" [attr.aria-pressed]="jeu === 'DYNAMIQUE'">
+            <mat-icon>shuffle</mat-icon>
+            <span><strong>On refait les équipes à chaque séance</strong><small>Tirage au sort ou répartition avant chaque match</small></span>
+          </button>
+          <button type="button" class="bv-carte" [class.bv-carte--fort]="jeu === 'EXTERNE'" (click)="choisirJeu('EXTERNE')" [attr.aria-pressed]="jeu === 'EXTERNE'">
+            <mat-icon>sports_soccer</mat-icon>
+            <span><strong>On joue contre d'autres équipes</strong><small>Pas d'équipes à créer : tu saisiras le nom de l'adversaire</small></span>
+          </button>
+
+          <ng-container *ngIf="jeu === 'STATIQUE' || jeu === 'DYNAMIQUE'">
+            <p class="bv-etiquette">Tes équipes</p>
+            <div class="bv-equipe" *ngFor="let e of equipes; let i = index">
+              <div class="bv-equipe-ligne">
+                <span class="bv-pastille" [style.background]="e.couleur"></span>
+                <input class="bv-champ" type="text" [(ngModel)]="e.nom" maxlength="40" placeholder="Nom de l'équipe" [attr.aria-label]="'Équipe ' + (i + 1)">
+                <button type="button" class="bv-x" *ngIf="equipes.length > 2" (click)="retirerEquipe(i)" aria-label="Retirer cette équipe"><mat-icon>close</mat-icon></button>
+              </div>
+              <div class="bv-couleurs">
+                <button type="button" *ngFor="let c of couleursEquipes" [style.background]="c" [class.on]="e.couleur === c" (click)="e.couleur = c" aria-label="Choisir cette couleur"></button>
+              </div>
+            </div>
+            <button type="button" class="bv-secondaire bv-ajout" *ngIf="equipes.length < 4" (click)="ajouterEquipe()"><mat-icon>add</mat-icon> Ajouter une équipe</button>
+            <p class="bv-erreur" *ngIf="!equipesValides" role="alert">Donne un nom différent à chaque équipe.</p>
+          </ng-container>
+        </section>
+
+        <!-- ── 4. cartons ── -->
         <section *ngIf="etape === 'cartons'">
           <h1>Cartons et amendes</h1>
           <p class="bv-sous">Facultatif. Les cartons de la feuille de match peuvent créer une sanction automatiquement.</p>
@@ -132,18 +170,29 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
           <p class="bv-info"><mat-icon>event</mat-icon> La saison {{ annee }} est créée automatiquement.</p>
         </section>
 
+        <!-- ── Inviter les joueurs ── -->
+        <section *ngIf="etape === 'inviter'" class="bv-centre">
+          <mat-icon class="bv-gros">group_add</mat-icon>
+          <h1>Invite tes joueurs</h1>
+          <p class="bv-sous">Partage ce code : ils rejoignent <strong>{{ nom }}</strong> depuis leur téléphone, et tu valides chaque demande.</p>
+          <p class="bv-avert" *ngIf="avertissement" role="status">{{ avertissement }}</p>
+
+          <div class="bv-invite" *ngIf="invitation; else preparation">
+            <small>Code d'invitation</small>
+            <strong class="bv-invite-code">{{ invitation.code }}</strong>
+            <button type="button" class="bv-principal" (click)="partager()"><mat-icon>share</mat-icon> Partager l'invitation</button>
+            <button type="button" class="bv-secondaire" (click)="copierLien()"><mat-icon>link</mat-icon> Copier le lien</button>
+          </div>
+          <ng-template #preparation><p class="bv-sous">Préparation de ton invitation…</p></ng-template>
+          <p class="bv-info"><mat-icon>info</mat-icon> Tu pourras inviter d'autres joueurs à tout moment depuis « Invitations ».</p>
+        </section>
+
         <!-- ── Prêt ── -->
         <section *ngIf="etape === 'pret'" class="bv-centre">
           <mat-icon class="bv-gros ok">check_circle</mat-icon>
           <h1>Ton 2-0 est prêt !</h1>
-          <p class="bv-sous"><strong>{{ nom }}</strong> est créé. Tu peux planifier ton premier match.</p>
-          <p class="bv-avert" *ngIf="avertissement" role="status">{{ avertissement }}</p>
-
-          <div class="bv-invite" *ngIf="invitation">
-            <small>Invite tes joueurs</small>
-            <strong class="bv-invite-code">{{ invitation.code }}</strong>
-            <button type="button" class="bv-secondaire" (click)="partager()"><mat-icon>share</mat-icon> Partager l'invitation</button>
-          </div>
+          <p class="bv-sous"><strong>{{ nom }}</strong> est créé. Il ne manque plus que ton premier match.</p>
+          <p class="bv-info"><mat-icon>checklist</mat-icon> Ta liste « Mise en route » t'attend sur ton accueil.</p>
         </section>
       </main>
 
@@ -158,10 +207,13 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
         <button *ngIf="etape === 'envoye'" type="button" class="bv-secondaire" (click)="explorer()">Explorer d'autres 2-0</button>
 
         <button *ngIf="etape === 'nom'" type="button" class="bv-principal" [disabled]="nom.trim().length < 2 || !villeId" (click)="aller('quand')">Continuer</button>
-        <button *ngIf="etape === 'quand'" type="button" class="bv-principal" (click)="aller('cartons')">{{ jour || heure ? 'Continuer' : 'Passer' }}</button>
+        <button *ngIf="etape === 'quand'" type="button" class="bv-principal" (click)="aller('equipes')">{{ jour || heure ? 'Continuer' : 'Passer' }}</button>
+        <button *ngIf="etape === 'equipes'" type="button" class="bv-principal" [disabled]="!equipesValides" (click)="aller('cartons')">{{ jeu ? 'Continuer' : 'Passer' }}</button>
         <button *ngIf="etape === 'cartons'" type="button" class="bv-principal" [disabled]="envoi || !montantsValides" (click)="creer()">
           <mat-spinner *ngIf="envoi" diameter="22"></mat-spinner><span *ngIf="!envoi">Créer mon 2-0</span>
         </button>
+
+        <button *ngIf="etape === 'inviter'" type="button" class="bv-principal" (click)="aller('pret')">Continuer</button>
 
         <ng-container *ngIf="etape === 'pret'">
           <button type="button" class="bv-principal" (click)="router.navigate(['/responsable/matchs'])"><mat-icon>sports_soccer</mat-icon> Créer mon premier match</button>
@@ -233,6 +285,14 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
     .bv-carton { display: inline-block; width: 12px; height: 17px; border-radius: 2px; margin-right: 8px; vertical-align: -3px; }
     .bv-carton.jaune { background: #facc15; } .bv-carton.rouge { background: #ef4444; }
 
+    .bv-equipe { margin: 0 0 14px; padding: 12px; border-radius: 16px; border: 1px solid var(--border-color, rgba(128,128,128,.3)); background: var(--background-secondary, #f8fafc); }
+    .bv-equipe-ligne { display: flex; align-items: center; gap: 10px; }
+    .bv-pastille { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(128,128,128,.45); }
+    .bv-x { flex: none; width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--text-secondary, #64748b); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .bv-couleurs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .bv-couleurs button { width: 36px; height: 36px; border-radius: 50%; cursor: pointer; border: 2px solid rgba(128,128,128,.35); }
+    .bv-couleurs button.on { border: 3px solid var(--primary-color, #2563eb); box-shadow: 0 0 0 2px var(--background-primary, #fff) inset; }
+    .bv-ajout { width: 100%; }
     .bv-invite { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 22px; padding: 16px; border-radius: 18px; background: var(--background-secondary, #f8fafc); border: 1px dashed var(--border-color, rgba(128,128,128,.5)); }
     .bv-invite small { color: var(--text-secondary, #64748b); }
     .bv-invite-code { font-size: 26px; letter-spacing: 4px; }
@@ -266,6 +326,12 @@ export class BienvenueComponent {
   montantJaune: number | null = null;
   montantRouge: number | null = null;
   invitation: InvitationGroupe | null = null;
+  groupeCreeId: number | null = null;
+
+  // jeu entre soi : mode et équipes (Jaune et Rouge par défaut, que le responsable peut renommer et recolorer)
+  jeu: Jeu | null = null;
+  equipes: { nom: string; couleur: string }[] = [{ nom: 'Jaune', couleur: '#FACC15' }, { nom: 'Rouge', couleur: '#EF4444' }];
+  readonly couleursEquipes = ['#FACC15', '#EF4444', '#2563EB', '#16A34A', '#F8FAFC', '#0F172A', '#F97316', '#7C3AED'];
   avertissement = '';
 
   constructor(
@@ -278,9 +344,26 @@ export class BienvenueComponent {
   ) {}
 
   /** 0, 1, 2 pendant la création (points de progression) ; -1 ailleurs. */
-  get indexCreation(): number { return ({ nom: 0, quand: 1, cartons: 2 } as Record<string, number>)[this.etape] ?? -1; }
+  get indexCreation(): number { return ({ nom: 0, quand: 1, equipes: 2, cartons: 3 } as Record<string, number>)[this.etape] ?? -1; }
 
-  get peutRevenir(): boolean { return this.etape !== 'accueil' && this.etape !== 'pret' && this.etape !== 'envoye' && !this.envoi; }
+  get peutRevenir(): boolean { return !['accueil', 'pret', 'envoye', 'inviter'].includes(this.etape) && !this.envoi; }
+
+  /** Équipes saisies valables : sans jeu entre soi, rien à vérifier ; sinon 2 à 4 équipes aux noms non vides et différents. */
+  get equipesValides(): boolean {
+    if (this.jeu !== 'STATIQUE' && this.jeu !== 'DYNAMIQUE') return true;
+    const noms = this.equipes.map(e => e.nom.trim().toLowerCase());
+    return noms.length >= 2 && noms.length <= 4 && noms.every(n => n.length > 0) && new Set(noms).size === noms.length;
+  }
+
+  choisirJeu(j: Jeu): void { this.jeu = this.jeu === j ? null : j; }
+
+  ajouterEquipe(): void {
+    if (this.equipes.length >= 4) return;
+    const prise = new Set(this.equipes.map(e => e.couleur));
+    this.equipes = [...this.equipes, { nom: '', couleur: this.couleursEquipes.find(c => !prise.has(c)) ?? '#2563EB' }];
+  }
+
+  retirerEquipe(i: number): void { if (this.equipes.length > 2) this.equipes = this.equipes.filter((_, k) => k !== i); }
 
   get montantsValides(): boolean {
     return !this.sanctions || !this.amendes || ((this.montantJaune ?? 0) > 0 && (this.montantRouge ?? 0) > 0);
@@ -289,7 +372,7 @@ export class BienvenueComponent {
   aller(e: Etape): void { this.etape = e; }
 
   retour(): void {
-    const avant: Partial<Record<Etape, Etape>> = { code: 'accueil', nom: 'accueil', quand: 'nom', cartons: 'quand' };
+    const avant: Partial<Record<Etape, Etape>> = { code: 'accueil', nom: 'accueil', quand: 'nom', equipes: 'quand', cartons: 'equipes' };
     if (this.etape === 'code' && this.groupeTrouve) { this.groupeTrouve = null; return; }
     this.etape = avant[this.etape] ?? 'accueil';
   }
@@ -302,7 +385,8 @@ export class BienvenueComponent {
    */
   fermer(): void {
     if (this.envoi) return;
-    this.router.navigate(['/home']);
+    // un 2-0 déjà créé : on retourne à son espace de responsable plutôt qu'à l'accueil public
+    this.router.navigate([this.groupeCreeId ? '/responsable' : '/home']);
   }
 
   deconnecter(): void { this.auth.logout(); }
@@ -348,16 +432,19 @@ export class BienvenueComponent {
   }
 
   creer(): void {
-    if (this.envoi || !this.montantsValides) return;
+    if (this.envoi || !this.montantsValides || !this.equipesValides) return;
     this.envoi = true;
     this.avertissement = '';
+    const entreSoi = this.jeu === 'STATIQUE' || this.jeu === 'DYNAMIQUE';
     const demarrage = {
       jourMatch: this.jour || null,
       heureMatch: this.heure || null,
       sanctions: this.sanctions,
       amendes: this.sanctions && this.amendes,
       montantJaune: this.sanctions && this.amendes ? this.montantJaune : null,
-      montantRouge: this.sanctions && this.amendes ? this.montantRouge : null
+      montantRouge: this.sanctions && this.amendes ? this.montantRouge : null,
+      modeEquipes: entreSoi ? this.jeu : null,
+      equipes: entreSoi ? this.equipes.map(e => ({ nom: e.nom.trim(), couleur: e.couleur })) : null
     };
     this.groupes.addGroupe({ nom: this.nom.trim(), ville1: this.villeId, abreviation: this.abreviation(), discipline: 'Football' }).pipe(
       switchMap(g => this.auth.refreshUserInfo().pipe(
@@ -375,13 +462,23 @@ export class BienvenueComponent {
         this.groupeContext.notifyGroupeChanged(g.id);
         if (!ok) this.avertissement = "Certains réglages n'ont pas pu être appliqués. Tu pourras les faire dans la configuration.";
         this.invitations.getInvitation(g.id).subscribe({ next: i => this.invitation = i, error: () => { /* l'invitation se retrouve dans la configuration */ } });
-        this.etape = 'pret';
+        this.groupeCreeId = g.id;
+        this.etape = 'inviter';   // la suite logique : faire venir les joueurs
       },
       error: err => {
         this.envoi = false;
         this.snackBar.open(err?.error?.message || 'Création impossible. Réessaie.', 'Fermer', { duration: 6000 });
       }
     });
+  }
+
+  copierLien(): void {
+    if (!this.invitation) return;
+    const lien = this.invitation.lienComplet;
+    navigator.clipboard?.writeText(lien).then(
+      () => this.snackBar.open('Lien copié', 'OK', { duration: 2200 }),
+      () => this.snackBar.open(lien, 'Fermer', { duration: 8000 })
+    );
   }
 
   partager(): void {

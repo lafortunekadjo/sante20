@@ -33,7 +33,15 @@ import { LigneLibellePipe } from '../../../core/pipes/poste-libelle.pipe';
           <span class="sp-compte" [class.max]="secondaires.length >= maxSecondaires">{{ secondaires.length }} / {{ maxSecondaires }}</span>
         </div>
         <p class="sp-aide" *ngIf="!poste">Choisis d'abord le poste principal.</p>
-        <ng-container *ngIf="poste">
+        <div class="sp-choisis" *ngIf="poste && (secondaires.length || !desactive)">
+          <button type="button" class="on" *ngFor="let p of secondaires" [disabled]="desactive" (click)="basculer(p)" [attr.aria-label]="'Retirer ' + (p | posteLibelle)">
+            {{ p | posteLibelle }}<mat-icon>close</mat-icon>
+          </button>
+          <button type="button" class="sp-ajout" *ngIf="!desactive" (click)="ouvert = !ouvert" [attr.aria-expanded]="ouvert">
+            <mat-icon>{{ ouvert ? 'expand_less' : 'add' }}</mat-icon>{{ ouvert ? 'Fermer' : (secondaires.length ? 'Modifier' : 'Ajouter un poste') }}
+          </button>
+        </div>
+        <ng-container *ngIf="poste && ouvert && !desactive">
           <div class="sp-ligne" *ngFor="let c of categories">
             <span class="sp-ligne-nom" *ngIf="categories.length > 1">{{ c.libelle | ligneLibelle:c.code }}</span>
             <div class="sp-puces">
@@ -68,6 +76,13 @@ import { LigneLibellePipe } from '../../../core/pipes/poste-libelle.pipe';
     .sp-puces button mat-icon { font-size: 16px; width: 16px; height: 16px; }
     .sp-puces button.on { background: var(--primary-color, #2563eb); border-color: transparent; color: #fff; }
     .sp-puces button[disabled]:not(.on) { opacity: .4; cursor: default; }
+    .sp-choisis { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sp-choisis button { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px; border-radius: 999px; font-size: 14px; cursor: pointer; color: inherit;
+      border: 1px solid var(--border-color, rgba(128,128,128,.4)); background: transparent; }
+    .sp-choisis button.on { background: var(--primary-color, #2563eb); border-color: transparent; color: #fff; }
+    .sp-choisis button mat-icon { font-size: 16px; width: 16px; height: 16px; }
+    .sp-choisis .sp-ajout { border-style: dashed; }
+    .sp-ligne:first-of-type { margin-top: 10px; }
   `]
 })
 export class SelecteurPostesComponent implements OnInit, OnChanges {
@@ -79,6 +94,8 @@ export class SelecteurPostesComponent implements OnInit, OnChanges {
   @Output() posteChange = new EventEmitter<string | null>();
   @Output() secondairesChange = new EventEmitter<string[]>();
 
+  /** Panneau des postes secondaires : replié par défaut pour ne pas occuper la page. */
+  ouvert = false;
   categories: CategoriePoste[] = POSTES_FOOTBALL_REPLI;
   readonly maxSecondaires = MAX_POSTES_SECONDAIRES;
 
@@ -111,7 +128,9 @@ export class SelecteurPostesComponent implements OnInit, OnChanges {
 
   basculer(p: string): void {
     if (!this.peutBasculer(p)) return;
-    this.secondairesChange.emit(this.estSecondaire(p) ? this.secondaires.filter(x => x !== p) : [...this.secondaires, p]);
+    const suite = this.estSecondaire(p) ? this.secondaires.filter(x => x !== p) : [...this.secondaires, p];
+    this.secondairesChange.emit(suite);
+    if (suite.length >= this.maxSecondaires) this.ouvert = false;   // limite atteinte : plus rien à choisir
   }
 
   changerPrincipal(valeur: string): void {
