@@ -33,6 +33,34 @@ export interface LigneSuivi {
   dernierCanal: string | null;
   autoParEtape: Record<string, number>;
   etapes: EtapeEtat[];
+  /** Matchs déjà joués par cet utilisateur. */
+  matchsJoues: number;
+  /** Ses 2-0 : effectif, jour habituel de match et prochain match. */
+  groupes: GroupeSuivi[];
+  /** Demandes d'adhésion en attente (2-0 visé, ancienneté, effectif, prochain match). */
+  demandes: DemandeSuivie[];
+  /** Prochain match qui le concerne (ses 2-0 ou celui qu'il a demandé à rejoindre) : date ISO « AAAA-MM-JJ ». */
+  prochainMatch: string | null;
+  heureProchainMatch: string | null;
+  /** Vrai quand aucun match n'est créé : la date vient du jour habituel du 2-0. */
+  prochainMatchEstime: boolean;
+  groupeProchainMatch: string | null;
+  joursAvantMatch: number | null;
+  /** N'a encore joué aucun match et un match approche. */
+  avantPremierMatch: boolean;
+  /** Idem, avec un match dans 3 jours ou moins : à relancer sans attendre. */
+  urgent: boolean;
+}
+
+export interface GroupeSuivi {
+  id: number; nom: string; responsable: boolean; membres: number; matchs: number;
+  jourMatch: string | null; heureMatch: string | null;
+  prochainMatch: string | null; heureProchain: string | null; lieuProchain: string | null; prochainEstime: boolean;
+}
+
+export interface DemandeSuivie {
+  groupeId: number; groupeNom: string; depuis: string | null; joursAttente: number | null; membres: number;
+  jourMatch: string | null; prochainMatch: string | null; prochainEstime: boolean;
 }
 
 export interface ResumeSuivi { utilisateurs: number; nouveauxSemaine: number; bloques: number; complets: number; sansGroupe: number; sansAppareil: number; }

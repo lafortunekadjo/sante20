@@ -9,7 +9,7 @@ import {
 } from '../../../../core/services/suivi-parcours.service';
 import { InfoTelephone, PAYS, Pays, analyserTelephone, internationalAvec } from '../../../../core/utils/telephone';
 
-type Tri = 'RECENT' | 'ANCIEN' | 'BLOQUE' | 'NOM';
+type Tri = 'MATCH' | 'RECENT' | 'ANCIEN' | 'BLOQUE' | 'NOM';
 type FiltreProfil = 'TOUS' | ProfilSuivi;
 
 const LIBELLE_PROFIL: Record<ProfilSuivi, string> = { RESPONSABLE: 'Responsable', MEMBRE: 'Membre', SANS_GROUPE: 'Sans 2-0' };
@@ -52,6 +52,8 @@ const LIBELLE_CANAL: Record<string, string> = {
           <button type="button" class="sp-kpi" (click)="profil = 'SANS_GROUPE'; appliquer()"><strong>{{ d.resume.sansGroupe }}</strong><span>Sans 2-0</span></button>
           <button type="button" class="sp-kpi" (click)="seulementSansAppareil()"><strong>{{ d.resume.sansAppareil }}</strong><span>Sans appareil</span></button>
           <div class="sp-kpi ok"><strong>{{ d.resume.complets }}</strong><span>Parcours complet</span></div>
+          <button type="button" class="sp-kpi alerte" (click)="seulementUrgents()"><strong>{{ nbUrgents }}</strong><span>Match dans 3 j</span></button>
+          <button type="button" class="sp-kpi" (click)="seulementAvantMatch()"><strong>{{ nbAvantMatch }}</strong><span>Avant 1er match</span></button>
         </section>
 
         <!-- ── Entonnoir ── -->
@@ -80,6 +82,7 @@ const LIBELLE_CANAL: Record<string, string> = {
               <option value="SANS_GROUPE">Sans 2-0</option>
             </select>
             <select [(ngModel)]="tri" (ngModelChange)="appliquer()" aria-label="Trier">
+              <option value="MATCH">Match le plus proche d'abord</option>
               <option value="RECENT">Plus récents d'abord</option>
               <option value="ANCIEN">Plus anciens d'abord</option>
               <option value="BLOQUE">Bloqués depuis le plus longtemps</option>
@@ -87,6 +90,9 @@ const LIBELLE_CANAL: Record<string, string> = {
             </select>
           </div>
           <div class="sp-puces">
+            <button type="button" [class.on]="urgentsSeulement" (click)="urgentsSeulement = !urgentsSeulement; appliquer()">Match dans 3 j</button>
+            <button type="button" [class.on]="avantMatchSeulement" (click)="avantMatchSeulement = !avantMatchSeulement; appliquer()">Avant 1er match</button>
+            <button type="button" [class.on]="demandeSeulement" (click)="demandeSeulement = !demandeSeulement; appliquer()">Demande en attente</button>
             <button type="button" [class.on]="bloquesSeulement" (click)="bloquesSeulement = !bloquesSeulement; appliquer()">Bloqués</button>
             <button type="button" [class.on]="jamaisRelances" (click)="jamaisRelances = !jamaisRelances; appliquer()">Jamais relancés</button>
             <button type="button" [class.on]="sansAppareil" (click)="sansAppareil = !sansAppareil; appliquer()">Sans appareil</button>
@@ -119,7 +125,36 @@ const LIBELLE_CANAL: Record<string, string> = {
             <span>{{ l.etapeLibelle }}</span>
             <em *ngIf="!l.complet && l.depuisJours !== null">depuis {{ l.depuisJours }} j</em>
           </p>
-          <p class="sp-groupe" *ngIf="l.groupeNom"><mat-icon>groups</mat-icon> {{ l.groupeNom }}</p>
+          <!-- Prochain match : de quoi relancer avant qu'il n'ait lieu -->
+          <div class="sp-match" *ngIf="l.prochainMatch" [class.urgent]="l.urgent" [class.avant]="l.avantPremierMatch && !l.urgent">
+            <mat-icon>sports_soccer</mat-icon>
+            <div>
+              <strong>{{ delaiMatch(l) }} · {{ quand(l) }}</strong>
+              <small>
+                {{ l.groupeProchainMatch }}<ng-container *ngIf="l.prochainMatchEstime"> · date estimée d'après le jour habituel (aucun match créé)</ng-container>
+              </small>
+              <span class="sp-match-etat" *ngIf="l.avantPremierMatch">N'a pas encore joué : à relancer avant ce match</span>
+            </div>
+          </div>
+          <p class="sp-groupe sp-sans-match" *ngIf="!l.prochainMatch && l.groupes.length"><mat-icon>event_busy</mat-icon> Aucun match à venir ni jour habituel renseigné</p>
+
+          <ul class="sp-groupes" *ngIf="l.groupes.length">
+            <li *ngFor="let g of l.groupes">
+              <mat-icon>groups</mat-icon>
+              <span class="sp-groupe-nom">{{ g.nom }}<em *ngIf="g.responsable"> · responsable</em></span>
+              <span class="sp-groupe-infos">{{ g.membres }} membre{{ g.membres > 1 ? 's' : '' }}<ng-container *ngIf="g.jourMatch"> · match le {{ g.jourMatch | lowercase }}<ng-container *ngIf="g.heureMatch"> à {{ g.heureMatch }}</ng-container></ng-container> · {{ g.matchs }} match{{ g.matchs > 1 ? 's' : '' }} créé{{ g.matchs > 1 ? 's' : '' }}</span>
+            </li>
+          </ul>
+          <ul class="sp-groupes attente" *ngIf="l.demandes.length">
+            <li *ngFor="let d of l.demandes">
+              <mat-icon>hourglass_top</mat-icon>
+              <span class="sp-groupe-nom">Demande en attente : {{ d.groupeNom }}</span>
+              <span class="sp-groupe-infos">
+                <ng-container *ngIf="d.joursAttente !== null">depuis {{ d.joursAttente }} j · </ng-container>{{ d.membres }} membre{{ d.membres > 1 ? 's' : '' }}<ng-container *ngIf="d.jourMatch"> · match le {{ d.jourMatch | lowercase }}</ng-container>
+                · <b>c'est le responsable de ce 2-0 qui doit la valider</b>
+              </span>
+            </li>
+          </ul>
 
           <div class="sp-tel" *ngIf="infoTel(l) as t">
             <span class="sp-tel-num">
@@ -133,7 +168,8 @@ const LIBELLE_CANAL: Record<string, string> = {
           </div>
 
           <div class="sp-badges">
-            <span class="sp-badge" *ngIf="l.demandeEnAttente"><mat-icon>hourglass_top</mat-icon> Demande en attente</span>
+            <span class="sp-badge attente" *ngIf="l.demandeEnAttente"><mat-icon>hourglass_top</mat-icon> Demande en attente</span>
+            <span class="sp-badge" *ngIf="l.matchsJoues"><mat-icon>sports</mat-icon> {{ l.matchsJoues }} match{{ l.matchsJoues > 1 ? 's' : '' }} joué{{ l.matchsJoues > 1 ? 's' : '' }}</span>
             <span class="sp-badge mauvais" *ngIf="!l.appareil"><mat-icon>notifications_off</mat-icon> Aucun appareil</span>
             <span class="sp-badge mauvais" *ngIf="!l.actif"><mat-icon>block</mat-icon> Compte désactivé</span>
             <span class="sp-badge" *ngIf="l.nbRelances">
@@ -164,6 +200,19 @@ const LIBELLE_CANAL: Record<string, string> = {
                 <mat-icon>{{ e.fait ? 'check_circle' : (e.code === l.etapeCourante ? 'radio_button_checked' : 'radio_button_unchecked') }}</mat-icon>
                 <span>{{ e.libelle }}</span>
                 <small *ngIf="e.fait && e.date">{{ e.date | date:'dd/MM/yyyy' }}</small>
+              </li>
+            </ul>
+            <h3 *ngIf="l.groupes.length || l.demandes.length">2-0 et matchs</h3>
+            <ul class="sp-etapes sp-detail-groupes" *ngIf="l.groupes.length || l.demandes.length">
+              <li *ngFor="let g of l.groupes">
+                <mat-icon>groups</mat-icon>
+                <span>{{ g.nom }} · {{ g.membres }} membre{{ g.membres > 1 ? 's' : '' }}<ng-container *ngIf="g.jourMatch"> · {{ g.jourMatch }}<ng-container *ngIf="g.heureMatch"> {{ g.heureMatch }}</ng-container></ng-container></span>
+                <small>{{ g.matchs }} match{{ g.matchs > 1 ? 's' : '' }}<ng-container *ngIf="g.prochainMatch"> · prochain le {{ g.prochainMatch | date:'dd/MM' }}<ng-container *ngIf="g.prochainEstime"> (estimé)</ng-container></ng-container><ng-container *ngIf="g.lieuProchain"> · {{ g.lieuProchain }}</ng-container></small>
+              </li>
+              <li *ngFor="let d of l.demandes">
+                <mat-icon>hourglass_top</mat-icon>
+                <span>Demande en attente · {{ d.groupeNom }} · {{ d.membres }} membre{{ d.membres > 1 ? 's' : '' }}</span>
+                <small><ng-container *ngIf="d.depuis">envoyée le {{ d.depuis | date:'dd/MM/yyyy' }}</ng-container><ng-container *ngIf="d.prochainMatch"> · prochain match le {{ d.prochainMatch | date:'dd/MM' }}<ng-container *ngIf="d.prochainEstime"> (estimé)</ng-container></ng-container></small>
               </li>
             </ul>
             <h3>Relances</h3>
@@ -235,7 +284,8 @@ const LIBELLE_CANAL: Record<string, string> = {
     .sp-kpi span { font-size: 11.5px; color: var(--text-secondary); }
     .sp-kpi.alerte strong { color: #dc2626; }
     .sp-kpi.ok { cursor: default; } .sp-kpi.ok strong { color: #16a34a; }
-    @media (min-width: 720px) { .sp-kpis { grid-template-columns: repeat(6, 1fr); } }
+    @media (min-width: 720px) { .sp-kpis { grid-template-columns: repeat(4, 1fr); } }
+    @media (min-width: 980px) { .sp-kpis { grid-template-columns: repeat(8, 1fr); } }
 
     .sp-bloc { margin-bottom: 14px; padding: 12px; border-radius: 16px; border: 1px solid var(--border-color, rgba(128,128,128,.3)); background: var(--background-primary); }
     .sp-bloc h2 { margin: 0 0 8px; font-size: 16px; } .sp-bloc h2 small { font-weight: 400; color: var(--text-secondary); font-size: 12px; margin-left: 6px; }
@@ -280,6 +330,25 @@ const LIBELLE_CANAL: Record<string, string> = {
     .sp-groupe { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 13px; color: var(--text-secondary); }
     .sp-groupe mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .sp-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .sp-match { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(128,128,128,.12); }
+    .sp-match > mat-icon { flex: none; margin-top: 1px; }
+    .sp-match strong { display: block; font-size: 15px; text-transform: capitalize; }
+    .sp-match small { display: block; font-size: 12.5px; color: var(--text-secondary); overflow-wrap: anywhere; }
+    .sp-match-etat { display: inline-block; margin-top: 4px; font-size: 12.5px; font-weight: 600; }
+    .sp-match.avant { background: color-mix(in srgb, #f59e0b 20%, transparent); }
+    .sp-match.avant > mat-icon, .sp-match.avant .sp-match-etat { color: #b45309; }
+    .sp-match.urgent { background: color-mix(in srgb, #dc2626 16%, transparent); border: 1px solid #dc2626; }
+    .sp-match.urgent > mat-icon, .sp-match.urgent .sp-match-etat, .sp-match.urgent strong { color: #dc2626; }
+    .sp-sans-match { font-style: italic; }
+    .sp-groupes { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+    .sp-groupes li { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: start; font-size: 13px; }
+    .sp-groupes li mat-icon { grid-row: span 2; font-size: 18px; width: 18px; height: 18px; margin-top: 1px; color: var(--text-secondary); }
+    .sp-groupe-nom { font-weight: 600; overflow-wrap: anywhere; }
+    .sp-groupe-nom em { font-style: normal; font-weight: 400; color: var(--text-secondary); }
+    .sp-groupe-infos { color: var(--text-secondary); font-size: 12.5px; }
+    .sp-groupes.attente li mat-icon { color: #b45309; }
+    .sp-badge.attente { background: color-mix(in srgb, #f59e0b 22%, transparent); }
+    .sp-detail-groupes small { margin-left: auto; text-align: right; }
     .sp-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 12px; background: rgba(128,128,128,.14); }
     .sp-badge mat-icon { font-size: 15px; width: 15px; height: 15px; }
     .sp-badge.mauvais { background: rgba(220,38,38,.12); color: #b91c1c; }
@@ -339,13 +408,21 @@ export class SuiviParcoursComponent implements OnInit {
   // filtres
   recherche = '';
   profil: FiltreProfil = 'TOUS';
-  tri: Tri = 'RECENT';
+  tri: Tri = 'MATCH';
   etape: string | null = null;
   bloquesSeulement = false;
   jamaisRelances = false;
   sansAppareil = false;
   etranger = false;
+  urgentsSeulement = false;
+  avantMatchSeulement = false;
+  demandeSeulement = false;
   filtrees: LigneSuivi[] = [];
+
+  /** Utilisateurs qui n'ont pas encore joué et dont un match a lieu dans 3 jours ou moins. */
+  get nbUrgents(): number { return (this.donnees?.utilisateurs ?? []).filter(u => u.urgent).length; }
+  /** Utilisateurs qui n'ont pas encore joué et dont un match est à venir. */
+  get nbAvantMatch(): number { return (this.donnees?.utilisateurs ?? []).filter(u => u.avantPremierMatch).length; }
   choixPays: { ligne: LigneSuivi; indicatif: string } | null = null;
   private infos = new Map<number, InfoTelephone | null>();
 
@@ -374,7 +451,8 @@ export class SuiviParcoursComponent implements OnInit {
 
   // ── Filtres ────────────────────────────────────────────────────────────────
   get filtresActifs(): boolean {
-    return !!this.recherche.trim() || this.profil !== 'TOUS' || !!this.etape || this.bloquesSeulement || this.jamaisRelances || this.sansAppareil || this.etranger;
+    return !!this.recherche.trim() || this.profil !== 'TOUS' || !!this.etape || this.bloquesSeulement || this.jamaisRelances || this.sansAppareil || this.etranger
+      || this.urgentsSeulement || this.avantMatchSeulement || this.demandeSeulement;
   }
 
   appliquer(): void {
@@ -387,13 +465,20 @@ export class SuiviParcoursComponent implements OnInit {
       if (this.jamaisRelances && (u.nbRelances > 0 || u.complet)) return false;
       if (this.sansAppareil && u.appareil) return false;
       if (this.etranger && !this.infoTel(u)?.etranger) return false;
+      if (this.urgentsSeulement && !u.urgent) return false;
+      if (this.avantMatchSeulement && !u.avantPremierMatch) return false;
+      if (this.demandeSeulement && !u.demandeEnAttente) return false;
       if (!q) return true;
       return (u.username ?? '').toLowerCase().includes(q) || (u.email ?? '').toLowerCase().includes(q)
         || (u.groupeNom ?? '').toLowerCase().includes(q)
+        || u.groupes.some(g => (g.nom ?? '').toLowerCase().includes(q)) || u.demandes.some(d => (d.groupeNom ?? '').toLowerCase().includes(q))
         || (chiffres.length >= 3 && (u.tel ?? '').replace(/\D/g, '').includes(chiffres));
     });
     const date = (u: LigneSuivi) => u.inscritLe ? new Date(u.inscritLe).getTime() : 0;
+    // Match le plus proche d'abord : ceux qui n'ont pas encore joué passent avant, puis par date de match ; sans match, tout à la fin
+    const echeance = (u: LigneSuivi) => (u.avantPremierMatch ? 0 : 1000) + (u.joursAvantMatch ?? 999);
     switch (this.tri) {
+      case 'MATCH': l = [...l].sort((a, b) => echeance(a) - echeance(b) || date(b) - date(a)); break;
       case 'ANCIEN': l = [...l].sort((a, b) => date(a) - date(b)); break;
       case 'BLOQUE': l = [...l].sort((a, b) => Number(b.bloque) - Number(a.bloque) || (b.depuisJours ?? -1) - (a.depuisJours ?? -1)); break;
       case 'NOM': l = [...l].sort((a, b) => a.username.localeCompare(b.username, 'fr')); break;
@@ -404,11 +489,14 @@ export class SuiviParcoursComponent implements OnInit {
 
   reinitialiser(): void {
     this.recherche = ''; this.profil = 'TOUS'; this.etape = null; this.bloquesSeulement = false; this.jamaisRelances = false; this.sansAppareil = false; this.etranger = false;
+    this.urgentsSeulement = false; this.avantMatchSeulement = false; this.demandeSeulement = false;
     this.appliquer();
   }
 
   recents(): void { this.reinitialiser(); this.tri = 'RECENT'; this.appliquer(); }
   seulementBloques(): void { this.reinitialiser(); this.bloquesSeulement = true; this.tri = 'BLOQUE'; this.appliquer(); }
+  seulementUrgents(): void { this.reinitialiser(); this.urgentsSeulement = true; this.tri = 'MATCH'; this.appliquer(); }
+  seulementAvantMatch(): void { this.reinitialiser(); this.avantMatchSeulement = true; this.tri = 'MATCH'; this.appliquer(); }
   seulementSansAppareil(): void { this.reinitialiser(); this.sansAppareil = true; this.appliquer(); }
 
   choisirEtape(code: string): void {
@@ -516,7 +604,27 @@ export class SuiviParcoursComponent implements OnInit {
 
   ouvrirNotification(l: LigneSuivi): void {
     const m = this.modeles[l.etapeCourante];
-    this.fenetre = { mode: 'NOTIFICATION', ligne: l, message: m ? m.texte : '' };
+    let texte = m ? m.texte : '';
+    if (l.avantPremierMatch && l.prochainMatch) {
+      const rappel = 'Rappel : ton prochain match (' + (l.groupeProchainMatch ?? 'ton 2-0') + ') a lieu ' + this.quand(l) + '.';
+      texte = (texte + ' ' + rappel).trim().slice(0, 500);
+    }
+    this.fenetre = { mode: 'NOTIFICATION', ligne: l, message: texte };
+  }
+
+  /** « Match aujourd'hui », « Match demain », « Match dans 3 j » */
+  delaiMatch(l: LigneSuivi): string {
+    const j = l.joursAvantMatch;
+    if (j === null || j === undefined) return '';
+    return j === 0 ? "Match aujourd'hui" : j === 1 ? 'Match demain' : 'Match dans ' + j + ' j';
+  }
+
+  /** « samedi 12/12 à 18:00 » */
+  quand(l: LigneSuivi): string {
+    if (!l.prochainMatch) return '';
+    const [a, m, j] = l.prochainMatch.split('-').map(Number);
+    const jour = new Date(a, m - 1, j).toLocaleDateString('fr-FR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+    return jour + (l.heureProchainMatch ? ' à ' + l.heureProchainMatch : '');
   }
 
   ouvrirNote(l: LigneSuivi): void { this.fenetre = { mode: 'NOTE', ligne: l, message: '' }; }
