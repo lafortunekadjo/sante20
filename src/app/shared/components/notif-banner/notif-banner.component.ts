@@ -97,7 +97,7 @@ export class NotifBannerComponent implements OnInit, OnDestroy {
     if (this.push.etatCourant === 'bloque') {
       this.erreur = 'Notifications bloquées : autorise-les dans les réglages du navigateur pour ce site.';
     } else {
-      this.erreur = "Impossible d'activer les notifications pour l'instant. Réessaie plus tard.";
+      this.erreur = this.push.raisonEchec || "Impossible d'activer les notifications pour l'instant. Réessaie plus tard.";
     }
   }
 

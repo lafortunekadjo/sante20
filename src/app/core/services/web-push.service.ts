@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, isDevMode } from '@angular/core';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { Capacitor } from '@capacitor/core';
@@ -14,6 +14,7 @@ import { environment } from '../../environment';
 export type EtatNotificationsWeb = 'non-supporte' | 'installer-d-abord' | 'a-activer' | 'active' | 'bloque';
 
 const CLE_REPORT = 'web-push-reporte';
+const ERREUR_SW = 'Service worker indisponible';
 const DELAI_REPORT_JOURS = 7;
 
 /**
@@ -36,6 +37,9 @@ export class WebPushService {
   }
 
   get etatCourant(): EtatNotificationsWeb { return this.etat.value; }
+
+  /** Pourquoi la dernière activation a échoué, en clair pour l'utilisateur (vide si elle n'a pas échoué). */
+  raisonEchec = '';
 
   /** Faut-il proposer d'activer maintenant ? (pas déjà fait, pas bloqué, pas reporté récemment) */
   get proposable(): boolean { return this.etat.value === 'a-activer' && !this.reporteRecemment(); }
@@ -60,6 +64,7 @@ export class WebPushService {
 
   /** Demande l'autorisation (à lier à un geste de l'utilisateur : iOS l'exige) puis abonne cet appareil. */
   async activer(): Promise<boolean> {
+    this.raisonEchec = '';
     if (this.etat.value === 'non-supporte' || this.etat.value === 'installer-d-abord') return false;
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') {
@@ -73,8 +78,26 @@ export class WebPushService {
       return true;
     } catch (e) {
       console.warn('[WebPush] Abonnement impossible', e);
+      this.raisonEchec = this.expliquer(e);
       return false;
     }
+  }
+
+  /** Traduit l'erreur technique en une phrase que l'utilisateur peut suivre. */
+  private expliquer(e: unknown): string {
+    if (e instanceof HttpErrorResponse) {
+      if (e.status === 0) return 'Le serveur est injoignable : vérifie ta connexion internet puis réessaie.';
+      if (e.status === 401 || e.status === 403) return 'Ta session a expiré : déconnecte-toi, reconnecte-toi, puis réessaie.';
+      const msg = typeof e.error?.message === 'string' ? e.error.message : '';
+      return 'Le serveur a refusé l\'abonnement (erreur ' + e.status + ')' + (msg ? ' : ' + msg : '.');
+    }
+    const nom = (e as { name?: string })?.name ?? '';
+    const message = (e as { message?: string })?.message ?? '';
+    if (message === ERREUR_SW) return "L'appli n'est pas encore prête sur cet appareil : ferme-la complètement, rouvre-la, attends quelques secondes puis réessaie.";
+    if (nom === 'AbortError' || nom === 'NetworkError') return 'Le service de notifications de ton téléphone (Google ou Apple) est injoignable : vérifie ta connexion, coupe le mode économie de données ou le VPN, puis réessaie.';
+    if (nom === 'NotAllowedError') return 'Les notifications sont refusées pour ce site : autorise-les dans les réglages du navigateur ou de l\'appli installée.';
+    if (nom === 'NotSupportedError' || nom === 'SecurityError') return "Cet appareil ou ce navigateur n'accepte pas les notifications pour cette appli.";
+    return '';
   }
 
   /** Coupe les notifications sur cet appareil (abonnement navigateur et serveur). */
@@ -108,13 +131,18 @@ export class WebPushService {
   // ── Interne ────────────────────────────────────────────────────────────────
   private async abonner(): Promise<void> {
     const registration = await this.registration();
-    if (!registration) throw new Error('Service worker indisponible');
+    if (!registration) throw new Error(ERREUR_SW);
     let abonnement = await registration.pushManager.getSubscription();
     if (!abonnement) {
-      abonnement = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: this.versUint8Array(environment.vapidPublicKey) as BufferSource
-      });
+      const options = { userVisibleOnly: true, applicationServerKey: this.versUint8Array(environment.vapidPublicKey) as BufferSource };
+      try {
+        abonnement = await registration.pushManager.subscribe(options);
+      } catch (e) {
+        // Un ancien abonnement créé avec une autre clé bloque le nouveau : on le supprime et on réessaie une fois
+        if ((e as { name?: string })?.name !== 'InvalidStateError') throw e;
+        await (await registration.pushManager.getSubscription())?.unsubscribe();
+        abonnement = await registration.pushManager.subscribe(options);
+      }
     }
     const json = abonnement.toJSON();
     await firstValueFrom(this.http.post(`${this.url}/subscribe`, {
@@ -127,9 +155,14 @@ export class WebPushService {
   /** Le service worker est inscrit par l'application (en production) ; on l'inscrit nous-mêmes s'il tarde (même fichier : sans effet en double). */
   private async registration(): Promise<ServiceWorkerRegistration | undefined> {
     let registration = await navigator.serviceWorker.getRegistration();
-    if (!registration) registration = await navigator.serviceWorker.register('sw-push.js');
-    await navigator.serviceWorker.ready;
-    return registration;
+    // Adresse ABSOLUE : « sw-push.js » seul se résout depuis la page courante (/groupes/12 → /groupes/sw-push.js, introuvable)
+    if (!registration) registration = await navigator.serviceWorker.register('/sw-push.js', { scope: '/' });
+    // « ready » n'aboutit jamais si aucun service worker ne s'active : on borne l'attente pour afficher une vraie erreur
+    const pret = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<undefined>(resolve => setTimeout(() => resolve(undefined), 10000))
+    ]);
+    return pret ? registration : undefined;
   }
 
   private calculerEtat(): EtatNotificationsWeb {
