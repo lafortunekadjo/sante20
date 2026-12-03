@@ -547,6 +547,11 @@ export const routes: Routes = [
             component: UserFormComponent
           },
           {
+            path: 'suivi-groupes',
+            loadComponent: () => import('./modules/admin/components/suivi-groupes/suivi-groupes.component').then(m => m.SuiviGroupesComponent),
+            title: 'Suivi des groupes - My 2.0'
+          },
+          {
             path: 'nettoyage',
             loadComponent: () => import('./modules/admin/components/nettoyage-donnees/nettoyage-donnees.component').then(m => m.NettoyageDonneesComponent),
             title: 'Nettoyage des données - My 2.0'
