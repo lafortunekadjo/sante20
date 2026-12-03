@@ -669,11 +669,12 @@ get equipe2Players(): Presence[] {
         return throwError(() => err);
       })
     ).subscribe({
-      next: ({ presences }) => {
-        this.dataSource.data = presences.map(p => ({ ...p, present: true }));
+      next: ({ presences: enregistrees }) => {
+        const presences = this.avecOfficiels(enregistrees);
+        this.dataSource.data = presences.map(p => ({ ...p, present: true, roleArbitre: p.roleArbitre ?? this.roleArbitreDe(p) }));
           this.initTeamColors();
         this.assignDefaultTeams();
-        
+
         const presentMemberIds = presences
           .filter(p => p?.membre?.id)
           .map(p => p?.membre!.id);
@@ -698,6 +699,81 @@ get equipe2Players(): Presence[] {
         });
       }
     });
+  }
+
+  /**
+   * Première ouverture de la feuille (rien d'enregistré) : l'arbitre et son assistant sont déjà pointés « présents, sans jouer »
+   * (motif « Arbitre »). Ils sont là sans jouer : inutile de les chercher dans la liste des absents. Une fois la feuille enregistrée,
+   * on ne touche plus à rien : si l'arbitre en a été retiré, il ne revient pas.
+   */
+  private avecOfficiels(presences: Presence[]): Presence[] {
+    if (presences.length || !this.match) return presences;
+    const officiels = [this.match.arbitrePrincipal, this.match.arbitreAssistant]
+      .filter((m): m is Membre => !!m?.id)
+      .filter((m, i, l) => l.findIndex(x => x.id === m.id) === i);   // le même membre n'est pointé qu'une fois
+    return officiels.map(membre => ({
+      id: 0,
+      match: this.match!,
+      membre,
+      nomOccasionnel: undefined,
+      present: true,
+      aJoue: false,
+      motifNonJoue: 'ARBITRE',
+      roleArbitre: undefined,
+      estCapitaine: false,
+      buts: 0,
+      passes: 0,
+      penalti: 0,
+      butsContreSonCamp: 0,
+      estHommeDuMatch: false,
+      estHommeDuMatchEq: false,
+      equipeMatch: '',
+      cartonsJaunes: 0,
+      cartonsRouges: 0,
+      estGardien: false,
+      points: 0,
+      paniers2pts: 0,
+      paniers3pts: 0,
+      lancersFrancs: 0,
+      rebonds: 0,
+      interceptions: 0,
+      contres: 0,
+      fautes: 0,
+      jets7m: 0,
+      deuxMinutes: 0,
+      equipePosition: 0
+    } as Presence));
+  }
+
+  /** Rôle d'arbitre d'une présence d'après les officiels déjà inscrits sur le match (null si ce n'est pas l'arbitre). */
+  private roleArbitreDe(p: Presence): 'PRINCIPAL' | 'ASSISTANT' | null {
+    if (p.aJoue) return null;
+    const id = p.membre?.id;
+    const nom = (p.nomOccasionnel ?? '').trim().toLowerCase();
+    const m = this.match;
+    if (id) {
+      if (m?.arbitrePrincipal?.id === id) return 'PRINCIPAL';
+      if (m?.arbitreAssistant?.id === id) return 'ASSISTANT';
+    } else if (nom) {
+      if ((m?.arbitrePrincipalNomOccasionnel ?? '').trim().toLowerCase() === nom) return 'PRINCIPAL';
+      if ((m?.arbitreAssistantNomOccasionnel ?? '').trim().toLowerCase() === nom) return 'ASSISTANT';
+    }
+    return null;
+  }
+
+  /**
+   * Désigne (ou retire) l'arbitre depuis la feuille, quand le match n'en avait pas ou pour le corriger. Il n'y a qu'un arbitre principal et
+   * un assistant : choisir quelqu'un d'autre pour un rôle le retire à son prédécesseur. Enregistré avec la feuille.
+   */
+  choisirRoleArbitre(presence: Presence, role: 'PRINCIPAL' | 'ASSISTANT' | null): void {
+    if (role) {
+      this.dataSource.data.forEach(p => { if (p !== presence && p.roleArbitre === role) { p.roleArbitre = null; if (p.motifNonJoue === 'ARBITRE') p.motifNonJoue = null; } });
+      presence.motifNonJoue = 'ARBITRE';
+    } else if (presence.motifNonJoue === 'ARBITRE') {
+      presence.motifNonJoue = null;
+    }
+    presence.roleArbitre = role;
+    this.refreshView();
   }
 
   /** État de la journée : match non joué et absences excusées déjà enregistrées. */
@@ -1135,6 +1211,7 @@ get equipe2Players(): Presence[] {
 
   onPresenceChange(presence: Presence): void {
     if (!presence.present) {
+      presence.roleArbitre = null;
       presence.aJoue = false;
       presence.estCapitaine = false;
       presence.estGardien = false;
@@ -1151,6 +1228,7 @@ get equipe2Players(): Presence[] {
 
   onAJoueChange(presence: Presence): void {
     if (presence.aJoue) {
+      presence.roleArbitre = null;   // quelqu'un qui joue n'arbitre pas
       presence.present = true;
       if (!presence.equipeMatch) {
         const isFromAdverseGroup = this.isAmicalWithPlatformGroup && 

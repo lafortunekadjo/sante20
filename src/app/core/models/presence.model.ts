@@ -12,6 +12,8 @@ export interface Presence {
   present: boolean;
   /** Venu mais n'a pas joué : SURNOMBRE | BLESSE | ARBITRE | REMPLACANT | AUTRE. */
   motifNonJoue?: string | null;
+  /** Rôle d'arbitre désigné depuis la feuille (venu sans jouer) : devient l'arbitre du match à l'enregistrement. */
+  roleArbitre?: 'PRINCIPAL' | 'ASSISTANT' | null;
   estHommeDuMatch: boolean;
   estHommeDuMatchEq: boolean;
   nomOccasionnel?: string;
