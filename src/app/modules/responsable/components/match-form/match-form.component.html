@@ -328,66 +328,56 @@
     <div class="tab-content" *ngIf="activeTab === 'create'">
       <div class="content-inner">
 
-        <div class="create-form">
-          <div class="form-section">
-            <div class="form-section-title">
-              <mat-icon>info</mat-icon>
-              {{ 'groupConfig.tabs.generalInfo' | translate }}
-            </div>
-            <div class="form-grid-2">
-              <!-- Type -->
-              <mat-form-field appearance="outline">
-                <mat-label>{{ 'MATCH.FORM.TYPE_LABEL' | translate }}</mat-label>
-                <mat-select [(ngModel)]="newMatch.typeMatch" required (selectionChange)="onTypeChange()">
-                  <mat-option value="INTERNE"><mat-icon class="option-icon">groups</mat-icon> Interne</mat-option>
-                  <mat-option value="DUEL"><mat-icon class="option-icon">sports</mat-icon> Duel</mat-option>
-                  <mat-option value="AMICAL"><mat-icon class="option-icon">handshake</mat-icon> Amical</mat-option>
-                  <mat-option value="ANNIVERSAIRE"><mat-icon class="option-icon">cake</mat-icon> Anniversaire</mat-option>
-                </mat-select>
-                <mat-icon matPrefix>category</mat-icon>
-              </mat-form-field>
-              <!-- Catégorie : décide dans quels classements le match compte -->
-              <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                <mat-label>{{ 'MATCH.FORM.CATEGORY_LABEL' | translate }}</mat-label>
-                <mat-select [(ngModel)]="newMatch.categorie">
-                  <mat-option value="">{{ 'MATCH.CATEGORIES.DEFAULT' | translate }}</mat-option>
-                  <mat-option *ngFor="let c of categories" [value]="c">{{ 'MATCH.CATEGORIES.' + c | translate }}</mat-option>
-                </mat-select>
-                <mat-icon matPrefix>emoji_events</mat-icon>
-                <mat-hint>{{ 'MATCH.CATEGORIES.HINT' | translate }}</mat-hint>
-              </mat-form-field>
-              <!-- Date -->
-              <mat-form-field appearance="outline">
-                <mat-label>{{ 'MATCH.FORM.DATE_LABEL' | translate }}</mat-label>
-                <input matInput type="date" [(ngModel)]="newMatch.dateMatch" required>
-                <mat-icon matPrefix>event</mat-icon>
-              </mat-form-field>
-              <!-- Heure : par défaut celle du groupe, à adapter pour un amical -->
-              <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                <mat-label>{{ 'MATCH.FORM.TIME_LABEL' | translate }}</mat-label>
-                <input matInput type="time" [(ngModel)]="newMatch.heureMatch">
-                <mat-icon matPrefix>schedule</mat-icon>
-                <mat-hint>{{ 'MATCH.FORM.TIME_HINT' | translate }}</mat-hint>
-              </mat-form-field>
-              <!-- Lieu -->
-              <mat-form-field appearance="outline" class="span-2">
-                <mat-label>{{ 'invite.match.location' | translate }}</mat-label>
-                <input matInput [(ngModel)]="newMatch.lieu" [placeholder]="'MATCH.FORM.LOCATION_PLACEHOLDER' | translate">
-                <mat-icon matPrefix>location_on</mat-icon>
-              </mat-form-field>
-            </div>
-          </div>
+        <div class="create-form cf">
 
-          <!-- Équipes (INTERNE / DUEL) -->
-          <div class="form-section" *ngIf="newMatch.typeMatch === 'INTERNE' || newMatch.typeMatch === 'DUEL'">
-            <div class="form-section-title">
-              <mat-icon>groups</mat-icon>
-              {{ 'MATCH.FORM.TEAMS_CONFIG' | translate }}
+          <!-- ── Quel match ? ── -->
+          <section class="cf-bloc">
+            <h2 class="cf-titre">Quel match ?</h2>
+            <div class="cf-types" role="radiogroup" aria-label="Type de match">
+              <button type="button" role="radio" *ngFor="let ty of typesMatch"
+                      [class.on]="newMatch.typeMatch === ty.code" [attr.aria-checked]="newMatch.typeMatch === ty.code"
+                      (click)="choisirType(ty.code)">
+                <mat-icon>{{ ty.icone }}</mat-icon>
+                <span>{{ ty.libelle }}</span>
+              </button>
             </div>
+          </section>
+
+          <!-- ── Quand et où ? ── -->
+          <section class="cf-bloc">
+            <h2 class="cf-titre">Quand et où ?</h2>
+            <div class="cf-puces" role="group" aria-label="Raccourcis de date">
+              <button type="button" *ngFor="let r of raccourcisDate()" [class.on]="newMatch.dateMatch === r.iso" (click)="choisirDate(r.iso)">{{ r.libelle }}</button>
+            </div>
+            <div class="cf-quand">
+              <label class="cf-champ">
+                <span>{{ 'MATCH.FORM.DATE_LABEL' | translate }}</span>
+                <input type="date" [(ngModel)]="newMatch.dateMatch" required>
+              </label>
+              <label class="cf-champ">
+                <span>{{ 'MATCH.FORM.TIME_LABEL' | translate }}</span>
+                <input type="time" [(ngModel)]="newMatch.heureMatch">
+              </label>
+            </div>
+            <label class="cf-champ">
+              <span>{{ 'invite.match.location' | translate }}</span>
+              <input type="text" [(ngModel)]="newMatch.lieu" autocomplete="off" [placeholder]="'MATCH.FORM.LOCATION_PLACEHOLDER' | translate">
+            </label>
+            <div class="cf-puces" *ngIf="lieuHabituel && newMatch.lieu !== lieuHabituel">
+              <button type="button" (click)="newMatch.lieu = lieuHabituel"><mat-icon>location_on</mat-icon> {{ lieuHabituel }}</button>
+            </div>
+          </section>
+
+          <!-- ── Équipes (INTERNE / DUEL) ── -->
+          <section class="cf-bloc" *ngIf="newMatch.typeMatch === 'INTERNE' || newMatch.typeMatch === 'DUEL'">
+            <h2 class="cf-titre">{{ 'MATCH.FORM.TEAMS_CONFIG' | translate }}</h2>
+            <button type="button" class="cf-tirage" *ngIf="newMatch.typeMatch === 'INTERNE'" (click)="setRandomTeams()">
+              <mat-icon>shuffle</mat-icon> {{ 'ui.tirage_aleatoire_4071' | translate }}
+            </button>
             <div class="teams-vs-grid">
               <div class="team-card team-1">
                 <span class="team-label">{{ 'calendar.teams.team1' | translate }}</span>
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
                   <mat-label>{{ 'ui.selectionner_l_equipe_f73e' | translate }}</mat-label>
                   <mat-select [(ngModel)]="newMatch.equipe1" (selectionChange)="updateEquipesForForfait()">
                     <mat-option *ngFor="let eq of equipes" [value]="eq"
@@ -398,7 +388,7 @@
               <div class="vs-badge">VS</div>
               <div class="team-card team-2">
                 <span class="team-label">{{ 'calendar.teams.team2' | translate }}</span>
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
                   <mat-label>{{ 'ui.selectionner_l_equipe_f73e' | translate }}</mat-label>
                   <mat-select [(ngModel)]="newMatch.equipe2" (selectionChange)="updateEquipesForForfait()">
                     <mat-option *ngFor="let eq of equipes" [value]="eq"
@@ -407,53 +397,39 @@
                 </mat-form-field>
               </div>
             </div>
-            <div class="random-btn-wrap" *ngIf="newMatch.typeMatch === 'INTERNE'">
-              <button mat-stroked-button (click)="setRandomTeams()">
-                <mat-icon>shuffle</mat-icon> {{ 'ui.tirage_aleatoire_4071' | translate }}
+          </section>
+
+          <!-- ── Adversaire (AMICAL) ── -->
+          <section class="cf-bloc" *ngIf="newMatch.typeMatch === 'AMICAL'">
+            <h2 class="cf-titre">{{ 'ui.equipe_adverse_dd24' | translate }}</h2>
+            <div class="cf-segments" role="radiogroup" aria-label="Source de l'adversaire">
+              <button type="button" role="radio" [class.on]="selectedSourceAdversaire === 'MANUEL'" [attr.aria-checked]="selectedSourceAdversaire === 'MANUEL'" (click)="choisirSource('MANUEL')">
+                <mat-icon>edit</mat-icon> Saisie
+              </button>
+              <button type="button" role="radio" [class.on]="selectedSourceAdversaire === 'GROUPE_EXISTANT'" [attr.aria-checked]="selectedSourceAdversaire === 'GROUPE_EXISTANT'" (click)="choisirSource('GROUPE_EXISTANT')">
+                <mat-icon>group</mat-icon> {{ 'ui.groupe_existant_18ec' | translate }}
+              </button>
+              <button type="button" role="radio" [class.on]="selectedSourceAdversaire === 'INVITATION'" [attr.aria-checked]="selectedSourceAdversaire === 'INVITATION'" (click)="choisirSource('INVITATION')">
+                <mat-icon>link</mat-icon> Invitation
               </button>
             </div>
-          </div>
 
-          <!-- Adversaire (AMICAL) -->
-          <div class="form-section" *ngIf="newMatch.typeMatch === 'AMICAL'">
-            <div class="form-section-title">
-              <mat-icon>sports_soccer</mat-icon>
-              {{ 'ui.equipe_adverse_dd24' | translate }}
-            </div>
-            <mat-radio-group [(ngModel)]="selectedSourceAdversaire" (change)="onSourceAdversaireChange()"
-                             class="source-radio-group">
-              <mat-radio-button value="MANUEL">
-                <mat-icon>edit</mat-icon> Saisie manuelle
-              </mat-radio-button>
-              <mat-radio-button value="GROUPE_EXISTANT">
-                <mat-icon>group</mat-icon> {{ 'ui.groupe_existant_18ec' | translate }}
-              </mat-radio-button>
-              <mat-radio-button value="INVITATION">
-                <mat-icon>link</mat-icon> Via invitation
-              </mat-radio-button>
-            </mat-radio-group>
-
-            <div *ngIf="selectedSourceAdversaire === 'MANUEL'" class="adversaire-input">
-              <mat-form-field appearance="outline" class="full-width">
-                <mat-label>{{ 'ui.nom_de_l_equipe_adverse_2441' | translate }}</mat-label>
-                <input matInput [(ngModel)]="newMatch.nomAdversaireManuel"
-                       (ngModelChange)="onAdversaireManuelInput()"
-                       [placeholder]="'ui.ex_fc_lions_as_yaounde_0238' | translate">
-                <mat-icon matPrefix>shield</mat-icon>
-              </mat-form-field>
-            </div>
+            <label class="cf-champ" *ngIf="selectedSourceAdversaire === 'MANUEL'">
+              <span>{{ 'ui.nom_de_l_equipe_adverse_2441' | translate }}</span>
+              <input type="text" [(ngModel)]="newMatch.nomAdversaireManuel" (ngModelChange)="onAdversaireManuelInput()" autocomplete="off"
+                     [placeholder]="'ui.ex_fc_lions_as_yaounde_0238' | translate">
+            </label>
 
             <div *ngIf="selectedSourceAdversaire === 'GROUPE_EXISTANT'" class="groupe-selection">
-              <mat-form-field appearance="outline" class="full-width">
-                <mat-label>{{ 'groups.search' | translate }}</mat-label>
-                <input matInput [(ngModel)]="groupeSearch" (ngModelChange)="filterGroupes()"
+              <label class="cf-champ">
+                <span>{{ 'groups.search' | translate }}</span>
+                <input type="search" [(ngModel)]="groupeSearch" (ngModelChange)="filterGroupes()" autocomplete="off"
                        [placeholder]="'ui.nom_du_groupe_3a04' | translate">
-                <mat-icon matPrefix>search</mat-icon>
-              </mat-form-field>
+              </label>
               <div *ngIf="newMatch.groupeAdverse" class="selected-groupe">
                 <mat-icon>check_circle</mat-icon>
                 <span>{{ newMatch.groupeAdverse.nom }}</span>
-                <button mat-icon-button (click)="newMatch.groupeAdverse = undefined">
+                <button mat-icon-button type="button" (click)="newMatch.groupeAdverse = undefined" aria-label="Retirer">
                   <mat-icon>close</mat-icon>
                 </button>
               </div>
@@ -474,31 +450,21 @@
                 <p>{{ 'ui.creez_d_abord_le_match_puis_utilis_9208' | translate }}</p>
               </div>
             </div>
+          </section>
 
-            <mat-form-field appearance="outline" class="full-width" style="margin-top: 12px">
-              <mat-label>Score adversaire</mat-label>
-              <input matInput type="number" [(ngModel)]="newMatch.scoreAdversaire" min="0">
-              <mat-icon matPrefix>sports_score</mat-icon>
-            </mat-form-field>
-          </div>
-
-          <!-- Anniversaire -->
-          <div class="form-section" *ngIf="newMatch.typeMatch === 'ANNIVERSAIRE'">
-            <div class="form-section-title">
-              <mat-icon>cake</mat-icon>
-              {{ 'ui.membres_fetes_1fd1' | translate }}
-            </div>
+          <!-- ── Anniversaire ── -->
+          <section class="cf-bloc" *ngIf="newMatch.typeMatch === 'ANNIVERSAIRE'">
+            <h2 class="cf-titre">{{ 'ui.membres_fetes_1fd1' | translate }}</h2>
             <mat-chip-set *ngIf="membresAnniversaireSelected.length > 0" class="anniv-chips">
               <mat-chip *ngFor="let m of membresAnniversaireSelected" (removed)="removeMembreAnniversaire(m)">
                 {{ m.prenom }} {{ m.nom }}
                 <button matChipRemove><mat-icon>cancel</mat-icon></button>
               </mat-chip>
             </mat-chip-set>
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>{{ 'chat.privateChat.searchUser' | translate }}</mat-label>
-              <input matInput [(ngModel)]="membreSearch" [placeholder]="'PRESENCE.ADD.SEARCH_PLACEHOLDER' | translate">
-              <mat-icon matPrefix>search</mat-icon>
-            </mat-form-field>
+            <label class="cf-champ">
+              <span>{{ 'chat.privateChat.searchUser' | translate }}</span>
+              <input type="search" [(ngModel)]="membreSearch" autocomplete="off" [placeholder]="'PRESENCE.ADD.SEARCH_PLACEHOLDER' | translate">
+            </label>
             <div class="membres-list" *ngIf="filteredMembres.length > 0">
               <div *ngFor="let m of filteredMembres" class="membre-item" (click)="addMembreAnniversaire(m)">
                 <div class="membre-avatar">{{ m.nom.charAt(0) }}{{ m.prenom.charAt(0) }}</div>
@@ -506,11 +472,13 @@
                 <mat-icon>add</mat-icon>
               </div>
             </div>
-            <!-- Config équipes anniversaire -->
-            <div class="teams-vs-grid" style="margin-top: 16px">
+            <button type="button" class="cf-tirage" (click)="setRandomTeams()">
+              <mat-icon>shuffle</mat-icon> {{ 'ui.tirage_aleatoire_4071' | translate }}
+            </button>
+            <div class="teams-vs-grid">
               <div class="team-card team-1">
                 <span class="team-label">{{ 'ui.equipe_fetes_7d39' | translate }}</span>
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
                   <mat-label>{{ 'ui.base_equipe_7058' | translate }}</mat-label>
                   <mat-select [(ngModel)]="newMatch.equipe1">
                     <mat-option *ngFor="let eq of equipes" [value]="eq"
@@ -521,7 +489,7 @@
               <div class="vs-badge">VS</div>
               <div class="team-card team-2">
                 <span class="team-label">{{ 'ui.equipe_adverses_9346' | translate }}</span>
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
                   <mat-label>{{ 'ui.base_equipe_7058' | translate }}</mat-label>
                   <mat-select [(ngModel)]="newMatch.equipe2">
                     <mat-option *ngFor="let eq of equipes" [value]="eq"
@@ -530,106 +498,111 @@
                 </mat-form-field>
               </div>
             </div>
-            <div class="random-btn-wrap">
-              <button mat-stroked-button (click)="setRandomTeams()">
-                <mat-icon>shuffle</mat-icon> {{ 'ui.tirage_aleatoire_4071' | translate }}
-              </button>
-            </div>
-          </div>
+          </section>
 
-          <!-- Forfait -->
-          <div class="form-section forfait-section">
-            <mat-checkbox [(ngModel)]="newMatch.forfait" (change)="onForfaitChange()">
-              {{ 'MATCH.FORM.FORFAIT_LABEL' | translate }}
-            </mat-checkbox>
-            <mat-form-field *ngIf="newMatch.forfait" appearance="outline" class="full-width" style="margin-top:12px">
-              <mat-label>{{ 'ui.equipe_ayant_declare_forfait_89d3' | translate }}</mat-label>
-              <mat-select [(ngModel)]="newMatch.equipeForfait" required>
-                <mat-option *ngFor="let eq of equipesForForfait" [value]="eq">{{ eq }}</mat-option>
-              </mat-select>
-              <mat-icon matPrefix>flag</mat-icon>
-            </mat-form-field>
-          </div>
+          <!-- ── Plus d'options : repliées tant qu'on n'en a pas besoin ── -->
+          <section class="cf-bloc cf-options">
+            <button type="button" class="cf-options-tete" (click)="optionsOuvertes = !optionsOuvertes" [attr.aria-expanded]="optionsOuvertes">
+              <mat-icon>tune</mat-icon>
+              <span class="cf-options-texte">
+                <strong>Plus d'options <em *ngIf="nbOptionsRenseignees">{{ nbOptionsRenseignees }}</em></strong>
+                <small>Catégorie, forfait, arbitres, rapporteur, commentaire</small>
+              </span>
+              <mat-icon>{{ optionsOuvertes ? 'expand_less' : 'expand_more' }}</mat-icon>
+            </button>
 
-          <!-- Officiels -->
-          <div class="form-section">
-            <div class="form-section-title">
-              <mat-icon>gavel</mat-icon>
-              {{ 'MATCH.FORM.OFFICIALS' | translate }}
-            </div>
-            <div class="officials-grid">
-              <div class="official-group">
+            <div class="cf-options-corps" *ngIf="optionsOuvertes">
+              <!-- Catégorie : décide dans quels classements le match compte -->
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ 'MATCH.FORM.CATEGORY_LABEL' | translate }}</mat-label>
+                <mat-select [(ngModel)]="newMatch.categorie">
+                  <mat-option value="">{{ 'MATCH.CATEGORIES.DEFAULT' | translate }}</mat-option>
+                  <mat-option *ngFor="let c of categories" [value]="c">{{ 'MATCH.CATEGORIES.' + c | translate }}</mat-option>
+                </mat-select>
+                <mat-hint>{{ 'MATCH.CATEGORIES.HINT' | translate }}</mat-hint>
+              </mat-form-field>
+
+              <label class="cf-champ" *ngIf="newMatch.typeMatch === 'AMICAL'">
+                <span>Score adversaire</span>
+                <input type="number" inputmode="numeric" min="0" [(ngModel)]="newMatch.scoreAdversaire">
+              </label>
+
+              <!-- Forfait -->
+              <div class="cf-forfait">
+                <mat-checkbox [(ngModel)]="newMatch.forfait" (change)="onForfaitChange()">
+                  {{ 'MATCH.FORM.FORFAIT_LABEL' | translate }}
+                </mat-checkbox>
+                <mat-form-field *ngIf="newMatch.forfait" appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>{{ 'ui.equipe_ayant_declare_forfait_89d3' | translate }}</mat-label>
+                  <mat-select [(ngModel)]="newMatch.equipeForfait" required>
+                    <mat-option *ngFor="let eq of equipesForForfait" [value]="eq">{{ eq }}</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+
+              <!-- Officiels -->
+              <h3 class="cf-sous-titre"><mat-icon>gavel</mat-icon> {{ 'MATCH.FORM.OFFICIALS' | translate }}</h3>
+              <div class="cf-officiel">
                 <span class="official-label">{{ 'ui.arbitre_principal_306d' | translate }}</span>
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
                   <mat-label>{{ 'evenement.table.member' | translate }}</mat-label>
                   <mat-select [(ngModel)]="newMatch.arbitrePrincipal">
                     <mat-option [value]="null">{{ 'partenaire.common.none' | translate }}</mat-option>
                     <mat-option *ngFor="let m of membres" [value]="m">{{ getMembreName(m) }}</mat-option>
                   </mat-select>
-                  <mat-icon matPrefix>person</mat-icon>
                 </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>{{ 'ui.nom_occasionnel_1d5e' | translate }}</mat-label>
-                  <input matInput [(ngModel)]="newMatch.arbitrePrincipalNomOccasionnel">
-                  <mat-icon matPrefix>badge</mat-icon>
-                </mat-form-field>
+                <label class="cf-champ" *ngIf="!newMatch.arbitrePrincipal">
+                  <span>{{ 'ui.nom_occasionnel_1d5e' | translate }}</span>
+                  <input type="text" [(ngModel)]="newMatch.arbitrePrincipalNomOccasionnel" autocomplete="off">
+                </label>
               </div>
-              <div class="official-group">
+              <div class="cf-officiel">
                 <span class="official-label">{{ 'ui.arbitre_assistant_a437' | translate }}</span>
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
                   <mat-label>{{ 'evenement.table.member' | translate }}</mat-label>
                   <mat-select [(ngModel)]="newMatch.arbitreAssistant">
                     <mat-option [value]="null">{{ 'partenaire.common.none' | translate }}</mat-option>
                     <mat-option *ngFor="let m of membres" [value]="m">{{ getMembreName(m) }}</mat-option>
                   </mat-select>
-                  <mat-icon matPrefix>person</mat-icon>
                 </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>{{ 'ui.nom_occasionnel_1d5e' | translate }}</mat-label>
-                  <input matInput [(ngModel)]="newMatch.arbitreAssistantNomOccasionnel">
-                  <mat-icon matPrefix>badge</mat-icon>
-                </mat-form-field>
+                <label class="cf-champ" *ngIf="!newMatch.arbitreAssistant">
+                  <span>{{ 'ui.nom_occasionnel_1d5e' | translate }}</span>
+                  <input type="text" [(ngModel)]="newMatch.arbitreAssistantNomOccasionnel" autocomplete="off">
+                </label>
               </div>
-              <div class="official-group">
+              <div class="cf-officiel">
                 <span class="official-label">Rapporteur</span>
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
                   <mat-label>{{ 'evenement.table.member' | translate }}</mat-label>
                   <mat-select [(ngModel)]="newMatch.rapporteur">
                     <mat-option [value]="null">{{ 'partenaire.common.none' | translate }}</mat-option>
                     <mat-option *ngFor="let m of membres" [value]="m">{{ getMembreName(m) }}</mat-option>
                   </mat-select>
-                  <mat-icon matPrefix>person</mat-icon>
                 </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>{{ 'ui.nom_occasionnel_1d5e' | translate }}</mat-label>
-                  <input matInput [(ngModel)]="newMatch.rapporteurNomOccasionnel">
-                  <mat-icon matPrefix>badge</mat-icon>
-                </mat-form-field>
+                <label class="cf-champ" *ngIf="!newMatch.rapporteur">
+                  <span>{{ 'ui.nom_occasionnel_1d5e' | translate }}</span>
+                  <input type="text" [(ngModel)]="newMatch.rapporteurNomOccasionnel" autocomplete="off">
+                </label>
+                <small class="cf-note">Laissez vide : la personne qui saisira les statistiques deviendra rapporteur.</small>
               </div>
+
+              <label class="cf-champ">
+                <span>Commentaire</span>
+                <textarea rows="3" [(ngModel)]="newMatch.commentaire" [placeholder]="'ui.notes_supplementaires_8366' | translate"></textarea>
+              </label>
             </div>
-          </div>
+          </section>
 
-          <!-- Commentaire -->
-          <div class="form-section">
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Commentaire</mat-label>
-              <textarea matInput [(ngModel)]="newMatch.commentaire" rows="2"
-                        [placeholder]="'ui.notes_supplementaires_8366' | translate"></textarea>
-              <mat-icon matPrefix>comment</mat-icon>
-            </mat-form-field>
-          </div>
-
-          <!-- Actions formulaire -->
-          <div class="form-actions-bar">
-            <button mat-raised-button color="primary"
-                    (click)="saveMatch()" [disabled]="!isCreateFormValid()">
-              <mat-icon>save</mat-icon>
-              {{ 'COMMON.SAVE' | translate }}
-            </button>
-            <button mat-stroked-button (click)="cancelCreate(); setTab('list')">
-              <mat-icon>close</mat-icon>
-              {{ 'COMMON.CANCEL' | translate }}
-            </button>
+          <!-- ── Barre d'action : toujours à portée de pouce ── -->
+          <div class="cf-barre">
+            <p class="cf-resume">{{ resume() }}</p>
+            <p class="cf-aide" *ngIf="aideValidation() as aide" role="status"><mat-icon>info</mat-icon> {{ aide }}</p>
+            <div class="cf-barre-boutons">
+              <button type="button" class="cf-annuler" (click)="cancelCreate(); setTab('list')">{{ 'COMMON.CANCEL' | translate }}</button>
+              <button type="button" class="cf-creer" [disabled]="!isCreateFormValid() || isLoading" (click)="saveMatch()">
+                <mat-icon>check</mat-icon> Créer le match
+              </button>
+            </div>
           </div>
         </div>
 

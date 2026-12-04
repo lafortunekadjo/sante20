@@ -206,6 +206,110 @@ export class MatchFormComponent implements OnInit, AfterViewInit, OnDestroy {
   /** La notation des joueurs est-elle activée dans les réglages du groupe ? Sinon le bouton « Notes » n'est pas proposé. */
   notationActive = false;
 
+  // ============ FORMULAIRE DE CRÉATION (mobile d'abord) ============
+
+  /** « Plus d'options » (catégorie, forfait, arbitres, rapporteur, commentaire) : repliées tant qu'on n'en a pas besoin. */
+  optionsOuvertes = false;
+
+  readonly typesMatch = [
+    { code: 'INTERNE', icone: 'groups', libelle: 'Interne' },
+    { code: 'DUEL', icone: 'sports', libelle: 'Duel' },
+    { code: 'AMICAL', icone: 'handshake', libelle: 'Amical' },
+    { code: 'ANNIVERSAIRE', icone: 'cake', libelle: 'Anniversaire' }
+  ];
+
+  private static readonly JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+
+  /** Date locale au format AAAA-MM-JJ (toISOString donnerait la date UTC : la veille, tard le soir). */
+  private iso(d: Date): string {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  private dateDe(iso: string): Date {
+    const [a, m, j] = iso.split('-').map(Number);
+    return new Date(a, m - 1, j);
+  }
+
+  /** Prochaine date (aujourd'hui comprise) qui tombe un jour de la semaine donné (« Dimanche », « samedi »…), ou null si on ne le comprend pas. */
+  private prochaineDuJour(jour?: string | null): string | null {
+    if (!jour) return null;
+    const j = jour.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const cible = MatchFormComponent.JOURS.findIndex(n => j.startsWith(n));
+    if (cible < 0) return null;
+    const d = new Date();
+    d.setDate(d.getDate() + ((cible - d.getDay() + 7) % 7));
+    return this.iso(d);
+  }
+
+  /** Une date en toutes lettres : « samedi 12 décembre ». */
+  libelleDate(iso: string | undefined | null): string {
+    if (!iso) return '';
+    return this.dateDe(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+
+  /** Raccourcis de date : aujourd'hui, demain, le prochain jour de match du groupe, puis le week-end. */
+  raccourcisDate(): { libelle: string; iso: string }[] {
+    const auj = new Date();
+    const dem = new Date(); dem.setDate(dem.getDate() + 1);
+    const liste: { libelle: string; iso: string }[] = [
+      { libelle: "Aujourd'hui", iso: this.iso(auj) },
+      { libelle: 'Demain', iso: this.iso(dem) }
+    ];
+    const ajouter = (iso: string | null) => {
+      if (!iso || liste.some(x => x.iso === iso)) return;
+      const d = this.dateDe(iso);
+      const jour = d.toLocaleDateString('fr-FR', { weekday: 'long' });
+      liste.push({ libelle: jour.charAt(0).toUpperCase() + jour.slice(1) + ' ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'), iso });
+    };
+    ajouter(this.prochaineDuJour(this.groupes?.jourMatch));   // le jour habituel du groupe d'abord
+    ajouter(this.prochaineDuJour('samedi'));
+    ajouter(this.prochaineDuJour('dimanche'));
+    return liste.slice(0, 5);
+  }
+
+  choisirDate(iso: string): void { this.newMatch.dateMatch = iso; }
+
+  /** Stade du groupe, proposé comme lieu en un geste. */
+  get lieuHabituel(): string { return this.groupes?.stade?.nom ?? ''; }
+
+  choisirType(code: string): void {
+    if (this.newMatch.typeMatch === code) return;
+    this.newMatch.typeMatch = code as Match['typeMatch'];
+    this.onTypeChange();
+  }
+
+  choisirSource(source: string): void {
+    this.selectedSourceAdversaire = source as typeof this.selectedSourceAdversaire;
+    this.onSourceAdversaireChange();
+  }
+
+  /** Combien d'options repliées sont déjà renseignées (affiché sur « Plus d'options »). */
+  get nbOptionsRenseignees(): number {
+    const m = this.newMatch;
+    return [m.categorie, m.forfait, m.arbitrePrincipal || m.arbitrePrincipalNomOccasionnel, m.arbitreAssistant || m.arbitreAssistantNomOccasionnel,
+      m.rapporteur || m.rapporteurNomOccasionnel, m.commentaire].filter(x => !!x).length;
+  }
+
+  /** « Interne · samedi 12 décembre · 18:00 » : ce qui va être créé, à relire avant d'appuyer. */
+  resume(): string {
+    const type = this.typesMatch.find(x => x.code === this.newMatch.typeMatch)?.libelle ?? '';
+    const heure = this.newMatch.heureMatch ? String(this.newMatch.heureMatch).slice(0, 5) : '';
+    return [type, this.libelleDate(this.newMatch.dateMatch as string), heure].filter(Boolean).join(' · ');
+  }
+
+  /** Pourquoi le bouton est inactif, en clair (vide quand le formulaire est valide). */
+  aideValidation(): string {
+    if (this.isCreateFormValid()) return '';
+    if (!this.newMatch.dateMatch) return 'Choisissez la date du match.';
+    switch (this.newMatch.typeMatch) {
+      case 'INTERNE':
+      case 'DUEL': return 'Choisissez les deux équipes.';
+      case 'AMICAL': return this.selectedSourceAdversaire === 'GROUPE_EXISTANT' ? "Choisissez le groupe adverse." : "Indiquez le nom de l'adversaire.";
+      case 'ANNIVERSAIRE': return 'Sélectionnez au moins un membre fêté.';
+      default: return '';
+    }
+  }
+
   // ============ TABS NAVIGATION ============
 
   setTab(tab: 'list' | 'create' | 'filter'): void {
@@ -424,7 +528,7 @@ export class MatchFormComponent implements OnInit, AfterViewInit, OnDestroy {
     return {
       id: 0,
       typeMatch: 'INTERNE',
-      dateMatch: new Date().toISOString().split('T')[0],
+      dateMatch: this.prochaineDuJour(this.groupes?.jourMatch) ?? this.iso(new Date()),
       heureMatch: normaliserHeure(this.groupes?.heureMatch),
       lieu: '',
       commentaire: '',
@@ -609,6 +713,9 @@ openPosterDialog(match: Match) {
         this.groupes = groupes;
         // Heure proposée pour un nouveau match : l'heure de jeu du groupe (modifiable, utile pour les amicaux)
         if (!this.newMatch.heureMatch) this.newMatch.heureMatch = normaliserHeure(groupes?.heureMatch);
+        // Date proposée : le prochain jour de match du groupe (tant que la date n'a pas été changée à la main)
+        const habituel = this.prochaineDuJour(groupes?.jourMatch);
+        if (habituel && !this.editingMatch && this.newMatch.dateMatch === this.iso(new Date())) this.newMatch.dateMatch = habituel;
         this.membres = membres;
         this.equipes = equipes;
         this.allGroupes = allGroupes.filter(g => g.id !== groupes?.id);
@@ -833,18 +940,19 @@ openPosterDialog(match: Match) {
   // ============ ACTIONS CRUD ============
 
   editMatch(match: Match) {
+    // Plein écran sur téléphone (comme « Mon profil »), boîte centrée ailleurs
+    const telephone = typeof window !== 'undefined' && window.matchMedia('(max-width: 599px)').matches;
     const dialogRef = this.dialog.open(MatchEditDialogComponent, {
-      width: '90vw',
-      maxWidth: '800px',
-      maxHeight: '90vh',
+      ...(telephone
+        ? { width: '100vw', maxWidth: '100vw', height: '100dvh', maxHeight: '100dvh', autoFocus: false, panelClass: ['match-edit-dialog', 'plein-ecran'] }
+        : { width: '90vw', maxWidth: '800px', maxHeight: '90vh', autoFocus: false, panelClass: 'match-edit-dialog' }),
       data: {
         match: match,
         membres: this.membres,
         equipes: this.equipes,
         groupes: this.allGroupes,
         currentGroupe: this.groupes
-      },
-      panelClass: 'match-edit-dialog'
+      }
     });
 
     dialogRef.afterClosed().subscribe(result => {
@@ -978,6 +1086,8 @@ openPosterDialog(match: Match) {
         this.showSnackbar('Match créé avec succès', 'success');
         this.loadDataForSelectedExercice();
         this.toggleCreateRow();
+        this.optionsOuvertes = false;
+        this.setTab('list');
       },
       error: (err) => {
   
