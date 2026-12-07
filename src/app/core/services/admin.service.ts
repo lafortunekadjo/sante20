@@ -21,6 +21,8 @@ export interface AdminStats {
   contributionsByGroup: ContributionByGroup[];
   recentActivity: Activity[];
   activeGroups: number;
+  /** Clubs par niveau : INSCRIT, DEMARRE, ACTIF, REGULIER, ENDORMI. */
+  clubsParNiveau?: Record<string, number>;
   newUsersThisMonth: number;
   matchesThisMonth: number;
   avgContributionPerGroup: number;
