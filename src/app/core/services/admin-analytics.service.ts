@@ -31,6 +31,8 @@ export interface PlatformKPIs {
   totalMatches: number;
   matchesThisMonth: number;
   engagedGroupes: number;
+  /** Matchs passés de la période sans aucune donnée saisie, groupes concernés et part des matchs passés dont la feuille est saisie (null : aucun match passé). */
+  matchsSansDonnees?: number; groupesEnRetardDeSaisie?: number; matchsAttendusPeriode?: number; tauxSaisie?: number | null;
   engagementRate: number;
   avgMatchesPerGroup: number;
   avgMembersPerGroup: number;

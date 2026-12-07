@@ -5,12 +5,22 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import {
-  AlerteGroupe, CanalGroupe, DetailGroupe, LigneGroupe, NiveauGroupe, ReponseGroupes, ResponsableGroupe, ResultatRelanceGroupe, SuiviGroupesService
+  AlerteGroupe, CanalGroupe, DetailGroupe, LigneGroupe, NiveauClub, NiveauGroupe, ReponseGroupes, ResponsableGroupe, ResultatRelanceGroupe, SuiviGroupesService
 } from '../../../../core/services/suivi-groupes.service';
 import { analyserTelephone } from '../../../../core/utils/telephone';
+import { SuiviMatchsJourComponent } from './suivi-matchs-jour.component';
 
 type Tri = 'PRIORITE' | 'DEMANDES' | 'ACTIVITE' | 'RECENT' | 'NOM';
 type FiltreNiveau = 'TOUS' | NiveauGroupe;
+type FiltreClub = 'TOUS' | 'ACTIFS' | NiveauClub;
+const LIBELLE_CLUB: Record<NiveauClub, string> = { INSCRIT: 'Inscrit', DEMARRE: 'Démarré', ACTIF: 'Actif', REGULIER: 'Régulier', ENDORMI: 'Endormi' };
+const AIDE_CLUB: Record<NiveauClub, string> = {
+  INSCRIT: 'Le groupe existe, moins de 6 membres, aucune feuille de match saisie.',
+  DEMARRE: '6 membres ou plus, mais aucune feuille de match saisie.',
+  ACTIF: 'Au moins une feuille de match saisie et un match joué depuis moins de 60 jours.',
+  REGULIER: 'Actif, avec au moins 2 matchs joués sur les 30 derniers jours.',
+  ENDORMI: 'A déjà saisi une feuille, mais aucun match joué depuis plus de 60 jours.'
+};
 
 const LIBELLE_NIVEAU: Record<NiveauGroupe, string> = { NOUVEAU: 'Nouveau', ACTIF: 'Actif', EN_VEILLE: 'En veille', DORMANT: 'Dormant' };
 const LIBELLE_CANAL: Record<string, string> = { NOTIFICATION: 'Notification', NOTIFICATION_AUTO: 'Notification auto', EMAIL: 'Email', APPEL: 'Appel', WHATSAPP: 'WhatsApp', NOTE: 'Note' };
@@ -29,7 +39,7 @@ interface Fenetre { mode: 'NOTIFICATION' | 'EMAIL' | 'NOTE'; ligne: LigneGroupe;
 @Component({
   selector: 'app-suivi-groupes',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule],
+  imports: [CommonModule, FormsModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule, SuiviMatchsJourComponent],
   template: `
     <div class="sg">
       <header class="sg-tete">
@@ -49,6 +59,20 @@ interface Fenetre { mode: 'NOTIFICATION' | 'EMAIL' | 'NOTE'; ligne: LigneGroupe;
           <span>Certaines données n'ont pas pu être lues ({{ d.avertissements.join(', ') }}) : les chiffres concernés sont incomplets. Voir les journaux du serveur.</span>
         </p>
 
+        <!-- ── Qui joue quel jour et qui a rempli sa feuille ── -->
+        <app-suivi-matchs-jour></app-suivi-matchs-jour>
+
+        <!-- ── Clubs : ce qu'ils ont réellement fait (feuilles de match saisies) ── -->
+        <p class="sg-titre-kpi">Clubs <small>d'après les feuilles de match saisies</small></p>
+        <section class="sg-kpis sg-kpis-clubs">
+          <button type="button" class="sg-kpi ok" (click)="seulementClub('ACTIFS')" title="Actif ou régulier : au moins une feuille saisie et un match joué depuis moins de 60 jours"><strong>{{ nbClub('ACTIF') + nbClub('REGULIER') }}</strong><span>Clubs actifs</span></button>
+          <button type="button" class="sg-kpi ok" (click)="seulementClub('REGULIER')" [title]="aideClub('REGULIER')"><strong>{{ nbClub('REGULIER') }}</strong><span>dont réguliers</span></button>
+          <button type="button" class="sg-kpi veille" (click)="seulementClub('ENDORMI')" [title]="aideClub('ENDORMI')"><strong>{{ nbClub('ENDORMI') }}</strong><span>Endormis</span></button>
+          <button type="button" class="sg-kpi" (click)="seulementClub('DEMARRE')" [title]="aideClub('DEMARRE')"><strong>{{ nbClub('DEMARRE') }}</strong><span>Démarrés sans feuille</span></button>
+          <button type="button" class="sg-kpi alerte" (click)="seulementClub('INSCRIT')" [title]="aideClub('INSCRIT')"><strong>{{ nbClub('INSCRIT') }}</strong><span>Inscrits</span></button>
+        </section>
+
+        <p class="sg-titre-kpi">Activité dans l'application <small>connexions, annonces, caisse</small></p>
         <!-- ── Chiffres clés ── -->
         <section class="sg-kpis">
           <button type="button" class="sg-kpi" (click)="reinitialiser()"><strong>{{ d.resume.groupes }}</strong><span>Groupes</span></button>
@@ -67,6 +91,15 @@ interface Fenetre { mode: 'NOTIFICATION' | 'EMAIL' | 'NOTE'; ligne: LigneGroupe;
             <input type="search" [(ngModel)]="recherche" (ngModelChange)="appliquer()" placeholder="Groupe, ville ou responsable" aria-label="Rechercher">
           </div>
           <div class="sg-ligne">
+            <select [(ngModel)]="club" (ngModelChange)="appliquer()" aria-label="Niveau du club">
+              <option value="TOUS">Tous les clubs</option>
+              <option value="ACTIFS">Clubs actifs (actifs + réguliers)</option>
+              <option value="REGULIER">Réguliers</option>
+              <option value="ACTIF">Actifs</option>
+              <option value="ENDORMI">Endormis</option>
+              <option value="DEMARRE">Démarrés sans feuille</option>
+              <option value="INSCRIT">Inscrits</option>
+            </select>
             <select [(ngModel)]="niveau" (ngModelChange)="appliquer()" aria-label="Niveau d'activité">
               <option value="TOUS">Tous les niveaux</option>
               <option value="NOUVEAU">Nouveaux</option>
@@ -102,6 +135,7 @@ interface Fenetre { mode: 'NOTIFICATION' | 'EMAIL' | 'NOTE'; ligne: LigneGroupe;
               <strong>{{ g.nom }}</strong>
               <small>{{ g.discipline || 'Discipline ?' }}<ng-container *ngIf="g.ville"> · {{ g.ville }}</ng-container> · créé il y a {{ g.ageJours }} j</small>
             </div>
+            <span class="sg-club" *ngIf="g.niveauClub" [attr.data-club]="g.niveauClub" [title]="aideClub(g.niveauClub)">Club {{ libelleClub(g.niveauClub).toLowerCase() }}</span>
             <span class="sg-niveau" [attr.data-niveau]="g.niveau">{{ libelleNiveau(g.niveau) }}</span>
           </div>
 
@@ -283,6 +317,13 @@ interface Fenetre { mode: 'NOTIFICATION' | 'EMAIL' | 'NOTE'; ligne: LigneGroupe;
     .sg-identite { min-width: 0; display: flex; flex-direction: column; }
     .sg-identite strong { font-size: 17px; overflow-wrap: anywhere; }
     .sg-identite small { color: var(--text-secondary); font-size: 12.5px; }
+    .sg-titre-kpi { margin: 4px 0 6px; font-size: 14px; font-weight: 700; } .sg-titre-kpi small { font-weight: 400; opacity: .65; margin-left: 6px; }
+    .sg-kpis-clubs { grid-template-columns: repeat(5, 1fr); }
+    @media (max-width: 640px) { .sg-kpis-clubs { grid-template-columns: repeat(3, 1fr); } }
+    .sg-club { flex: none; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(128,128,128,.16); margin-left: auto; margin-right: 6px; }
+    .sg-club[data-club='REGULIER'], .sg-club[data-club='ACTIF'] { background: color-mix(in srgb, #16a34a 20%, transparent); color: #15803d; }
+    .sg-club[data-club='ENDORMI'] { background: color-mix(in srgb, #f59e0b 22%, transparent); color: #b45309; }
+    .sg-club[data-club='INSCRIT'] { background: color-mix(in srgb, #dc2626 14%, transparent); color: #b91c1c; }
     .sg-niveau { flex: none; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(128,128,128,.16); }
     .sg-niveau[data-niveau='ACTIF'] { background: color-mix(in srgb, #16a34a 20%, transparent); color: #15803d; }
     .sg-niveau[data-niveau='NOUVEAU'] { background: color-mix(in srgb, #2563eb 18%, transparent); color: #1d4ed8; }
@@ -364,6 +405,7 @@ export class SuiviGroupesComponent implements OnInit {
   // filtres
   recherche = '';
   niveau: FiltreNiveau = 'TOUS';
+  club: FiltreClub = 'TOUS';
   tri: Tri = 'PRIORITE';
   demandesSeulement = false;
   sansMatch = false;
@@ -397,13 +439,14 @@ export class SuiviGroupesComponent implements OnInit {
   suivi(_: number, g: LigneGroupe): number { return g.id; }
 
   get filtresActifs(): boolean {
-    return !!this.recherche.trim() || this.niveau !== 'TOUS' || this.demandesSeulement || this.sansMatch || this.feuilles || this.respAbsent || this.aRelancer;
+    return !!this.recherche.trim() || this.niveau !== 'TOUS' || this.club !== 'TOUS' || this.demandesSeulement || this.sansMatch || this.feuilles || this.respAbsent || this.aRelancer;
   }
 
   appliquer(): void {
     const q = this.recherche.trim().toLowerCase();
     let l = (this.donnees?.groupes ?? []).filter(g => {
       if (this.niveau !== 'TOUS' && g.niveau !== this.niveau) return false;
+      if (this.club === 'ACTIFS' ? !(g.niveauClub === 'ACTIF' || g.niveauClub === 'REGULIER') : this.club !== 'TOUS' && g.niveauClub !== this.club) return false;
       if (this.demandesSeulement && !g.demandesEnAttente) return false;
       if (this.sansMatch && g.matchsAVenir > 0) return false;
       if (this.feuilles && !g.matchsPassesSansFeuille30j) return false;
@@ -425,11 +468,15 @@ export class SuiviGroupesComponent implements OnInit {
   }
 
   reinitialiser(): void {
-    this.recherche = ''; this.niveau = 'TOUS'; this.demandesSeulement = false; this.sansMatch = false; this.feuilles = false; this.respAbsent = false; this.aRelancer = false;
+    this.recherche = ''; this.niveau = 'TOUS'; this.club = 'TOUS'; this.demandesSeulement = false; this.sansMatch = false; this.feuilles = false; this.respAbsent = false; this.aRelancer = false;
     this.appliquer();
   }
 
   seulementNiveau(n: NiveauGroupe): void { this.reinitialiser(); this.niveau = n; this.appliquer(); }
+  seulementClub(c: FiltreClub): void { this.reinitialiser(); this.club = c; this.appliquer(); }
+  libelleClub(c: NiveauClub | null): string { return c ? LIBELLE_CLUB[c] : '—'; }
+  aideClub(c: NiveauClub | null): string { return c ? AIDE_CLUB[c] : ''; }
+  nbClub(c: NiveauClub): number { return this.donnees?.resume.clubsParNiveau?.[c] ?? 0; }
   seulementDemandes(): void { this.reinitialiser(); this.demandesSeulement = true; this.tri = 'DEMANDES'; this.appliquer(); }
   seulementARelancer(): void { this.reinitialiser(); this.aRelancer = true; this.tri = 'PRIORITE'; this.appliquer(); }
 

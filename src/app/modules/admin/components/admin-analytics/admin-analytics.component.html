@@ -73,10 +73,20 @@
         <div class="kpi-icon blue">M</div>
         <div class="kpi-body">
           <span class="kpi-val">{{ kpis.totalMatches | number }}</span>
-          <span class="kpi-label">{{ 'dashboard.stats.matchesPlayed' | translate }}</span>
-          <span class="kpi-trend up">{{ 'ui.m_ce_mois_d547' | translate:{p0: (kpis.matchesThisMonth)} }}</span>
+          <span class="kpi-label">Matchs avec feuille saisie</span>
+          <span class="kpi-trend up">{{ kpis.matchesThisMonth }} sur la période</span>
         </div>
       </div>
+      <!-- fiabilité des données : part des matchs passés dont la feuille est saisie -->
+      <div class="kpi-card" *ngIf="kpis.tauxSaisie !== undefined">
+        <div class="kpi-icon blue">S</div>
+        <div class="kpi-body">
+          <span class="kpi-val">{{ kpis.tauxSaisie === null ? '—' : (kpis.tauxSaisie + ' %') }}</span>
+          <span class="kpi-label">Feuilles saisies (matchs passés)</span>
+          <span class="kpi-trend" [class.down]="(kpis.matchsSansDonnees ?? 0) > 0" [class.neutral]="!(kpis.matchsSansDonnees ?? 0)">{{ kpis.matchsSansDonnees ?? 0 }} match(s) sans donnée · {{ kpis.groupesEnRetardDeSaisie ?? 0 }} groupe(s) en retard</span>
+        </div>
+      </div>
+
  
       <!-- activeUsers + activeUsersRate -->
       <div class="kpi-card">
