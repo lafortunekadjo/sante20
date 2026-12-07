@@ -34,6 +34,12 @@ export class FusionsService {
     return this.http.get<FusionJournal[]>(this.url, { params: type ? { type } : {} });
   }
 
+  /** Paires de groupes qui se ressemblent, avec les raisons : à vérifier avant toute fusion. */
+  suggestions(): Observable<SuggestionFusion[]> { return this.http.get<SuggestionFusion[]>(`${this.url}/groupes/suggestions`); }
+
+  /** Ces deux groupes sont distincts : ils ne sont plus proposés. */
+  ignorer(groupeAId: number, groupeBId: number): Observable<void> { return this.http.post<void>(`${this.url}/groupes/suggestions/ignorer`, { groupeAId, groupeBId }); }
+
   /** Ce que la fusion ferait, sans rien modifier. */
   apercu(sourceId: number, cibleId: number): Observable<ApercuFusionGroupes> {
     return this.http.get<ApercuFusionGroupes>(`${this.url}/groupes/apercu`, { params: { sourceId, cibleId } });
@@ -43,4 +49,18 @@ export class FusionsService {
   fusionnerGroupes(sourceId: number, cibleId: number, confirmation: string): Observable<ResultatFusionGroupes> {
     return this.http.post<ResultatFusionGroupes>(`${this.url}/groupes`, { sourceId, cibleId, confirmation });
   }
+}
+
+/** Un groupe dans une suggestion de fusion. */
+export interface ResumeSuggestion {
+  id: number; nom: string; ville: string | null; stade: string | null; jour: string | null; heure: string | null;
+  membres: number; matchsSaisis: number; creeLe: string | null; responsables: string[];
+}
+
+export type ConfianceSuggestion = 'TRES_PROBABLE' | 'PROBABLE' | 'A_VERIFIER';
+
+/** Deux groupes qui se ressemblent, avec les raisons du rapprochement et le groupe proposé pour être conservé (à vérifier par l'administrateur). */
+export interface SuggestionFusion {
+  a: ResumeSuggestion; b: ResumeSuggestion; score: number; confiance: ConfianceSuggestion; raisons: string[];
+  conserverId: number; absorberId: number; pourquoiConserver: string;
 }

@@ -4,11 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { ApercuFusionGroupes, FusionJournal, FusionsService, ResultatFusionGroupes, TypeFusion } from '../../../../core/services/fusions.service';
+import { ApercuFusionGroupes, FusionJournal, FusionsService, ResultatFusionGroupes, SuggestionFusion, TypeFusion } from '../../../../core/services/fusions.service';
 import { LigneGroupe, SuiviGroupesService } from '../../../../core/services/suivi-groupes.service';
 import { UserMergeComponent } from '../../../shared/components/user-merge/user-merge.component';
 
-type Onglet = 'HISTORIQUE' | 'GROUPES' | 'COMPTES';
+type Onglet = 'SUGGESTIONS' | 'HISTORIQUE' | 'GROUPES' | 'COMPTES';
+
+const LIBELLE_CONFIANCE: Record<string, string> = { TRES_PROBABLE: 'Très probable', PROBABLE: 'Probable', A_VERIFIER: 'À vérifier' };
 
 const LIBELLE_CLUB: Record<string, string> = { INSCRIT: 'inscrit', DEMARRE: 'démarré', ACTIF: 'actif', REGULIER: 'régulier', ENDORMI: 'endormi' };
 
@@ -28,10 +30,43 @@ const LIBELLE_CLUB: Record<string, string> = { INSCRIT: 'inscrit', DEMARRE: 'dé
       </header>
 
       <nav class="fu-onglets" role="tablist" aria-label="Fusions">
+        <button type="button" role="tab" [class.on]="onglet === 'SUGGESTIONS'" [attr.aria-selected]="onglet === 'SUGGESTIONS'" (click)="ouvrir('SUGGESTIONS')">Suggestions<span class="fu-pastille" *ngIf="suggestions.length">{{ suggestions.length }}</span></button>
         <button type="button" role="tab" [class.on]="onglet === 'HISTORIQUE'" [attr.aria-selected]="onglet === 'HISTORIQUE'" (click)="ouvrir('HISTORIQUE')">Historique</button>
         <button type="button" role="tab" [class.on]="onglet === 'GROUPES'" [attr.aria-selected]="onglet === 'GROUPES'" (click)="ouvrir('GROUPES')">Fusionner des groupes</button>
         <button type="button" role="tab" [class.on]="onglet === 'COMPTES'" [attr.aria-selected]="onglet === 'COMPTES'" (click)="ouvrir('COMPTES')">Fusionner des comptes</button>
       </nav>
+
+      <!-- ───────────── Suggestions ───────────── -->
+      <section *ngIf="onglet === 'SUGGESTIONS'">
+        <p class="fu-aide">Groupes qui ressemblent à un même groupe créé deux fois (nom, responsable, membres en commun, stade, jour et heure de match…). <b>Rien n'est fusionné automatiquement</b> : vérifiez les raisons, puis ouvrez l'aperçu.</p>
+        <div class="fu-etat" *ngIf="chargementSuggestions"><mat-spinner diameter="28"></mat-spinner></div>
+        <p class="fu-erreur" *ngIf="erreurSuggestions" role="alert">{{ erreurSuggestions }}</p>
+        <p class="fu-vide" *ngIf="!chargementSuggestions && !erreurSuggestions && !suggestions.length">Aucun doublon probable pour l'instant.</p>
+
+        <article class="fu-sugg" *ngFor="let s of suggestions" [attr.data-confiance]="s.confiance">
+          <header class="fu-sugg-tete">
+            <span class="fu-confiance" [attr.data-confiance]="s.confiance">{{ libelleConfiance(s.confiance) }}</span>
+            <span class="fu-score">{{ s.score }} / 100</span>
+          </header>
+          <div class="fu-sugg-groupes">
+            <div class="fu-gr" *ngFor="let g of [s.a, s.b]" [class.garde]="g.id === s.conserverId">
+              <strong>{{ g.nom }}</strong>
+              <small>{{ g.ville || 'ville ?' }}<ng-container *ngIf="g.stade"> · {{ g.stade }}</ng-container></small>
+              <small>{{ g.membres }} membre{{ g.membres > 1 ? 's' : '' }} · {{ g.matchsSaisis }} feuille{{ g.matchsSaisis > 1 ? 's' : '' }} saisie{{ g.matchsSaisis > 1 ? 's' : '' }}<ng-container *ngIf="g.jour"> · {{ g.jour }}<ng-container *ngIf="g.heure"> {{ g.heure }}</ng-container></ng-container></small>
+              <small *ngIf="g.responsables.length">Responsable : {{ g.responsables.join(', ') }}</small>
+              <small>Créé le {{ g.creeLe | date:'dd/MM/yyyy' }}</small>
+              <span class="fu-garde" *ngIf="g.id === s.conserverId">proposé : à conserver</span>
+              <span class="fu-absorbe" *ngIf="g.id === s.absorberId">proposé : à absorber</span>
+            </div>
+          </div>
+          <ul class="fu-raisons"><li *ngFor="let r of s.raisons"><mat-icon>check</mat-icon>{{ r }}</li></ul>
+          <p class="fu-pourquoi">Proposé de garder {{ s.pourquoiConserver }}.</p>
+          <div class="fu-sugg-actions">
+            <button type="button" class="fu-principal" (click)="examiner(s)">Examiner la fusion</button>
+            <button type="button" class="fu-secondaire" (click)="ignorer(s)" [disabled]="ignoreEnCours === s.a.id + '-' + s.b.id">Ce ne sont pas des doublons</button>
+          </div>
+        </article>
+      </section>
 
       <!-- ───────────── Historique ───────────── -->
       <section *ngIf="onglet === 'HISTORIQUE'">
@@ -82,9 +117,12 @@ const LIBELLE_CLUB: Record<string, string> = { INSCRIT: 'inscrit', DEMARRE: 'dé
             </select>
           </label>
 
-          <button type="button" class="fu-principal" (click)="voirApercu()" [disabled]="!sourceId || !cibleId || chargementApercu">
-            <mat-spinner *ngIf="chargementApercu" diameter="20"></mat-spinner><span *ngIf="!chargementApercu">Voir ce qui sera fusionné</span>
-          </button>
+          <div class="fu-sugg-actions">
+            <button type="button" class="fu-principal" (click)="voirApercu()" [disabled]="!sourceId || !cibleId || chargementApercu">
+              <mat-spinner *ngIf="chargementApercu" diameter="20"></mat-spinner><span *ngIf="!chargementApercu">Voir ce qui sera fusionné</span>
+            </button>
+            <button type="button" class="fu-secondaire" (click)="inverser()" [disabled]="!sourceId || !cibleId" title="Échanger le groupe à absorber et le groupe à conserver">⇅ Inverser</button>
+          </div>
           <p class="fu-erreur" *ngIf="erreurApercu" role="alert">{{ erreurApercu }}</p>
 
           <!-- Aperçu -->
@@ -141,6 +179,26 @@ const LIBELLE_CLUB: Record<string, string> = { INSCRIT: 'inscrit', DEMARRE: 'dé
     .fu-onglets button, .fu-puces button { min-height: 40px; padding: 0 16px; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 600; color: inherit; border: 1px solid var(--border-color, rgba(128,128,128,.4)); background: transparent; }
     .fu-onglets button.on, .fu-puces button.on { background: var(--primary-color, #2563eb); border-color: transparent; color: #fff; }
     .fu-puces { display: flex; gap: 6px; margin-bottom: 12px; }
+    .fu-pastille { margin-left: 8px; padding: 0 7px; min-width: 20px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 12px; line-height: 20px; display: inline-block; }
+    .fu-aide { font-size: 13.5px; opacity: .8; margin: 0 0 12px; }
+    .fu-sugg { margin-bottom: 14px; padding: 14px; border-radius: 16px; border: 1px solid var(--border-color, rgba(128,128,128,.35)); border-left-width: 5px; }
+    .fu-sugg[data-confiance='TRES_PROBABLE'] { border-left-color: #dc2626; } .fu-sugg[data-confiance='PROBABLE'] { border-left-color: #f59e0b; } .fu-sugg[data-confiance='A_VERIFIER'] { border-left-color: #2563eb; }
+    .fu-sugg-tete { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .fu-confiance { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(128,128,128,.16); }
+    .fu-confiance[data-confiance='TRES_PROBABLE'] { background: color-mix(in srgb, #dc2626 18%, transparent); color: #b91c1c; }
+    .fu-confiance[data-confiance='PROBABLE'] { background: color-mix(in srgb, #f59e0b 22%, transparent); color: #b45309; }
+    .fu-confiance[data-confiance='A_VERIFIER'] { background: color-mix(in srgb, #2563eb 18%, transparent); color: #1d4ed8; }
+    .fu-score { font-size: 13px; opacity: .7; font-variant-numeric: tabular-nums; }
+    .fu-sugg-groupes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 560px) { .fu-sugg-groupes { grid-template-columns: 1fr; } }
+    .fu-gr { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; border: 1px solid var(--border-color, rgba(128,128,128,.3)); }
+    .fu-gr.garde { border-color: #16a34a; background: color-mix(in srgb, #16a34a 7%, transparent); }
+    .fu-gr small { opacity: .8; } .fu-garde { color: #15803d; font-size: 12px; font-weight: 700; margin-top: 4px; } .fu-absorbe { color: #b91c1c; font-size: 12px; font-weight: 700; margin-top: 4px; }
+    .fu-raisons { list-style: none; margin: 12px 0 4px; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13.5px; }
+    .fu-raisons li { display: flex; gap: 6px; align-items: flex-start; } .fu-raisons mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; color: #15803d; }
+    .fu-pourquoi { font-size: 13px; opacity: .8; margin: 6px 0 10px; }
+    .fu-sugg-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .fu-secondaire { min-height: 48px; padding: 0 18px; border-radius: 12px; cursor: pointer; font: inherit; font-weight: 600; color: inherit; border: 1px solid var(--border-color, rgba(128,128,128,.45)); background: transparent; }
     .fu-etat { display: flex; justify-content: center; padding: 16px; }
     .fu-erreur { color: #b91c1c; font-size: 14px; } .fu-vide, .fu-note { opacity: .7; font-size: 13.5px; } .fu-rouge { color: #b91c1c; } .fu-vert { color: #15803d; }
     .fu-carte { margin-bottom: 10px; padding: 14px; border-radius: 14px; border: 1px solid var(--border-color, rgba(128,128,128,.3)); background: var(--background-secondary, #f8fafc); }
@@ -169,7 +227,13 @@ const LIBELLE_CLUB: Record<string, string> = { INSCRIT: 'inscrit', DEMARRE: 'dé
   `]
 })
 export class FusionsComponent implements OnInit {
-  onglet: Onglet = 'HISTORIQUE';
+  onglet: Onglet = 'SUGGESTIONS';
+
+  // suggestions
+  suggestions: SuggestionFusion[] = [];
+  chargementSuggestions = false;
+  erreurSuggestions = '';
+  ignoreEnCours = '';
 
   // historique
   journal: FusionJournal[] = [];
@@ -193,12 +257,57 @@ export class FusionsComponent implements OnInit {
 
   constructor(private api: FusionsService, private suivi: SuiviGroupesService, private snack: MatSnackBar) {}
 
-  ngOnInit(): void { this.chargerJournal(); }
+  ngOnInit(): void { this.chargerSuggestions(); }
 
   ouvrir(o: Onglet): void {
     this.onglet = o;
     if (o === 'GROUPES' && !this.groupes.length && !this.chargementGroupes) this.chargerGroupes();
     if (o === 'HISTORIQUE') this.chargerJournal();
+    if (o === 'SUGGESTIONS') this.chargerSuggestions();
+  }
+
+  // ── Suggestions ──
+  libelleConfiance(c: string): string { return LIBELLE_CONFIANCE[c] ?? c; }
+
+  private chargerSuggestions(): void {
+    this.chargementSuggestions = true;
+    this.erreurSuggestions = '';
+    this.api.suggestions().subscribe({
+      next: l => { this.suggestions = l; this.chargementSuggestions = false; },
+      error: e => { this.chargementSuggestions = false; this.erreurSuggestions = e?.error?.message || 'Impossible de calculer les suggestions.'; }
+    });
+  }
+
+  /** Ouvre la fusion avec les groupes proposés (modifiables) et calcule tout de suite l'aperçu : rien n'est fusionné sans confirmation. */
+  examiner(s: SuggestionFusion): void {
+    this.onglet = 'GROUPES';
+    this.reinitialiserApercu();
+    this.recherche = '';
+    const ouvrirApercu = () => { this.sourceId = s.absorberId; this.cibleId = s.conserverId; this.voirApercu(); };
+    if (this.groupes.length) { ouvrirApercu(); return; }
+    this.chargementGroupes = true;
+    this.suivi.suivi().subscribe({
+      next: d => { this.groupes = [...d.groupes].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); this.chargementGroupes = false; ouvrirApercu(); },
+      error: e => { this.chargementGroupes = false; this.erreurGroupes = e?.error?.message || 'Impossible de charger les groupes.'; }
+    });
+  }
+
+  /** L'administrateur reconnaît ces deux groupes comme distincts : la suggestion disparaît et ne revient pas. */
+  ignorer(s: SuggestionFusion): void {
+    const cle = s.a.id + '-' + s.b.id;
+    this.ignoreEnCours = cle;
+    this.api.ignorer(s.a.id, s.b.id).subscribe({
+      next: () => { this.ignoreEnCours = ''; this.suggestions = this.suggestions.filter(x => x !== s); },
+      error: e => { this.ignoreEnCours = ''; this.snack.open(e?.error?.message || 'Action impossible.', 'OK', { duration: 5000 }); }
+    });
+  }
+
+  /** Échange le groupe à absorber et le groupe à conserver (l'aperçu est recalculé). */
+  inverser(): void {
+    const s = this.sourceId;
+    this.sourceId = this.cibleId;
+    this.cibleId = s;
+    if (this.sourceId && this.cibleId) this.voirApercu(); else this.reinitialiserApercu();
   }
 
   // ── Historique ──
