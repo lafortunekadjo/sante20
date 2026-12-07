@@ -5,10 +5,10 @@ import { environment } from '../../environment';
 
 export type NiveauGroupe = 'NOUVEAU' | 'ACTIF' | 'EN_VEILLE' | 'DORMANT';
 export type GraviteAlerte = 'HAUTE' | 'MOYENNE' | 'BASSE';
-export type CanalGroupe = 'NOTIFICATION' | 'APPEL' | 'WHATSAPP' | 'NOTE';
+export type CanalGroupe = 'NOTIFICATION' | 'EMAIL' | 'APPEL' | 'WHATSAPP' | 'NOTE';
 
 export interface ResponsableGroupe {
-  userId: number; nom: string; username: string; tel: string | null; appareil: boolean; derniereActivite: string | null;
+  userId: number; nom: string; username: string; tel: string | null; email: string | null; appareil: boolean; derniereActivite: string | null;
 }
 
 /** Une chose à faire pour ce groupe. {@code conseil} : message proposé au responsable ; {@code code} : sujet (DEMANDES, FEUILLES…). */
@@ -50,7 +50,7 @@ export interface JournalGroupe {
 
 export interface DetailGroupe { demandeurs: DemandeurGroupe[]; journal: JournalGroupe[]; }
 
-export interface ResultatRelanceGroupe { envoyees: number; livrees: number; sansAppareil: number; }
+export interface ResultatRelanceGroupe { envoyees: number; livrees: number; sansAppareil: number; sansEmail: number; }
 
 /** Suivi des 2-0 (administrateur) : activité, demandes en attente, relance des responsables. */
 @Injectable({ providedIn: 'root' })

@@ -48,6 +48,7 @@ import { PushNotificationService } from '../../../core/services/push-notificatio
 import { NotificationBellComponent } from '../../../modules/responsable/components/notification-bell/notification-bell.component';
 import { GroupeSwitcherComponent } from '../../../modules/shared/components/groupe-switcher/groupe-switcher.component';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { RappelTelephoneComponent } from '../rappel-telephone/rappel-telephone.component';
 
 @Component({
   selector: 'app-layout',
@@ -69,6 +70,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
     MatTooltipModule,
     MatExpansionModule,
     NavbarComponent,
+    RappelTelephoneComponent,
     TranslateModule,
     BottomNavComponent,
     MoreDrawerComponent,

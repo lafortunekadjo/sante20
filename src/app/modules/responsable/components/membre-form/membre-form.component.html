@@ -151,6 +151,15 @@
           </button>
         </div>
 
+        <!-- Rappel : membres dont on n'a pas le numéro (pour les joindre et les relancer) -->
+        <div class="filters-active-bar hidden-hint" *ngIf="nbSansNumero > 0 || filterSansTel">
+          <mat-icon>phone_disabled</mat-icon>
+          <span>{{ nbSansNumero }} membre(s) sans numéro de téléphone : on ne peut ni les appeler ni leur écrire sur WhatsApp.</span>
+          <button mat-button (click)="basculerSansNumero()">
+            <mat-icon>{{ filterSansTel ? 'clear_all' : 'visibility' }}</mat-icon>{{ filterSansTel ? 'Tout afficher' : 'Voir' }}
+          </button>
+        </div>
+
         <!-- Rappel : membres inactifs ou archivés masqués par défaut -->
         <div class="filters-active-bar hidden-hint" *ngIf="inactifsMasques > 0">
           <mat-icon>inventory_2</mat-icon>
@@ -193,6 +202,9 @@
                     </span>
                     <span class="meta-chip" *ngIf="membre.poste">
                       <mat-icon>sports_soccer</mat-icon>{{ membre.poste | posteLibelle }}<ng-container *ngIf="membre.postesSecondaires?.length"> · {{ 'postes_ui.aussi' | translate }} {{ membre.postesSecondaires | posteLibelle }}</ng-container>
+                    </span>
+                    <span class="meta-chip" *ngIf="sansNumero(membre)" style="color:#b45309">
+                      <mat-icon style="color:#b45309">phone_disabled</mat-icon>Numéro manquant
                     </span>
                     <span class="meta-chip role" *ngIf="membre.roleCustom"
                           [style.color]="membre.roleCustom.couleur">

@@ -5,7 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import {
-  AlerteGroupe, CanalGroupe, DetailGroupe, LigneGroupe, NiveauGroupe, ReponseGroupes, ResponsableGroupe, SuiviGroupesService
+  AlerteGroupe, CanalGroupe, DetailGroupe, LigneGroupe, NiveauGroupe, ReponseGroupes, ResponsableGroupe, ResultatRelanceGroupe, SuiviGroupesService
 } from '../../../../core/services/suivi-groupes.service';
 import { analyserTelephone } from '../../../../core/utils/telephone';
 
@@ -13,13 +13,13 @@ type Tri = 'PRIORITE' | 'DEMANDES' | 'ACTIVITE' | 'RECENT' | 'NOM';
 type FiltreNiveau = 'TOUS' | NiveauGroupe;
 
 const LIBELLE_NIVEAU: Record<NiveauGroupe, string> = { NOUVEAU: 'Nouveau', ACTIF: 'Actif', EN_VEILLE: 'En veille', DORMANT: 'Dormant' };
-const LIBELLE_CANAL: Record<string, string> = { NOTIFICATION: 'Notification', NOTIFICATION_AUTO: 'Notification auto', APPEL: 'Appel', WHATSAPP: 'WhatsApp', NOTE: 'Note' };
+const LIBELLE_CANAL: Record<string, string> = { NOTIFICATION: 'Notification', NOTIFICATION_AUTO: 'Notification auto', EMAIL: 'Email', APPEL: 'Appel', WHATSAPP: 'WhatsApp', NOTE: 'Note' };
 const LIBELLE_SUJET: Record<string, string> = {
   DEMANDES: 'Demandes en attente', FEUILLES: 'Feuilles de match', SANS_MATCH: 'Aucun match prévu', DORMANT: 'Groupe dormant', RESP_INACTIF: 'Responsable absent',
   PEU_PEUPLE: 'Seul dans le groupe', SANS_COMPTE: 'Membres sans compte', SANS_SAISON: 'Saison à créer', CAISSE: 'Cotisations', GENERAL: 'Prise de nouvelles'
 };
 
-interface Fenetre { mode: 'NOTIFICATION' | 'NOTE'; ligne: LigneGroupe; code: string; message: string; cible: number | null; }
+interface Fenetre { mode: 'NOTIFICATION' | 'EMAIL' | 'NOTE'; ligne: LigneGroupe; code: string; message: string; cible: number | null; }
 
 /**
  * Suivi des groupes : lesquels vivent, lesquels s'endorment, lesquels attendent une réponse. Chaque groupe a un niveau d'activité, un
@@ -155,6 +155,7 @@ interface Fenetre { mode: 'NOTIFICATION' | 'NOTE'; ligne: LigneGroupe; code: str
                 <a class="sg-act" *ngIf="r.tel" [href]="lienAppel(r)" (click)="tracer(g, r, 'APPEL')" aria-label="Appeler"><mat-icon>call</mat-icon></a>
                 <a class="sg-act wa" *ngIf="lienWhatsApp(g, r) as wa" [href]="wa" target="_blank" rel="noopener" (click)="tracer(g, r, 'WHATSAPP')" aria-label="WhatsApp"><mat-icon>chat</mat-icon></a>
                 <button type="button" class="sg-act" *ngIf="r.appareil" (click)="ouvrirNotificationPour(g, r)" aria-label="Notifier"><mat-icon>notifications</mat-icon></button>
+                <button type="button" class="sg-act" *ngIf="r.email" (click)="ouvrirEmailPour(g, r)" aria-label="Envoyer un email"><mat-icon>mail</mat-icon></button>
               </span>
             </div>
             <p class="sg-sans-resp" *ngIf="!g.responsables.length"><mat-icon>person_off</mat-icon> Aucun responsable : personne à relancer.</p>
@@ -169,6 +170,7 @@ interface Fenetre { mode: 'NOTIFICATION' | 'NOTE'; ligne: LigneGroupe; code: str
 
           <div class="sg-actions">
             <button type="button" class="sg-act-large" *ngIf="g.joignable" (click)="ouvrirNotification(g, null)"><mat-icon>notifications</mat-icon><span>Notifier</span></button>
+            <button type="button" class="sg-act-large" *ngIf="avecEmail(g)" (click)="ouvrirEmail(g)"><mat-icon>mail</mat-icon><span>Email</span></button>
             <button type="button" class="sg-act-large" (click)="ouvrirNote(g)"><mat-icon>edit_note</mat-icon><span>Note</span></button>
             <button type="button" class="sg-act-large detail" (click)="basculer(g)" [attr.aria-expanded]="ouvert === g.id"><mat-icon>{{ ouvert === g.id ? 'expand_less' : 'expand_more' }}</mat-icon><span>Détail</span></button>
           </div>
@@ -219,8 +221,8 @@ interface Fenetre { mode: 'NOTIFICATION' | 'NOTE'; ligne: LigneGroupe; code: str
 
     <!-- ── Fenêtre : notification ou note ── -->
     <div class="sg-voile" *ngIf="fenetre" (click)="fermerFenetre()"></div>
-    <div class="sg-fenetre" *ngIf="fenetre as f" role="dialog" [attr.aria-label]="f.mode === 'NOTIFICATION' ? 'Notifier le responsable' : 'Ajouter une note'">
-      <h2>{{ f.mode === 'NOTIFICATION' ? 'Notifier le responsable' : 'Ajouter une note' }}</h2>
+    <div class="sg-fenetre" *ngIf="fenetre as f" role="dialog" [attr.aria-label]="titreFenetre(f.mode)">
+      <h2>{{ titreFenetre(f.mode) }}</h2>
       <p class="sg-fenetre-sous">{{ f.ligne.nom }}<ng-container *ngIf="f.code"> · {{ libelleSujet(f.code) }}</ng-container></p>
       <label class="sg-cible" *ngIf="f.ligne.responsables.length > 1">
         <span>À qui ?</span>
@@ -229,14 +231,15 @@ interface Fenetre { mode: 'NOTIFICATION' | 'NOTE'; ligne: LigneGroupe; code: str
           <option *ngFor="let r of f.ligne.responsables" [ngValue]="r.userId">{{ r.nom }}</option>
         </select>
       </label>
+      <p class="sg-avert-fenetre" *ngIf="f.mode === 'EMAIL' && sansEmail(f)"><mat-icon>mail_off</mat-icon> Au moins un responsable n'a pas d'adresse email : il ne recevra rien.</p>
       <p class="sg-avert-fenetre" *ngIf="f.mode === 'NOTIFICATION' && sansAppareil(f)"><mat-icon>notifications_off</mat-icon> Au moins un responsable n'a aucun appareil : il verra le message dans sa boîte de réception, sans notification sur son téléphone.</p>
       <textarea rows="5" maxlength="500" [(ngModel)]="f.message"
-                [placeholder]="f.mode === 'NOTIFICATION' ? 'Message de la notification' : 'Ex. : appelé, il répond qu\\'il traite les demandes ce soir'"></textarea>
+                [placeholder]="f.mode !== 'NOTE' ? 'Message' : 'Ex. : appelé, il répond qu\\'il traite les demandes ce soir'"></textarea>
       <small class="sg-compteur">{{ f.message.length }} / 500</small>
       <div class="sg-fenetre-actions">
         <button type="button" class="sg-secondaire" (click)="fermerFenetre()">Annuler</button>
         <button type="button" class="sg-principal" [disabled]="envoi || !f.message.trim()" (click)="envoyerFenetre()">
-          <mat-spinner *ngIf="envoi" diameter="20"></mat-spinner><span *ngIf="!envoi">{{ f.mode === 'NOTIFICATION' ? 'Envoyer' : 'Enregistrer' }}</span>
+          <mat-spinner *ngIf="envoi" diameter="20"></mat-spinner><span *ngIf="!envoi">{{ f.mode !== 'NOTE' ? 'Envoyer' : 'Enregistrer' }}</span>
         </button>
       </div>
     </div>
@@ -478,6 +481,33 @@ export class SuiviGroupesComponent implements OnInit {
     if (this.fenetre) this.fenetre.cible = r.userId;
   }
 
+  ouvrirEmail(g: LigneGroupe): void {
+    this.ouvrirNotification(g, null);
+    if (this.fenetre) this.fenetre.mode = 'EMAIL';
+  }
+
+  ouvrirEmailPour(g: LigneGroupe, r: ResponsableGroupe): void {
+    this.ouvrirEmail(g);
+    if (this.fenetre) this.fenetre.cible = r.userId;
+  }
+
+  avecEmail(g: LigneGroupe): boolean { return g.responsables.some(r => !!r.email); }
+
+  sansEmail(f: Fenetre): boolean {
+    const cibles = f.cible === null ? f.ligne.responsables : f.ligne.responsables.filter(r => r.userId === f.cible);
+    return cibles.some(r => !r.email);
+  }
+
+  titreFenetre(mode: string): string {
+    return mode === 'NOTIFICATION' ? 'Notifier le responsable' : mode === 'EMAIL' ? 'Écrire au responsable par email' : 'Ajouter une note';
+  }
+
+  private messageResultat(canal: CanalGroupe, r: ResultatRelanceGroupe): string {
+    if (canal === 'NOTE') return 'Note enregistrée.';
+    if (canal === 'EMAIL') return r.sansEmail ? 'Email envoyé, sauf à ' + r.sansEmail + ' responsable(s) sans adresse.' : 'Email envoyé.';
+    return r.livrees ? 'Notification envoyée.' : 'Enregistrée (aucune notification remise : voir leurs réglages).';
+  }
+
   ouvrirNote(g: LigneGroupe): void { this.fenetre = { mode: 'NOTE', ligne: g, code: g.alertes[0]?.code ?? 'GENERAL', message: '', cible: null }; }
 
   private messageGeneral(g: LigneGroupe): string {
@@ -495,12 +525,12 @@ export class SuiviGroupesComponent implements OnInit {
     const f = this.fenetre;
     if (!f || this.envoi || !f.message.trim()) return;
     this.envoi = true;
-    const canal: CanalGroupe = f.mode === 'NOTIFICATION' ? 'NOTIFICATION' : 'NOTE';
+    const canal: CanalGroupe = f.mode;
     this.api.relancer(f.ligne.id, canal, f.code, f.message, f.cible).subscribe({
       next: r => {
         this.envoi = false;
         this.fenetre = null;
-        this.snack.open(canal === 'NOTE' ? 'Note enregistrée.' : r.livrees ? 'Notification envoyée.' : 'Enregistrée (aucune notification remise : voir leurs réglages).', 'OK', { duration: 4000 });
+        this.snack.open(this.messageResultat(canal, r), 'OK', { duration: 4000 });
         this.rafraichirApresRelance(f.ligne);
       },
       error: e => { this.envoi = false; this.snack.open(e?.error?.message || 'Envoi impossible.', 'OK', { duration: 5000 }); }

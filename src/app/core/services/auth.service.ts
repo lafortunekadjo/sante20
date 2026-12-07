@@ -675,6 +675,13 @@ updateUserProfile(userData: Record<string, any>): Observable<any> {
   );
 }
 
+  /** Enregistre le numéro de la personne connectée (carte facultative « Ajoute ton numéro ») et le garde dans son profil local. */
+  enregistrerTelephone(telephone: string): Observable<{ tel: string }> {
+    return this.http.put<{ tel: string }>(`${environment.apiUrl}/user/me/telephone`, { telephone }).pipe(
+      tap(r => this.setCurrentUser({ tel: r.tel }))
+    );
+  }
+
   updateUserProfileAndMember(userData: User, memberData: Membre): Observable<{ userUpdated: boolean; memberUpdated: boolean }> {
     console.log(userData)
     const token = this.getToken();

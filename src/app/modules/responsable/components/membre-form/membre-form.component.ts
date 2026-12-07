@@ -160,6 +160,8 @@ export class MembreFormComponent implements OnInit, AfterViewInit {
   pageSize = 10;
   pageIndex = 0;
   filterWithoutAccount: boolean = false;
+  /** Ne montre que les membres actifs dont on n'a pas le numéro (pour les relancer, il faut pouvoir les joindre). */
+  filterSansTel = false;
   // Près de tes autres déclarations (groupe, membres, etc.)
   typesContributions: any[] = [];
 
@@ -476,6 +478,10 @@ hasSanctionsEnabled(): boolean {
         || (m.postesSecondaires ?? []).some(p => p.toLowerCase().includes(posteSearch)));   // principal ou secondaire
     }
 
+    if (this.filterSansTel) {
+      filtered = filtered.filter(m => this.sansNumero(m));
+    }
+
       // 3. ⭐ NOUVEAU : Filtrer les membres sans compte utilisateur ⭐
     if (this.filterWithoutAccount) {
       // Si m.user est null ou indéfini, le membre n'a pas de compte utilisateur lié
@@ -497,6 +503,21 @@ hasSanctionsEnabled(): boolean {
     this.updatePaginatedMembers();
   }
 
+  /** Membre actif sans numéro de téléphone : impossible de l'appeler ou de lui écrire sur WhatsApp. */
+  sansNumero(m: Membre): boolean {
+    return m.active !== false && !(m.tel && String(m.tel).trim());
+  }
+
+  /** Nombre de membres actifs sans numéro (rappelé au-dessus de la liste). */
+  get nbSansNumero(): number {
+    return this.dataSource.data.filter(m => this.sansNumero(m)).length;
+  }
+
+  basculerSansNumero(): void {
+    this.filterSansTel = !this.filterSansTel;
+    this.applyFilters();
+  }
+
   /** Membres inactifs ou archivés que le filtre par défaut cache (rappelé au-dessus de la liste). */
   get inactifsMasques(): number {
     return this.filters.active === true ? this.dataSource.data.filter(m => !m.active).length : 0;
@@ -515,6 +536,7 @@ hasSanctionsEnabled(): boolean {
     if (this.filters.roleCustom !== null) count++;
     if (this.filters.cotisation !== null) count++;
     if (this.filters.poste) count++;
+    if (this.filterSansTel) count++;
     return count;
   }
 
@@ -529,6 +551,7 @@ hasSanctionsEnabled(): boolean {
       poste: '',
      filterWithoutAccount:null // Réinitialisation du filtre
     };
+    this.filterSansTel = false;
     this.applyFilters();
   }
 

@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environment';
 
 export type ProfilSuivi = 'RESPONSABLE' | 'MEMBRE' | 'SANS_GROUPE';
-export type CanalRelance = 'NOTIFICATION' | 'APPEL' | 'WHATSAPP' | 'NOTE';
+export type CanalRelance = 'NOTIFICATION' | 'EMAIL' | 'APPEL' | 'WHATSAPP' | 'NOTE';
 
 export interface EtapeEtat { code: string; libelle: string; fait: boolean; date: string | null; }
 
@@ -69,7 +69,7 @@ export interface PasEntonnoir { code: string; libelle: string; portee: 'TOUS' | 
 export interface ReponseSuivi { resume: ResumeSuivi; entonnoir: PasEntonnoir[]; utilisateurs: LigneSuivi[]; avertissements: string[]; }
 export interface ModeleMessage { titre: string; texte: string; url: string; }
 export interface LigneJournal { id: number; etape: string | null; canal: string; message: string | null; par: string | null; livree: boolean | null; creeLe: string; }
-export interface ResultatRelance { livree: boolean; appareil: boolean; }
+export interface ResultatRelance { livree: boolean; appareil: boolean; sansEmail: boolean; }
 
 /** Suivi du parcours des nouveaux utilisateurs (administrateur). */
 @Injectable({ providedIn: 'root' })

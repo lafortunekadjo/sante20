@@ -14,7 +14,7 @@ type FiltreProfil = 'TOUS' | ProfilSuivi;
 
 const LIBELLE_PROFIL: Record<ProfilSuivi, string> = { RESPONSABLE: 'Responsable', MEMBRE: 'Membre', SANS_GROUPE: 'Sans 2-0' };
 const LIBELLE_CANAL: Record<string, string> = {
-  NOTIFICATION_AUTO: 'Notification automatique', NOTIFICATION: 'Notification', APPEL: 'Appel', WHATSAPP: 'WhatsApp', NOTE: 'Note'
+  NOTIFICATION_AUTO: 'Notification automatique', NOTIFICATION: 'Notification', EMAIL: 'Email', APPEL: 'Appel', WHATSAPP: 'WhatsApp', NOTE: 'Note'
 };
 
 /**
@@ -187,6 +187,7 @@ const LIBELLE_CANAL: Record<string, string> = {
             <a class="sp-act wa" *ngIf="l.tel && !infoTel(l)?.aConfirmer" [href]="lienWhatsApp(l)" target="_blank" rel="noopener" (click)="contact(l, 'WHATSAPP')"><mat-icon>chat</mat-icon><span>WhatsApp</span></a>
             <button type="button" class="sp-act wa" *ngIf="l.tel && infoTel(l)?.aConfirmer" (click)="ouvrirPays(l)"><mat-icon>chat</mat-icon><span>WhatsApp</span></button>
             <button type="button" class="sp-act" *ngIf="!l.complet" (click)="ouvrirNotification(l)"><mat-icon>notifications</mat-icon><span>Notifier</span></button>
+            <button type="button" class="sp-act" *ngIf="!l.complet && l.email" (click)="ouvrirEmail(l)"><mat-icon>mail</mat-icon><span>Email</span></button>
             <button type="button" class="sp-act" (click)="ouvrirNote(l)"><mat-icon>edit_note</mat-icon><span>Note</span></button>
             <button type="button" class="sp-act detail" (click)="basculer(l)" [attr.aria-expanded]="ouvert === l.userId"><mat-icon>{{ ouvert === l.userId ? 'expand_less' : 'expand_more' }}</mat-icon></button>
           </div>
@@ -248,17 +249,18 @@ const LIBELLE_CANAL: Record<string, string> = {
 
     <!-- ── Fenêtre : notification ou note ── -->
     <div class="sp-voile" *ngIf="fenetre" (click)="fermerFenetre()"></div>
-    <div class="sp-fenetre" *ngIf="fenetre as f" role="dialog" [attr.aria-label]="f.mode === 'NOTIFICATION' ? 'Envoyer une notification' : 'Ajouter une note'">
-      <h2>{{ f.mode === 'NOTIFICATION' ? 'Envoyer une notification' : 'Ajouter une note' }}</h2>
+    <div class="sp-fenetre" *ngIf="fenetre as f" role="dialog" [attr.aria-label]="titreFenetre(f.mode)">
+      <h2>{{ titreFenetre(f.mode) }}</h2>
       <p class="sp-fenetre-sous">À {{ f.ligne.username }} · étape « {{ f.ligne.etapeLibelle }} »</p>
+      <p class="sp-badge" *ngIf="f.mode === 'EMAIL'"><mat-icon>mail</mat-icon> Envoyé à {{ f.ligne.email }}, avec un bouton pour ouvrir My2-0.</p>
       <p class="sp-badge mauvais" *ngIf="f.mode === 'NOTIFICATION' && !f.ligne.appareil"><mat-icon>notifications_off</mat-icon> Aucun appareil : elle sera dans sa boîte de réception, sans notification sur son téléphone.</p>
       <textarea rows="5" maxlength="500" [(ngModel)]="f.message"
-                [placeholder]="f.mode === 'NOTIFICATION' ? 'Message de la notification' : 'Ex. : appelé, répond qu\\'il le fait ce week-end'"></textarea>
+                [placeholder]="f.mode !== 'NOTE' ? 'Message' : 'Ex. : appelé, répond qu\\'il le fait ce week-end'"></textarea>
       <small class="sp-compteur">{{ f.message.length }} / 500</small>
       <div class="sp-fenetre-actions">
         <button type="button" class="sp-secondaire" (click)="fermerFenetre()">Annuler</button>
         <button type="button" class="sp-principal" [disabled]="envoi || !f.message.trim()" (click)="envoyerFenetre()">
-          <mat-spinner *ngIf="envoi" diameter="20"></mat-spinner><span *ngIf="!envoi">{{ f.mode === 'NOTIFICATION' ? 'Envoyer' : 'Enregistrer' }}</span>
+          <mat-spinner *ngIf="envoi" diameter="20"></mat-spinner><span *ngIf="!envoi">{{ f.mode !== 'NOTE' ? 'Envoyer' : 'Enregistrer' }}</span>
         </button>
       </div>
     </div>
@@ -430,7 +432,7 @@ export class SuiviParcoursComponent implements OnInit {
   ouvert: number | null = null;
   journal: LigneJournal[] = [];
   journalChargement = false;
-  fenetre: { mode: 'NOTIFICATION' | 'NOTE'; ligne: LigneSuivi; message: string } | null = null;
+  fenetre: { mode: 'NOTIFICATION' | 'EMAIL' | 'NOTE'; ligne: LigneSuivi; message: string } | null = null;
   envoi = false;
 
   constructor(private api: SuiviParcoursService, private snackBar: MatSnackBar) {}
@@ -627,6 +629,15 @@ export class SuiviParcoursComponent implements OnInit {
     return jour + (l.heureProchainMatch ? ' à ' + l.heureProchainMatch : '');
   }
 
+  ouvrirEmail(l: LigneSuivi): void {
+    const m = this.modeles[l.etapeCourante];
+    this.fenetre = { mode: 'EMAIL', ligne: l, message: m ? m.texte : '' };
+  }
+
+  titreFenetre(mode: string): string {
+    return mode === 'NOTIFICATION' ? 'Envoyer une notification' : mode === 'EMAIL' ? 'Envoyer un email' : 'Ajouter une note';
+  }
+
   ouvrirNote(l: LigneSuivi): void { this.fenetre = { mode: 'NOTE', ligne: l, message: '' }; }
 
   fermerFenetre(): void { if (!this.envoi) this.fenetre = null; }
@@ -635,13 +646,14 @@ export class SuiviParcoursComponent implements OnInit {
     const f = this.fenetre;
     if (!f || this.envoi || !f.message.trim()) return;
     this.envoi = true;
-    const canal: CanalRelance = f.mode === 'NOTIFICATION' ? 'NOTIFICATION' : 'NOTE';
+    const canal: CanalRelance = f.mode;
     this.api.relancer(f.ligne.userId, canal, f.ligne.etapeCourante, f.message).subscribe({
       next: r => {
         this.envoi = false;
         this.fenetre = null;
         this.mettreAJour(f.ligne, canal);
         if (canal === 'NOTE') this.snackBar.open('Note enregistrée', 'OK', { duration: 2200 });
+        else if (canal === 'EMAIL') this.snackBar.open(r.livree ? 'Email envoyé à ' + f.ligne.email : 'Aucune adresse email valide pour cet utilisateur', 'OK', { duration: 4000 });
         else if (!r.livree) this.snackBar.open("Non remise : l'utilisateur a coupé ses notifications", 'OK', { duration: 5000 });
         else this.snackBar.open(r.appareil ? 'Notification envoyée' : 'Envoyée dans sa boîte de réception (aucun appareil enregistré)', 'OK', { duration: 4000 });
         if (this.ouvert === f.ligne.userId) this.chargerJournal(f.ligne.userId);
