@@ -547,6 +547,11 @@ export const routes: Routes = [
             component: UserFormComponent
           },
           {
+            path: 'fusions',
+            loadComponent: () => import('./modules/admin/components/fusions/fusions.component').then(m => m.FusionsComponent),
+            title: 'Fusions - My 2.0'
+          },
+          {
             path: 'suivi-groupes',
             loadComponent: () => import('./modules/admin/components/suivi-groupes/suivi-groupes.component').then(m => m.SuiviGroupesComponent),
             title: 'Suivi des groupes - My 2.0'
