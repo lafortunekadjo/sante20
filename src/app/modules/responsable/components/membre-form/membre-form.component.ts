@@ -510,7 +510,7 @@ hasSanctionsEnabled(): boolean {
 
   /** Nombre de membres actifs sans numéro (rappelé au-dessus de la liste). */
   get nbSansNumero(): number {
-    return this.dataSource.data.filter(m => this.sansNumero(m)).length;
+    return this.filteredMembers.filter(m => this.sansNumero(m)).length;
   }
 
   basculerSansNumero(): void {

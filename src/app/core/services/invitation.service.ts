@@ -300,8 +300,8 @@ export class InvitationService {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Rejoindre ${groupeNom} sur My 2.0`,
-          text: `Tu es invité à rejoindre ${groupeNom} sur My 2.0 ! Clique sur le lien pour nous rejoindre.`,
+          title: `Rejoindre ${groupeNom} sur My2-0`,
+          text: `Tu es invité à rejoindre ${groupeNom} sur My2-0 ! Clique sur le lien pour nous rejoindre.`,
           url: lien
         });
         return true;
@@ -355,7 +355,7 @@ getMvpWinnerImage(groupeId: number, periode: string): Observable<Blob> {
    */
   getLienWhatsApp(lien: string, groupeNom: string): string {
     const message = encodeURIComponent(
-      `🏆 Rejoins ${groupeNom} sur My 2.0 !\n\n` +
+      `🏆 Rejoins ${groupeNom} sur My2-0 !\n\n` +
       `Clique sur ce lien pour créer ton compte et rejoindre notre équipe :\n${lien}`
     );
     return `https://wa.me/?text=${message}`;

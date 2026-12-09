@@ -12,6 +12,8 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { provideServiceWorker } from '@angular/service-worker';
+import { MatPaginatorIntl } from '@angular/material/paginator';
+import { PaginatorIntlApp } from './core/i18n/paginator-intl';
 
 registerLocaleData(localeFr);
 
@@ -53,6 +55,7 @@ export const appConfig: ApplicationConfig = {
       withInterceptors([authInterceptor])
     ),
     provideAnimations(),
+    { provide: MatPaginatorIntl, useFactory: () => new PaginatorIntlApp(langueDeLApplication().startsWith('en')) },
     provideNativeDateAdapter(), 
     importProvidersFrom(
       TranslateModule.forRoot({

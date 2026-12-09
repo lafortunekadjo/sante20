@@ -6,6 +6,7 @@
 import { t } from '../../../core/i18n/traduire';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -72,10 +73,13 @@ export class InvitationManagerComponent implements OnInit, OnDestroy {
     private invitationService: InvitationService,
     private authService: AuthService,
     private snackBar: MatSnackBar,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
+    // Lien des notifications : ?onglet=demandes ouvre directement les demandes d'adhésion
+    if (this.route.snapshot.queryParamMap.get('onglet') === 'demandes') this.activeTab = 1;
     this.groupeId = this.authService.getGroupe() || 0;
     
     if (this.groupeId) {

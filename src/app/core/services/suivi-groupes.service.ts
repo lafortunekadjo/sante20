@@ -73,6 +73,9 @@ export class SuiviGroupesService {
   /** Les matchs d'un jour (AAAA-MM-JJ), feuilles manquantes d'abord. */
   matchsDuJour(date: string): Observable<MatchDuJour[]> { return this.http.get<MatchDuJour[]>(`${this.url}/matchs/jour`, { params: { date } }); }
 
+  /** Les matchs d'une période (à venir comme passés), 92 jours au plus. */
+  matchsPeriode(du: string, au: string): Observable<MatchDuJour[]> { return this.http.get<MatchDuJour[]>(`${this.url}/matchs/periode`, { params: { du, au } }); }
+
   /** Qui joue d'habitude quel jour de la semaine (les dernières semaines), avec l'assiduité de saisie. */
   semaine(semaines = 8): Observable<JourSemaine[]> { return this.http.get<JourSemaine[]>(`${this.url}/matchs/semaine`, { params: { semaines } }); }
 
@@ -92,6 +95,12 @@ export interface MatchDuJour {
   id: number; groupeId: number; groupe: string; heure: string | null; type: string | null; libelle: string | null;
   statut: StatutMatchJour; statutFiche: string | null; joueurs: number; evenements: number;
   rapporteur: string | null; motifNonJoue: string | null; joursRetard: number;
+  /** AAAA-MM-JJ */
+  date: string;
+  /** Membres listés sur la fiche (présences), qu'ils aient joué ou non. */
+  inscrits: number;
+  /** Un rapporteur (membre ou nom saisi) est renseigné. */
+  rapporteurDesigne: boolean;
 }
 
 /** Un groupe qui joue habituellement un jour de la semaine, avec son assiduité de saisie sur la période. */

@@ -64,12 +64,8 @@ export class ChampTelephoneComponent implements ControlValueAccessor, OnInit {
     });
   }
 
-  /** Le pays le plus probable pour cet appareil : la région de la langue du navigateur (fr-FR → France), sinon le Cameroun. */
+  /** Pays proposé par défaut : le Cameroun (public de l'application), quelle que soit la langue du navigateur. */
   private paysProbable(): string {
-    try {
-      const region = (navigator.language || '').split('-')[1]?.toUpperCase();
-      if (region && this.choix.some(c => c.code === region)) return region;
-    } catch { /* langue indisponible */ }
     return 'CM';
   }
 

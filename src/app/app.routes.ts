@@ -418,7 +418,7 @@ export const routes: Routes = [
         path: 'join/:code',
         loadComponent: () => import('../app/modules/invitation/join/join.component')
           .then(m => m.JoinComponent),
-        title: 'Rejoindre un groupe - My 2.0'
+        title: 'Rejoindre un groupe - My2-0'
       },
       // Route alternative avec juste le code (sans /join)
       {
@@ -549,22 +549,22 @@ export const routes: Routes = [
           {
             path: 'fusions',
             loadComponent: () => import('./modules/admin/components/fusions/fusions.component').then(m => m.FusionsComponent),
-            title: 'Fusions - My 2.0'
+            title: 'Fusions - My2-0'
           },
           {
             path: 'suivi-groupes',
             loadComponent: () => import('./modules/admin/components/suivi-groupes/suivi-groupes.component').then(m => m.SuiviGroupesComponent),
-            title: 'Suivi des groupes - My 2.0'
+            title: 'Suivi des groupes - My2-0'
           },
           {
             path: 'nettoyage',
             loadComponent: () => import('./modules/admin/components/nettoyage-donnees/nettoyage-donnees.component').then(m => m.NettoyageDonneesComponent),
-            title: 'Nettoyage des données - My 2.0'
+            title: 'Nettoyage des données - My2-0'
           },
           {
             path: 'suivi-parcours',
             loadComponent: () => import('./modules/admin/components/suivi-parcours/suivi-parcours.component').then(m => m.SuiviParcoursComponent),
-            title: 'Suivi des nouveaux utilisateurs - My 2.0'
+            title: 'Suivi des nouveaux utilisateurs - My2-0'
           },
            {
             path: 'partenaires',
@@ -852,7 +852,7 @@ export const routes: Routes = [
             path: 'invitations',
             loadComponent: () => import('../app/modules/invitation/invitation-manager/invitation-manager.component')
               .then(m => m.InvitationManagerComponent),
-            title: 'Gestion des invitations - My 2.0'
+            title: 'Gestion des invitations - My2-0'
           },
 
           // ==================== FINANCES (ANCIEN SYSTÈME) ====================
@@ -1114,7 +1114,7 @@ export const routes: Routes = [
     path: 'bienvenue',
     canActivate: [AuthenticatedGuard],
     loadComponent: () => import('./shared/bienvenue/bienvenue.component').then(m => m.BienvenueComponent),
-    title: 'Bienvenue - My 2.0'
+    title: 'Bienvenue - My2-0'
   },
 
   // Route par défaut - redirection vers accueil public

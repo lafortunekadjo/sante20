@@ -40,7 +40,49 @@ function iso(d: Date): string {
       <div class="mj-onglets" role="tablist" aria-label="Vue">
         <button type="button" role="tab" [class.on]="vue === 'JOUR'" [attr.aria-selected]="vue === 'JOUR'" (click)="vue = 'JOUR'">Par jour</button>
         <button type="button" role="tab" [class.on]="vue === 'SEMAINE'" [attr.aria-selected]="vue === 'SEMAINE'" (click)="ouvrirSemaine()">Par semaine</button>
+        <button type="button" role="tab" [class.on]="vue === 'LISTE'" [attr.aria-selected]="vue === 'LISTE'" (click)="ouvrirListe()">Liste</button>
       </div>
+
+      <ng-container *ngIf="vue === 'LISTE'">
+        <p class="mj-aide">Les matchs prévus et passés sur une période : l'état de la feuille, le nombre de membres sur la fiche et la présence d'un rapporteur.</p>
+        <div class="mj-filtres">
+          <button type="button" *ngFor="let p of periodes" [class.on]="periode === p.code" (click)="choisirPeriode(p.code)">{{ p.libelle }}</button>
+          <select [ngModel]="filtreStatut" (ngModelChange)="filtreStatut = $event" aria-label="Filtrer par état de la feuille">
+            <option value="">Tous les états</option>
+            <option *ngFor="let s of statutsListe" [value]="s">{{ libelleStatut(s) }}</option>
+          </select>
+          <input type="search" [ngModel]="filtreTexte" (ngModelChange)="filtreTexte = $event" placeholder="Chercher un groupe" aria-label="Chercher un groupe">
+        </div>
+        <div class="mj-etat" *ngIf="chargementListe"><mat-spinner diameter="26"></mat-spinner></div>
+        <p class="mj-erreur" *ngIf="erreurListe" role="alert">{{ erreurListe }}</p>
+        <ng-container *ngIf="!chargementListe && !erreurListe">
+          <div class="mj-kpis">
+            <div><strong>{{ liste.length }}</strong><small>match{{ liste.length > 1 ? 's' : '' }}</small></div>
+            <div><strong>{{ nbListe('A_VENIR') + nbListe('AUJOURDHUI') }}</strong><small>à venir</small></div>
+            <div><strong>{{ nbListe('SAISIE') }}</strong><small>feuille{{ nbListe('SAISIE') > 1 ? 's' : '' }} saisie{{ nbListe('SAISIE') > 1 ? 's' : '' }}</small></div>
+            <div [class.mj-rouge]="nbListe('EN_RETARD') > 0"><strong>{{ nbListe('EN_RETARD') }}</strong><small>sans feuille</small></div>
+            <div [class.mj-rouge]="sansRapporteur > 0"><strong>{{ sansRapporteur }}</strong><small>sans rapporteur</small></div>
+          </div>
+          <p class="mj-resume" *ngIf="!listeFiltree.length">Aucun match pour ces critères.</p>
+          <article class="mj-match" *ngFor="let m of listeFiltree" [attr.data-statut]="m.statut">
+            <div class="mj-heure mj-date-col">{{ m.date | date:'dd/MM' }}<small>{{ m.heure ? (m.heure | slice:0:5) : '' }}</small></div>
+            <div class="mj-corps">
+              <strong>{{ m.groupe }}</strong>
+              <small *ngIf="m.libelle">{{ m.libelle }}</small>
+              <small class="mj-detail">
+                <ng-container *ngIf="m.inscrits > 0">{{ m.inscrits }} membre{{ m.inscrits > 1 ? 's' : '' }} sur la fiche<ng-container *ngIf="m.joueurs"> · {{ m.joueurs }} ont joué</ng-container></ng-container>
+                <ng-container *ngIf="m.inscrits === 0">aucun membre sur la fiche</ng-container>
+                <ng-container *ngIf="m.evenements"> · {{ m.evenements }} événement{{ m.evenements > 1 ? 's' : '' }}</ng-container>
+              </small>
+              <small class="mj-detail" [class.mj-rouge]="!m.rapporteurDesigne && m.statut !== 'NON_JOUE'">
+                {{ m.rapporteurDesigne ? ('Rapporteur : ' + (m.rapporteur || 'nom saisi')) : 'Pas de rapporteur' }}
+                <ng-container *ngIf="m.statutFiche && m.statutFiche !== 'VALIDEE'"> · fiche : {{ libelleFiche(m.statutFiche) }}</ng-container>
+              </small>
+            </div>
+            <div class="mj-droite"><span class="mj-badge" [attr.data-statut]="m.statut">{{ libelleStatut(m.statut) }}</span></div>
+          </article>
+        </ng-container>
+      </ng-container>
 
       <ng-container *ngIf="vue === 'SEMAINE'">
         <p class="mj-aide">Qui joue d'habitude quel jour, d'après les {{ semaines }} dernières semaines et le jour choisi dans la configuration du groupe. Le pourcentage est la part des matchs dont la feuille a été saisie.</p>
@@ -158,6 +200,14 @@ function iso(d: Date): string {
     .mj-badge[data-taux='haut'] { background: color-mix(in srgb, #16a34a 20%, transparent); color: #15803d; }
     .mj-badge[data-taux='moyen'] { background: color-mix(in srgb, #f59e0b 22%, transparent); color: #b45309; }
     .mj-badge[data-taux='bas'] { background: color-mix(in srgb, #dc2626 18%, transparent); color: #b91c1c; }
+    .mj-filtres { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+    .mj-filtres button { min-height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer; font: inherit; color: inherit; border: 1px solid var(--border-color, rgba(128,128,128,.4)); background: transparent; }
+    .mj-filtres button.on { background: var(--primary-color, #2563eb); border-color: transparent; color: #fff; }
+    .mj-filtres select, .mj-filtres input { min-height: 36px; padding: 0 10px; border-radius: 10px; font: inherit; color: inherit; border: 1px solid var(--border-color, rgba(128,128,128,.4)); background: transparent; }
+    .mj-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-top: 12px; }
+    .mj-kpis div { padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border-color, rgba(128,128,128,.3)); display: flex; flex-direction: column; }
+    .mj-kpis strong { font-size: 20px; } .mj-kpis small { opacity: .75; font-size: 12px; }
+    .mj-date-col { display: flex; flex-direction: column; } .mj-date-col small { font-weight: 400; opacity: .7; font-size: 11px; }
     .mj-actions { display: flex; gap: 6px; }
     .mj-actions button { width: 40px; height: 40px; border-radius: 10px; cursor: pointer; display: grid; place-items: center; color: inherit; border: 1px solid var(--border-color, rgba(128,128,128,.4)); background: transparent; }
     .mj-actions button:disabled { opacity: .5; cursor: default; }
@@ -167,7 +217,21 @@ export class SuiviMatchsJourComponent implements OnInit {
   frise: JourMatchs[] = [];
   matchs: MatchDuJour[] = [];
   jour = iso(new Date());
-  vue: 'JOUR' | 'SEMAINE' = 'JOUR';
+  vue: 'JOUR' | 'SEMAINE' | 'LISTE' = 'JOUR';
+
+  // ── Liste sur une période ──
+  readonly periodes = [
+    { code: 'AVENIR', libelle: 'À venir (14 j)' },
+    { code: '7J', libelle: '7 derniers jours' },
+    { code: '30J', libelle: '30 derniers jours' }
+  ];
+  readonly statutsListe: StatutMatchJour[] = ['A_VENIR', 'AUJOURDHUI', 'SAISIE', 'EN_RETARD', 'NON_JOUE'];
+  periode = '7J';
+  liste: MatchDuJour[] = [];
+  chargementListe = false;
+  erreurListe = '';
+  filtreStatut: StatutMatchJour | '' = '';
+  filtreTexte = '';
   semaines = 8;
   semaine: JourSemaine[] = [];
   chargementSemaine = false;
@@ -195,6 +259,33 @@ export class SuiviMatchsJourComponent implements OnInit {
       error: e => { this.chargementSemaine = false; this.erreurSemaine = e?.error?.message || 'Chargement impossible.'; }
     });
   }
+
+  ouvrirListe(): void {
+    this.vue = 'LISTE';
+    if (!this.liste.length && !this.chargementListe) this.choisirPeriode(this.periode);
+  }
+
+  choisirPeriode(code: string): void {
+    this.periode = code;
+    const auj = new Date();
+    const decale = (n: number) => { const d = new Date(auj); d.setDate(d.getDate() + n); return iso(d); };
+    const [du, au] = code === 'AVENIR' ? [iso(auj), decale(14)] : code === '30J' ? [decale(-29), iso(auj)] : [decale(-6), iso(auj)];
+    this.chargementListe = true;
+    this.erreurListe = '';
+    this.api.matchsPeriode(du, au).subscribe({
+      next: l => { this.liste = l; this.chargementListe = false; },
+      error: e => { this.chargementListe = false; this.erreurListe = e?.error?.message || 'Chargement impossible.'; }
+    });
+  }
+
+  get listeFiltree(): MatchDuJour[] {
+    const t = this.filtreTexte.trim().toLowerCase();
+    return this.liste.filter(m => (!this.filtreStatut || m.statut === this.filtreStatut)
+      && (!t || m.groupe.toLowerCase().includes(t) || (m.libelle ?? '').toLowerCase().includes(t)));
+  }
+  nbListe(s: StatutMatchJour): number { return this.liste.filter(m => m.statut === s).length; }
+  /** Matchs qui comptent (hors « non joué ») sans rapporteur renseigné. */
+  get sansRapporteur(): number { return this.liste.filter(m => m.statut !== 'NON_JOUE' && !m.rapporteurDesigne).length; }
 
   /** Couleur du pourcentage de feuilles saisies : en dessous de la moitié, le responsable ne joue pas le jeu. */
   classeTaux(t: number): string { return t >= 80 ? 'haut' : t >= 50 ? 'moyen' : 'bas'; }

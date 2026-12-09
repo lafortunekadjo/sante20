@@ -7,6 +7,19 @@ import { FeuilleMatch } from '../models/feuilleMatch.model';
 import { Groupe } from '../models/groupe.model';
 import { Presence } from '../models/presence.model';
 
+/** Amical créé par un autre groupe contre le nôtre (voir MatchService.getAmicauxAdverses). */
+export interface AmicalAdverse {
+  id: number;
+  dateMatch: string;
+  heureMatch: string | null;
+  lieu: string | null;
+  groupeCreateurId: number;
+  groupeCreateurNom: string;
+  scoreCreateur: number | null;
+  scoreNotreGroupe: number | null;
+  joue: boolean;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -71,6 +84,11 @@ getMatchesForCurrentExercice(groupeId: number): Observable<Match[]> {
 
   getAllMatch(): Observable<Match[]> {
         return this.http.get<Match[]>(`${environment.apiUrl}/matchs/groupe`);
+  }
+
+  /** Amicaux créés par un autre groupe My2-0 contre le nôtre : une seule feuille par rencontre, consultation seule. */
+  getAmicauxAdverses(): Observable<AmicalAdverse[]> {
+    return this.http.get<AmicalAdverse[]>(`${environment.apiUrl}/matchs/groupe/amicaux-adverses`);
   }
 
   getMatch(matchId: number): Observable<Match> {

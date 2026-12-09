@@ -16,7 +16,7 @@ import { Groupe } from '../../../../core/models/groupe.model';
 import { Match, TypeMatch, SourceAdversaire, CATEGORIES_MATCH } from '../../../../core/models/match.model';
 import { Presence } from '../../../../core/models/presence.model';
 import { Sanction } from '../../../../core/models/sanction.model';
-import { MatchService } from '../../../../core/services/match.service';
+import { AmicalAdverse, MatchService } from '../../../../core/services/match.service';
 import { NotationService } from '../../../../core/services/notation.service';
 import { SanctionService } from '../../../../core/services/sanction.service';
 import { ConfirmationDialogComponent } from '../../../../shared/components/confirmation-dialog/confirmation-dialog.component';
@@ -135,6 +135,8 @@ export class MatchFormComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild(MatSort) sort!: MatSort;
   
   dataSource = new MatTableDataSource<Match>([]);
+  /** Amicaux créés par l'autre groupe My2-0 (une seule feuille par rencontre) : affichés en lecture seule. */
+  amicauxAdverses: AmicalAdverse[] = [];
   filteredDataSource = new MatTableDataSource<Match>([]);
   displayedColumns: string[] = ['dateMatch', 'typeMatch', 'adversaire', 'statut', 'actions'];
   
@@ -692,7 +694,12 @@ openPosterDialog(match: Match) {
    */
   loadData(startDate?: string, endDate?: string) {
     this.isLoading = true;
-    
+    // Amicaux saisis par l'autre groupe : consultation seule, un échec ne bloque pas la liste
+    this.matchService.getAmicauxAdverses().subscribe({
+      next: l => this.amicauxAdverses = l,
+      error: () => this.amicauxAdverses = []
+    });
+
     // Utiliser le service avec les paramètres de date si fournis
     const matchesObservable = startDate && endDate 
       ? this.matchService.getMatchesByDateRange(startDate, endDate)
