@@ -102,6 +102,12 @@
         <span>{{ 'journee.noCaptain' | translate }}</span>
       </div>
 
+      <!-- Pointages refusés hors du rayon du stade : le responsable les valide ou les refuse -->
+      <app-tentatives-pointage [matchId]="match?.id ?? null" (recharger)="rechargerFiche()"></app-tentatives-pointage>
+
+      <!-- Annonces « je viens » de mon groupe : une intention, l'arrivée réelle se voit au check-in et sur la fiche -->
+      <app-resume-annonces [matchId]="match?.id ?? null" [dateMatch]="match?.dateMatch ?? null"></app-resume-annonces>
+
       <!-- Tag match amical inter-groupes -->
       <div class="friendly-tag" *ngIf="isAmicalWithPlatformGroup">
         <mat-icon>groups</mat-icon>
@@ -477,6 +483,12 @@
             <div class="player-badges-row">
               <span class="badge-pill played" *ngIf="presence.present && presence.aJoue">
                 {{ 'PRESENCE.BADGE.PLAYED' | translate }}
+              </span>
+              <!-- Arrivée au stade : heure du check-in, contrôlée par la position ou validée par le responsable -->
+              <span class="badge-pill arrivee" *ngIf="presence.timestamp"
+                    [class.arrivee-validee]="presence.arriveeValideeResponsable"
+                    [title]="presence.arriveeValideeResponsable ? 'Hors du rayon du stade : arrivée validée par le responsable' : (presence.locationValid ? 'Position vérifiée au stade' : 'Position non vérifiée')">
+                🕒 {{ presence.timestamp | date:'HH:mm' }}<ng-container *ngIf="presence.arriveeValideeResponsable"> · validée</ng-container><ng-container *ngIf="!presence.arriveeValideeResponsable && presence.locationValid"> ✓</ng-container>
               </span>
               <span class="badge-pill goals" *ngIf="presence.buts > 0">
                 ⚽ {{ presence.buts }}

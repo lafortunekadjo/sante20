@@ -391,7 +391,11 @@ const LIBELLE_CANAL: Record<string, string> = {
     .sp-voile { position: fixed; inset: 0; z-index: 1500; background: rgba(0,0,0,.45); }
     .sp-fenetre { position: fixed; z-index: 1501; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
       border-radius: 20px 20px 0 0; background: var(--background-primary); box-shadow: 0 -10px 40px rgba(0,0,0,.3); }
-    @media (min-width: 720px) { .sp-fenetre { top: 50%; bottom: auto; transform: translateY(-50%); border-radius: 20px; } }
+    /* Menu du bas visible (< 1024 px) : la fenêtre se pose au-dessus de lui, sinon « Envoyer » passe dessous */
+    @media (max-width: 1023px) {
+      .sp-fenetre { bottom: calc(64px + env(safe-area-inset-bottom)); padding-bottom: 16px; border-radius: 20px; max-height: calc(100dvh - 64px - env(safe-area-inset-bottom) - 16px); overflow: auto; }
+    }
+    @media (min-width: 720px) { .sp-fenetre { top: 50%; bottom: auto; transform: translateY(-50%); border-radius: 20px; max-height: none; } }
     .sp-fenetre h2 { margin: 0 0 2px; font-size: 18px; } .sp-fenetre-sous { margin: 0 0 10px; color: var(--text-secondary); font-size: 13.5px; }
     .sp-fenetre textarea { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px 12px; font-size: 16px; border-radius: 12px; border: 1px solid var(--border-color, rgba(128,128,128,.4)); background: var(--background-secondary, transparent); color: inherit; resize: vertical; font-family: inherit; }
     .sp-compteur { display: block; text-align: right; color: var(--text-secondary); margin-top: 2px; }

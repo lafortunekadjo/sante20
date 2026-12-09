@@ -74,6 +74,11 @@ function iso(d: Date): string {
                 <ng-container *ngIf="m.inscrits === 0">aucun membre sur la fiche</ng-container>
                 <ng-container *ngIf="m.evenements"> · {{ m.evenements }} événement{{ m.evenements > 1 ? 's' : '' }}</ng-container>
               </small>
+              <small class="mj-detail" *ngIf="m.annoncesTotal || m.arrives">
+                <ng-container *ngIf="m.annoncesTotal">{{ m.annoncesPresents }} annoncé{{ m.annoncesPresents > 1 ? 's' : '' }} présent{{ m.annoncesPresents > 1 ? 's' : '' }} ({{ m.annoncesTotal }} réponse{{ m.annoncesTotal > 1 ? 's' : '' }})</ng-container>
+                <ng-container *ngIf="m.annoncesTotal && m.arrives"> · </ng-container>
+                <ng-container *ngIf="m.arrives">{{ m.arrives }} arrivé{{ m.arrives > 1 ? 's' : '' }} au stade</ng-container>
+              </small>
               <small class="mj-detail" [class.mj-rouge]="!m.rapporteurDesigne && m.statut !== 'NON_JOUE'">
                 {{ m.rapporteurDesigne ? ('Rapporteur : ' + (m.rapporteur || 'nom saisi')) : 'Pas de rapporteur' }}
                 <ng-container *ngIf="m.statutFiche && m.statutFiche !== 'VALIDEE'"> · fiche : {{ libelleFiche(m.statutFiche) }}</ng-container>

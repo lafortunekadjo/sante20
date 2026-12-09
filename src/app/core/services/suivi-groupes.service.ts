@@ -101,6 +101,11 @@ export interface MatchDuJour {
   inscrits: number;
   /** Un rapporteur (membre ou nom saisi) est renseigné. */
   rapporteurDesigne: boolean;
+  /** Membres qui ont annoncé « je viens » avant le match, et nombre de réponses au total. */
+  annoncesPresents: number;
+  annoncesTotal: number;
+  /** Membres arrivés au stade (check-in, contrôlé ou validé par le responsable). */
+  arrives: number;
 }
 
 /** Un groupe qui joue habituellement un jour de la semaine, avec son assiduité de saisie sur la période. */

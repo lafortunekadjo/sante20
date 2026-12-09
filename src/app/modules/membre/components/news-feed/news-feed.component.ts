@@ -61,10 +61,12 @@ import { ClassementNotesComponent } from '../../../../shared/components/classeme
 //   cloture: boolean;
 // }
 
+import { AnnoncePresenceComponent } from '../../../../shared/components/annonce-presence/annonce-presence.component';
+
 @Component({
   selector: 'app-news-feed',
   standalone: true,
-  imports: [ClassementNotesComponent, DirectCardComponent, RouterModule, ExportClassementComponent, DevisePipe, 
+  imports: [AnnoncePresenceComponent, ClassementNotesComponent, DirectCardComponent, RouterModule, ExportClassementComponent, DevisePipe, 
     CommonModule,
     MatCardModule,
     MatButtonModule,

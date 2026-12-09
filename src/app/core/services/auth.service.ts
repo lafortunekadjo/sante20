@@ -767,6 +767,8 @@ updateUserProfile(userData: Record<string, any>): Observable<any> {
         longitude: coordinates.coords.longitude,
         equipe: id,
         ajoue:check,
+        // aide le responsable à juger un pointage hors du rayon du stade
+        precision: coordinates.coords.accuracy ?? null,
       };
 
       const token = this.getToken();

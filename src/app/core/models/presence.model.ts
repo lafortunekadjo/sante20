@@ -17,6 +17,12 @@ export interface Presence {
   estHommeDuMatch: boolean;
   estHommeDuMatchEq: boolean;
   nomOccasionnel?: string;
+  /** Heure d'arrivée : celle du check-in au stade, ou de la tentative hors rayon validée par le responsable (ISO, heure de Douala). */
+  timestamp?: string | null;
+  /** Check-in contrôlé : le joueur était bien dans le rayon du stade. */
+  locationValid?: boolean;
+  /** Arrivée hors rayon validée à la main par le responsable (stade mal placé, par exemple). */
+  arriveeValideeResponsable?: boolean;
   passes: number; // Commun au Foot, Basket et Hand
 
   // --- SECTION FOOTBALL ---

@@ -386,6 +386,10 @@ interface Fenetre { mode: 'NOTIFICATION' | 'EMAIL' | 'NOTE'; ligne: LigneGroupe;
 
     .sg-voile { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 1100; }
     .sg-fenetre { position: fixed; z-index: 1101; left: 50%; transform: translateX(-50%); bottom: 0; width: min(560px, 100%); padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--background-primary); color: var(--text-primary); box-shadow: 0 -8px 30px rgba(0,0,0,.3); max-height: 92vh; overflow: auto; }
+    /* Menu du bas visible (< 1024 px) : la fenêtre se pose au-dessus de lui, sinon « Envoyer » passe dessous */
+    @media (max-width: 1023px) {
+      .sg-fenetre { bottom: calc(64px + env(safe-area-inset-bottom)); padding-bottom: 16px; border-radius: 20px; max-height: calc(100dvh - 64px - env(safe-area-inset-bottom) - 16px); }
+    }
     .sg-fenetre h2 { margin: 0 0 4px; font-size: 18px; } .sg-fenetre-sous { margin: 0 0 10px; color: var(--text-secondary); font-size: 13.5px; }
     .sg-fenetre textarea { width: 100%; box-sizing: border-box; border-radius: 12px; padding: 10px; font-size: 16px; color: inherit; background: var(--background-primary); border: 1px solid var(--border-color, rgba(128,128,128,.5)); resize: vertical; }
     .sg-cible { display: grid; gap: 4px; margin-bottom: 10px; font-size: 13.5px; }

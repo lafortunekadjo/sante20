@@ -47,10 +47,15 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { nomComplet } from '../../../../core/utils/nom';
 import { FicheStatutComponent } from '../../../../shared/components/fiche-statut/fiche-statut.component';
 
+import { TentativesPointageComponent } from './tentatives-pointage.component';
+import { ResumeAnnoncesComponent } from './resume-annonces.component';
+
 @Component({
   selector: 'app-presence-form',
   standalone: true,
   imports: [
+    TentativesPointageComponent,
+    ResumeAnnoncesComponent,
     CommonModule,
     FormsModule,
     MatCardModule,
@@ -614,6 +619,11 @@ get equipe2Players(): Presence[] {
   }
 
   // ===== CHARGEMENT DES DONNÉES =====
+
+  /** Après la validation d'une arrivée hors rayon : recharge la fiche pour y voir la présence créée. */
+  rechargerFiche(): void {
+    if (this.match?.id) this.loadData(this.match.id);
+  }
 
   loadData(matchId: number): void {
     this.isLoading = true;
