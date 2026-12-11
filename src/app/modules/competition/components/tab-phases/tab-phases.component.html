@@ -92,6 +92,27 @@
             </span>
           </div>
 
+          <div class="export-bar" *ngIf="getJournees(poule.id).length">
+            <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                    (click)="exporterCalendrier({ groupeId: poule.id })">
+              <mat-icon>picture_as_pdf</mat-icon> PDF
+            </button>
+            <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                    (click)="exporterCalendrier({ groupeId: poule.id, format: 'image' })">
+              <mat-icon>image</mat-icon> Images à partager
+            </button>
+            <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                    *ngIf="poules().length > 1"
+                    (click)="exporterCalendrier()">
+              <mat-icon>download</mat-icon> Tous les groupes (PDF)
+            </button>
+            <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                    *ngIf="poules().length > 1"
+                    (click)="exporterCalendrier({ format: 'image' })">
+              <mat-icon>collections</mat-icon> Tous les groupes (images)
+            </button>
+          </div>
+
           <div class="journees-container">
             <div class="journee-accordion"
                  *ngFor="let j of getJournees(poule.id)">
@@ -131,6 +152,17 @@
                 </div>
 
                 <ng-container *ngIf="!loadingJournee() && journeeDetail()">
+
+                  <div class="journee-actions">
+                    <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                            (click)="exporterCalendrier({ journeeId: j.id })">
+                      <mat-icon>picture_as_pdf</mat-icon> Journée en PDF
+                    </button>
+                    <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                            (click)="exporterCalendrier({ journeeId: j.id, format: 'image' })">
+                      <mat-icon>image</mat-icon> Journée en image
+                    </button>
+                  </div>
 
                   <!-- Actions journée (admin/responsable) -->
                   <div class="journee-actions" *ngIf="peutEditerStatut()">

@@ -27,6 +27,17 @@ export class JourneeApiService {
       `${this.base(competitionId)}/${journeeId}`);
   }
 
+  /** Calendrier en PDF ou en image (PNG, ou ZIP de PNG pour plusieurs journées) : complet, d'un groupe ou d'une journée. */
+  exporterCalendrier(competitionId: number,
+                     opts: { journeeId?: number; groupeId?: number; format?: 'pdf' | 'image' } = {}): Observable<Blob> {
+    let p = new HttpParams();
+    if (opts.format)    p = p.set('format', opts.format);
+    if (opts.journeeId) p = p.set('journeeId', opts.journeeId);
+    if (opts.groupeId)  p = p.set('groupeId', opts.groupeId);
+    return this.http.get(`${this.base(competitionId)}/export`,
+      { params: p, responseType: 'blob' });
+  }
+
   changerStatut(competitionId: number,
                 journeeId: number,
                 statut: string): Observable<JourneeDTO> {

@@ -136,6 +136,31 @@ export class TabPhasesComponent implements OnInit {
     return this.journeesMap.get(pouleId) ?? [];
   }
 
+  // ── Export du calendrier (PDF) ────────────────────────────
+  exportEnCours = signal(false);
+
+  /** Sans argument : tout le calendrier ; avec un groupe ou une journée : seulement celui-ci. */
+  exporterCalendrier(opts: { journeeId?: number; groupeId?: number; format?: 'pdf' | 'image' } = {}): void {
+    if (this.exportEnCours()) return;
+    this.exportEnCours.set(true);
+    this.journeeApi.exporterCalendrier(this.competition.id, opts).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const ext = blob.type === 'image/png' ? 'png' : blob.type === 'application/zip' ? 'zip' : 'pdf';
+        a.download = (opts.journeeId ? 'journee' : 'calendrier-' + this.competition.nom) + '.' + ext;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.exportEnCours.set(false);
+      },
+      error: () => {
+        this.exportEnCours.set(false);
+        alert('Export impossible : le calendrier est peut-être vide.');
+      }
+    });
+  }
+
   // ── Journée accordion ─────────────────────────────────────
   toggleJournee(journeeId: number): void {
     if (this.openJournee() === journeeId) {
