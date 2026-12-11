@@ -1,183 +1,339 @@
 <div class="tab-sponsors">
 
-  <div class="ts-erreur" *ngIf="erreur()">
+  <div class="ts-alerte" *ngIf="erreur()" role="alert">
     <mat-icon>error_outline</mat-icon> {{ erreur() }}
   </div>
 
-  <div class="ts-loading" *ngIf="loading() && !recap()">Chargement…</div>
+  <div class="ts-chargement" *ngIf="loading() && !recap()">Chargement des sponsors…</div>
 
   <ng-container *ngIf="recap() as r">
 
-    <!-- ── Totaux ────────────────────────────────────── -->
-    <div class="ts-totaux">
-      <div class="ts-carte">
-        <span class="ts-carte__label">Budget convenu</span>
-        <strong>{{ montant(r.totalConvenu) }}</strong>
-      </div>
-      <div class="ts-carte ts-carte--ok">
-        <span class="ts-carte__label">Encaissé</span>
-        <strong>{{ montant(r.totalVerse) }}</strong>
-      </div>
-      <div class="ts-carte ts-carte--reste">
-        <span class="ts-carte__label">Reste à encaisser</span>
-        <strong>{{ montant(r.totalReste) }}</strong>
-      </div>
-    </div>
-    <div class="ts-barre" *ngIf="r.totalConvenu > 0" [attr.aria-label]="pourcentageVerse() + ' % encaissé'">
-      <div class="ts-barre__fill" [style.width.%]="pourcentageVerse()"></div>
-    </div>
-
+    <!-- ── En-tête : titre, action principale ─────────── -->
     <div class="ts-entete">
-      <h3>Sponsors ({{ r.sponsors.length }})</h3>
-      <button class="btn-primary btn-sm" (click)="ouvrirNouveau()">
+      <div>
+        <h2>Sponsors de la compétition</h2>
+        <p>Suivi des contrats, des versements et des emplacements. Visible uniquement par les organisateurs.</p>
+      </div>
+      <button class="ts-btn ts-btn--principal" (click)="ouvrirNouveau()">
         <mat-icon>add</mat-icon> Ajouter un sponsor
       </button>
     </div>
 
+    <!-- ── Totaux ─────────────────────────────────────── -->
+    <section class="ts-totaux" aria-label="Totaux">
+      <div class="ts-total">
+        <mat-icon>handshake</mat-icon>
+        <div>
+          <span>Budget convenu</span>
+          <strong>{{ montant(r.totalConvenu) }}</strong>
+        </div>
+      </div>
+      <div class="ts-total ts-total--ok">
+        <mat-icon>savings</mat-icon>
+        <div>
+          <span>Encaissé</span>
+          <strong>{{ montant(r.totalVerse) }}</strong>
+        </div>
+      </div>
+      <div class="ts-total ts-total--reste">
+        <mat-icon>hourglass_top</mat-icon>
+        <div>
+          <span>Reste à encaisser</span>
+          <strong>{{ montant(r.totalReste) }}</strong>
+        </div>
+      </div>
+      <div class="ts-total-barre" *ngIf="r.totalConvenu > 0">
+        <div class="ts-barre"><div class="ts-barre__rempli" [style.width.%]="pourcentageTotal()"></div></div>
+        <span>{{ pourcentageTotal() }} % encaissé</span>
+      </div>
+    </section>
+
+    <!-- ── Aucun sponsor ──────────────────────────────── -->
     <div class="ts-vide" *ngIf="!r.sponsors.length">
       <mat-icon>handshake</mat-icon>
-      <p>Aucun sponsor pour cette compétition. Ajoute le premier : niveau, montant convenu et emplacements.</p>
+      <h3>Aucun sponsor pour le moment</h3>
+      <p>Ajoute un sponsor avec son niveau, le montant convenu et les emplacements négociés (banderole, logo sur les visuels…).</p>
+      <button class="ts-btn ts-btn--principal" (click)="ouvrirNouveau()">
+        <mat-icon>add</mat-icon> Ajouter le premier sponsor
+      </button>
     </div>
 
-    <!-- ── Liste ─────────────────────────────────────── -->
-    <div class="ts-sponsor" *ngFor="let s of r.sponsors" [class.ts-sponsor--annule]="s.annule">
+    <!-- ── Cartes sponsors ────────────────────────────── -->
+    <article class="ts-carte" *ngFor="let s of r.sponsors"
+             [class]="'ts-carte niv-' + s.niveau.toLowerCase()"
+             [class.ts-carte--annule]="s.annule">
 
-      <button class="ts-sponsor__tete" (click)="basculer(s)">
+      <div class="ts-carte__haut">
         <div class="ts-logo">
           <img *ngIf="s.logoUrl" [src]="s.logoUrl" [alt]="s.nom"/>
           <mat-icon *ngIf="!s.logoUrl">storefront</mat-icon>
         </div>
-        <div class="ts-sponsor__id">
-          <span class="ts-nom">{{ s.nom }}</span>
-          <span class="ts-niveau" [class]="'niv-' + s.niveau.toLowerCase()">{{ labelNiveau(s.niveau) }}</span>
+
+        <div class="ts-carte__id">
+          <h3>{{ s.nom }}</h3>
+          <div class="ts-etiquettes">
+            <span class="ts-niveau">{{ labelNiveau(s.niveau) }}</span>
+            <span class="ts-statut" [class]="'ts-statut st-' + s.statut.toLowerCase()">{{ labelStatut(s.statut) }}</span>
+          </div>
         </div>
-        <div class="ts-sponsor__montants">
-          <span><small>Convenu</small> {{ montant(s.montantConvenu) }}</span>
-          <span><small>Versé</small> {{ montant(s.montantVerse) }}</span>
-          <span *ngIf="s.reste > 0 && !s.annule"><small>Reste</small> {{ montant(s.reste) }}</span>
+
+        <div class="ts-actions">
+          <button class="ts-btn ts-btn--versement" *ngIf="!s.annule" (click)="ouvrirVersement(s)">
+            <mat-icon>add_card</mat-icon> Versement
+          </button>
+          <button class="ts-btn ts-btn--icone" (click)="ouvrirEdition(s)" title="Modifier" aria-label="Modifier">
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button class="ts-btn ts-btn--icone ts-btn--danger" (click)="supprimer(s)" title="Supprimer" aria-label="Supprimer">
+            <mat-icon>delete_outline</mat-icon>
+          </button>
         </div>
-        <span class="ts-statut" [class]="'st-' + s.statut.toLowerCase()">{{ labelStatut(s.statut) }}</span>
+      </div>
+
+      <div class="ts-carte__montants">
+        <div><span>Convenu</span><strong>{{ montant(s.montantConvenu) }}</strong></div>
+        <div><span>Versé</span><strong class="ts-vert">{{ montant(s.montantVerse) }}</strong></div>
+        <div *ngIf="!s.annule"><span>Reste</span><strong [class.ts-orange]="s.reste > 0">{{ montant(s.reste) }}</strong></div>
+      </div>
+      <div class="ts-barre ts-barre--fine" *ngIf="s.montantConvenu > 0">
+        <div class="ts-barre__rempli" [style.width.%]="pourcentage(s.montantVerse, s.montantConvenu)"></div>
+      </div>
+
+      <div class="ts-carte__emp">
+        <ng-container *ngIf="s.emplacements.length; else aucunEmp">
+          <span class="ts-puce" *ngFor="let e of apercu(s)" [class.ts-puce--ok]="e.installe">
+            <mat-icon>{{ infoEmplacement(e.type).icone }}</mat-icon>
+            {{ infoEmplacement(e.type).label }}<ng-container *ngIf="e.quantite > 1"> ×{{ e.quantite }}</ng-container>
+          </span>
+          <span class="ts-puce ts-puce--plus" *ngIf="s.emplacements.length > 4">+{{ s.emplacements.length - 4 }}</span>
+        </ng-container>
+        <ng-template #aucunEmp><span class="ts-discret">Aucun emplacement convenu</span></ng-template>
+      </div>
+
+      <button class="ts-detail-btn" (click)="basculer(s)" [attr.aria-expanded]="ouvert() === s.id">
+        {{ ouvert() === s.id ? 'Masquer le détail' : 'Voir versements et installation' }}
+        <small *ngIf="s.emplacements.length"> · {{ nbInstalles(s) }}/{{ s.emplacements.length }} en place</small>
         <mat-icon>{{ ouvert() === s.id ? 'expand_less' : 'expand_more' }}</mat-icon>
       </button>
 
-      <div class="ts-sponsor__corps" *ngIf="ouvert() === s.id">
+      <!-- ── Détail ───────────────────────────────────── -->
+      <div class="ts-detail" *ngIf="ouvert() === s.id">
 
-        <!-- Emplacements -->
-        <div class="ts-bloc">
-          <div class="ts-bloc__titre">
-            Emplacements <small>{{ installes(s) }}</small>
-          </div>
-          <div class="ts-vide-ligne" *ngIf="!s.emplacements.length">Aucun emplacement convenu.</div>
-          <div class="ts-chips">
-            <button class="ts-chip" *ngFor="let e of s.emplacements"
-                    [class.ts-chip--ok]="e.installe"
-                    [title]="e.installe ? 'En place — cliquer pour annuler' : 'Cliquer quand c\'est installé'"
-                    (click)="basculerInstalle(s, e.id, !e.installe)">
+        <section>
+          <h4><mat-icon>construction</mat-icon> Installation le jour J</h4>
+          <p class="ts-discret" *ngIf="!s.emplacements.length">Aucun emplacement convenu.</p>
+          <div class="ts-installation">
+            <button class="ts-install" *ngFor="let e of s.emplacements"
+                    [class.ts-install--ok]="e.installe"
+                    (click)="basculerInstalle(s, e.id, !e.installe)"
+                    [attr.aria-pressed]="e.installe">
               <mat-icon>{{ e.installe ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-              {{ labelEmplacement(e.type) }}<ng-container *ngIf="e.quantite > 1"> × {{ e.quantite }}</ng-container>
-              <small *ngIf="e.detail">— {{ e.detail }}</small>
+              <span>
+                <strong>{{ infoEmplacement(e.type).label }}<ng-container *ngIf="e.quantite > 1"> ×{{ e.quantite }}</ng-container></strong>
+                <small *ngIf="e.detail">{{ e.detail }}</small>
+              </span>
+              <em>{{ e.installe ? 'En place' : 'À installer' }}</em>
             </button>
           </div>
-        </div>
+        </section>
 
-        <!-- Versements -->
-        <div class="ts-bloc">
-          <div class="ts-bloc__titre">Versements</div>
-          <table class="ts-table" *ngIf="s.versements.length">
-            <tr *ngFor="let v of s.versements">
-              <td>{{ v.date | date:'dd/MM/yyyy' }}</td>
-              <td><strong>{{ montant(v.montant) }}</strong></td>
-              <td>{{ labelMode(v.mode) }}</td>
-              <td class="ts-muted">{{ v.commentaire }}</td>
-              <td class="ts-droite">
-                <button class="ts-icone" title="Supprimer le versement" (click)="supprimerVersement(s, v.id)">
-                  <mat-icon>delete_outline</mat-icon>
-                </button>
-              </td>
-            </tr>
-          </table>
-          <div class="ts-vide-ligne" *ngIf="!s.versements.length">Aucun versement reçu.</div>
+        <section>
+          <h4><mat-icon>receipt_long</mat-icon> Versements reçus</h4>
+          <p class="ts-discret" *ngIf="!s.versements.length">Aucun versement pour l'instant.</p>
+          <ul class="ts-versements" *ngIf="s.versements.length">
+            <li *ngFor="let v of s.versements">
+              <span class="ts-versements__date">{{ v.date | date:'dd/MM/yyyy' }}</span>
+              <strong>{{ montant(v.montant) }}</strong>
+              <span class="ts-puce">{{ labelMode(v.mode) }}</span>
+              <span class="ts-discret ts-versements__com">{{ v.commentaire }}</span>
+              <button class="ts-btn ts-btn--icone ts-btn--danger" (click)="supprimerVersement(s, v.id)"
+                      title="Supprimer ce versement" aria-label="Supprimer ce versement">
+                <mat-icon>close</mat-icon>
+              </button>
+            </li>
+          </ul>
+        </section>
 
-          <div class="ts-versement" *ngIf="!s.annule">
-            <input type="number" min="0" placeholder="Montant" [(ngModel)]="versement.montant"/>
-            <input type="date" [(ngModel)]="versement.date"/>
-            <select [(ngModel)]="versement.mode">
-              <option *ngFor="let m of modes" [value]="m.key">{{ m.label }}</option>
-            </select>
-            <input type="text" placeholder="Commentaire (facultatif)" [(ngModel)]="versement.commentaire"/>
-            <button class="btn-outline btn-sm" (click)="ajouterVersement(s)">
-              <mat-icon>add</mat-icon> Enregistrer le versement
-            </button>
-          </div>
-        </div>
-
-        <p class="ts-notes" *ngIf="s.notes">{{ s.notes }}</p>
-
-        <div class="ts-actions">
-          <button class="btn-outline btn-sm" (click)="ouvrirEdition(s)"><mat-icon>edit</mat-icon> Modifier</button>
-          <button class="btn-outline btn-sm ts-danger" (click)="supprimer(s)"><mat-icon>delete</mat-icon> Supprimer</button>
-        </div>
+        <p class="ts-notes" *ngIf="s.notes"><mat-icon>sticky_note_2</mat-icon> {{ s.notes }}</p>
       </div>
-    </div>
+    </article>
   </ng-container>
 
-  <!-- ── Formulaire sponsor ─────────────────────────── -->
-  <div class="ts-overlay" *ngIf="form() as f" (click)="fermerForm()">
-    <div class="ts-modal" (click)="$event.stopPropagation()">
-      <h3>{{ f.id ? 'Modifier le sponsor' : 'Nouveau sponsor' }}</h3>
+  <!-- ══ Fenêtre : sponsor ═══════════════════════════════ -->
+  <div class="ts-fond" *ngIf="form() as f" (click)="fermerForm()">
+    <div class="ts-fenetre" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
 
-      <div class="ts-grille">
-        <label>Entreprise de l'application
-          <select [(ngModel)]="f.entrepriseId">
-            <option [ngValue]="null">— Aucune (saisie libre) —</option>
-            <option *ngFor="let e of entreprises()" [ngValue]="e.id">{{ e.nom }}</option>
-          </select>
-        </label>
-        <label>Niveau
-          <select [(ngModel)]="f.niveau">
-            <option *ngFor="let n of niveaux" [ngValue]="n.key">{{ n.label }}</option>
-          </select>
-        </label>
-        <label>Nom du sponsor <small>(obligatoire sans entreprise)</small>
-          <input type="text" [(ngModel)]="f.nom" placeholder="Ex. Brasserie du Port"/>
-        </label>
-        <label>Adresse du logo <small>(lien d'une image)</small>
-          <input type="url" [(ngModel)]="f.logoUrl" placeholder="https://…"/>
-        </label>
-        <label>Montant convenu ({{ recap()?.devise || 'FCFA' }})
-          <input type="number" min="0" [(ngModel)]="f.montantConvenu"/>
-        </label>
-        <label class="ts-check" *ngIf="f.id">
-          <input type="checkbox" [(ngModel)]="f.annule"/> Contrat annulé
-        </label>
-      </div>
+      <header class="ts-fenetre__tete">
+        <h3>{{ f.id ? 'Modifier le sponsor' : 'Nouveau sponsor' }}</h3>
+        <button class="ts-btn ts-btn--icone" (click)="fermerForm()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+      </header>
 
-      <label class="ts-plein">Notes
-        <textarea rows="2" [(ngModel)]="f.notes" placeholder="Ex. banderole fournie par le sponsor"></textarea>
-      </label>
+      <div class="ts-fenetre__corps">
 
-      <div class="ts-groupe" *ngFor="let g of groupes">
-        <div class="ts-groupe__titre">{{ g.titre }}</div>
-        <div class="ts-emp" *ngFor="let it of g.items">
-          <label class="ts-check">
-            <input type="checkbox" [(ngModel)]="ligne(f, it.key).actif"/> {{ it.label }}
+        <!-- 1. Qui -->
+        <section class="ts-section">
+          <h4><span>1</span> Qui est le sponsor ?</h4>
+          <div class="ts-segment" role="tablist">
+            <button type="button" [class.actif]="f.source === 'app'" (click)="f.source = 'app'">
+              <mat-icon>apps</mat-icon> Dans l'application
+            </button>
+            <button type="button" [class.actif]="f.source === 'libre'" (click)="f.source = 'libre'">
+              <mat-icon>edit</mat-icon> Saisie libre
+            </button>
+          </div>
+
+          <div class="ts-qui">
+            <div class="ts-logo ts-logo--grand">
+              <img *ngIf="logoApercu(f) as l" [src]="l" alt="Logo"/>
+              <mat-icon *ngIf="!logoApercu(f)">storefront</mat-icon>
+            </div>
+            <div class="ts-champs">
+              <label *ngIf="f.source === 'app'">Entreprise
+                <select [(ngModel)]="f.entrepriseId">
+                  <option [ngValue]="null">— Choisir une entreprise —</option>
+                  <option *ngFor="let e of entreprises()" [ngValue]="e.id">{{ e.nom }}</option>
+                </select>
+                <small *ngIf="!entreprises().length">Aucune entreprise disponible : utilise la saisie libre.</small>
+              </label>
+              <ng-container *ngIf="f.source === 'libre'">
+                <label>Nom du sponsor
+                  <input type="text" [(ngModel)]="f.nom" placeholder="Ex. Brasserie du Port"/>
+                </label>
+                <label>Adresse du logo <small>(lien vers une image)</small>
+                  <input type="url" [(ngModel)]="f.logoUrl" placeholder="https://…"/>
+                </label>
+              </ng-container>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Niveau -->
+        <section class="ts-section">
+          <h4><span>2</span> Quel niveau ?</h4>
+          <div class="ts-niveaux">
+            <button type="button" *ngFor="let n of niveaux" [class]="'ts-niv niv-' + n.key.toLowerCase()"
+                    [class.actif]="f.niveau === n.key" (click)="f.niveau = n.key">
+              <strong>{{ n.label }}</strong>
+              <small>{{ n.aide }}</small>
+            </button>
+          </div>
+        </section>
+
+        <!-- 3. Montant -->
+        <section class="ts-section">
+          <h4><span>3</span> Montant convenu</h4>
+          <label class="ts-montant">
+            <input type="number" min="0" step="1000" [(ngModel)]="f.montantConvenu" aria-label="Montant convenu"/>
+            <em>{{ recap()?.devise || 'FCFA' }}</em>
           </label>
-          <ng-container *ngIf="ligne(f, it.key).actif">
-            <input class="ts-qte" type="number" min="1" title="Quantité" [(ngModel)]="ligne(f, it.key).quantite"/>
-            <input class="ts-detail" type="text" placeholder="Précision (côté tribune, 3 m × 1 m…)"
-                   [(ngModel)]="ligne(f, it.key).detail"/>
-          </ng-container>
-        </div>
+          <label class="ts-case" *ngIf="f.id">
+            <input type="checkbox" [(ngModel)]="f.annule"/> Contrat annulé (exclu des totaux et des visuels)
+          </label>
+        </section>
+
+        <!-- 4. Emplacements -->
+        <section class="ts-section">
+          <h4><span>4</span> Emplacements négociés <small>{{ nbChoisis(f) }} choisi(s)</small></h4>
+          <p class="ts-aide">Touche un emplacement pour l'ajouter. « Logo sur les images » et « Logo sur les PDF » font apparaître le sponsor dans les exports.</p>
+
+          <div class="ts-groupe" *ngFor="let g of groupes">
+            <div class="ts-groupe__titre">
+              <mat-icon>{{ g.icone }}</mat-icon> {{ g.titre }}
+              <small *ngIf="nbChoisisGroupe(f, g)">{{ nbChoisisGroupe(f, g) }}</small>
+            </div>
+            <div class="ts-tuiles">
+              <ng-container *ngFor="let it of g.items">
+                <div class="ts-tuile" [class.actif]="ligne(f, it.key).actif">
+                  <button type="button" class="ts-tuile__bouton" (click)="basculerEmplacement(f, it.key)"
+                          [attr.aria-pressed]="ligne(f, it.key).actif">
+                    <mat-icon>{{ it.icone }}</mat-icon>
+                    <span>{{ it.label }}</span>
+                    <mat-icon class="ts-tuile__coche">{{ ligne(f, it.key).actif ? 'check_circle' : 'add_circle_outline' }}</mat-icon>
+                  </button>
+                  <div class="ts-tuile__options" *ngIf="ligne(f, it.key).actif">
+                    <label>Quantité
+                      <input type="number" min="1" [(ngModel)]="ligne(f, it.key).quantite"/>
+                    </label>
+                    <label>Précision
+                      <input type="text" [(ngModel)]="ligne(f, it.key).detail" placeholder="Côté tribune, 3 m × 1 m…"/>
+                    </label>
+                  </div>
+                </div>
+              </ng-container>
+            </div>
+          </div>
+        </section>
+
+        <section class="ts-section">
+          <h4><span>5</span> Notes <small>facultatif</small></h4>
+          <textarea rows="2" [(ngModel)]="f.notes" placeholder="Ex. banderole fournie par le sponsor"></textarea>
+        </section>
       </div>
 
-      <div class="ts-erreur" *ngIf="erreur()"><mat-icon>error_outline</mat-icon> {{ erreur() }}</div>
-
-      <div class="ts-actions">
-        <button class="btn-ghost btn-sm" (click)="fermerForm()">Annuler</button>
-        <button class="btn-primary btn-sm" [disabled]="saving()" (click)="enregistrer()">
+      <footer class="ts-fenetre__pied">
+        <span class="ts-alerte ts-alerte--ligne" *ngIf="erreurForm()" role="alert">
+          <mat-icon>error_outline</mat-icon> {{ erreurForm() }}
+        </span>
+        <button class="ts-btn" (click)="fermerForm()">Annuler</button>
+        <button class="ts-btn ts-btn--principal" [disabled]="saving()" (click)="enregistrer()">
           <mat-icon>save</mat-icon> Enregistrer
         </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ══ Fenêtre : versement ═════════════════════════════ -->
+  <div class="ts-fond" *ngIf="versementPour() as s" (click)="fermerVersement()">
+    <div class="ts-fenetre ts-fenetre--petite" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+
+      <header class="ts-fenetre__tete">
+        <h3>Enregistrer un versement</h3>
+        <button class="ts-btn ts-btn--icone" (click)="fermerVersement()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+      </header>
+
+      <div class="ts-fenetre__corps">
+        <div class="ts-resume">
+          <div class="ts-logo"><img *ngIf="s.logoUrl" [src]="s.logoUrl" [alt]="s.nom"/><mat-icon *ngIf="!s.logoUrl">storefront</mat-icon></div>
+          <div>
+            <strong>{{ s.nom }}</strong>
+            <span>Reste à verser : <b>{{ montant(s.reste) }}</b> sur {{ montant(s.montantConvenu) }}</span>
+          </div>
+        </div>
+
+        <label class="ts-montant ts-montant--grand">
+          <input type="number" min="0" [(ngModel)]="versement.montant" placeholder="0" aria-label="Montant du versement" autofocus/>
+          <em>{{ recap()?.devise || 'FCFA' }}</em>
+        </label>
+        <div class="ts-rapide" *ngIf="s.reste > 0">
+          <button type="button" class="ts-btn" (click)="remplir(s, 'solde')">Solde ({{ montant(s.reste) }})</button>
+          <button type="button" class="ts-btn" (click)="remplir(s, 'moitie')">La moitié</button>
+        </div>
+
+        <div class="ts-champs-ligne">
+          <label>Date <input type="date" [(ngModel)]="versement.date"/></label>
+        </div>
+
+        <div class="ts-modes">
+          <button type="button" *ngFor="let m of modes" [class.actif]="versement.mode === m.key"
+                  (click)="versement.mode = m.key">
+            <mat-icon>{{ m.icone }}</mat-icon> {{ m.label }}
+          </button>
+        </div>
+
+        <label>Commentaire <small>facultatif</small>
+          <input type="text" [(ngModel)]="versement.commentaire" placeholder="Ex. acompte, reçu n° 12"/>
+        </label>
       </div>
+
+      <footer class="ts-fenetre__pied">
+        <span class="ts-alerte ts-alerte--ligne" *ngIf="erreurForm()" role="alert">
+          <mat-icon>error_outline</mat-icon> {{ erreurForm() }}
+        </span>
+        <button class="ts-btn" (click)="fermerVersement()">Annuler</button>
+        <button class="ts-btn ts-btn--principal" [disabled]="saving()" (click)="enregistrerVersement()">
+          <mat-icon>check</mat-icon> Enregistrer
+        </button>
+      </footer>
     </div>
   </div>
 </div>
