@@ -71,6 +71,44 @@
           </div>
         </div>
 
+        <!-- ── Exports (calendrier sans score, résultats, classement) ── -->
+        <div class="export-bar" *ngIf="getJournees(poule.id).length">
+          <span class="export-bar__titre"><mat-icon>ios_share</mat-icon> Exporter</span>
+          <div class="export-groupe">
+            <span>Calendrier</span>
+            <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                    (click)="exporterGroupe('calendrier', 'pdf', poule.id)">PDF</button>
+            <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                    (click)="exporterGroupe('calendrier', 'image', poule.id)">Image</button>
+          </div>
+          <div class="export-groupe">
+            <span>Résultats</span>
+            <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                    (click)="exporterGroupe('resultats', 'pdf', poule.id)">PDF</button>
+            <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                    (click)="exporterGroupe('resultats', 'image', poule.id)">Image</button>
+          </div>
+          <div class="export-groupe">
+            <span>Classement</span>
+            <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                    (click)="exporterGroupe('classement', 'pdf', poule.id)">PDF</button>
+            <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                    (click)="exporterGroupe('classement', 'image', poule.id)">Image</button>
+          </div>
+          <div class="export-groupe">
+            <span>Résumé (dernière journée)</span>
+            <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                    (click)="exporterGroupe('resume', 'pdf', poule.id)">PDF</button>
+            <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                    (click)="exporterGroupe('resume', 'image', poule.id)">Image</button>
+          </div>
+          <label class="export-tous" *ngIf="poules().length > 1">
+            <input type="checkbox" [checked]="exportTousGroupes()"
+                   (change)="exportTousGroupes.set($any($event.target).checked)"/>
+            Tous les groupes
+          </label>
+        </div>
+
         <!-- ── Classement ─────────────────────────────────── -->
         <div class="poule-content"
              *ngIf="getActivePouleTab(poule.id) === 'classement'">
@@ -90,27 +128,6 @@
             <span>
               {{ 'ui.championnat_aller_retour_chaque_eq_c61c' | translate }}
             </span>
-          </div>
-
-          <div class="export-bar" *ngIf="getJournees(poule.id).length">
-            <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
-                    (click)="exporterCalendrier({ groupeId: poule.id })">
-              <mat-icon>picture_as_pdf</mat-icon> PDF
-            </button>
-            <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
-                    (click)="exporterCalendrier({ groupeId: poule.id, format: 'image' })">
-              <mat-icon>image</mat-icon> Images à partager
-            </button>
-            <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
-                    *ngIf="poules().length > 1"
-                    (click)="exporterCalendrier()">
-              <mat-icon>download</mat-icon> Tous les groupes (PDF)
-            </button>
-            <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
-                    *ngIf="poules().length > 1"
-                    (click)="exporterCalendrier({ format: 'image' })">
-              <mat-icon>collections</mat-icon> Tous les groupes (images)
-            </button>
           </div>
 
           <div class="journees-container">
@@ -154,14 +171,21 @@
                 <ng-container *ngIf="!loadingJournee() && journeeDetail()">
 
                   <div class="journee-actions">
+                    <span class="export-libelle">Calendrier</span>
                     <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
-                            (click)="exporterCalendrier({ journeeId: j.id })">
-                      <mat-icon>picture_as_pdf</mat-icon> Journée en PDF
-                    </button>
+                            (click)="exporter('calendrier', 'pdf', { journeeId: j.id })">PDF</button>
                     <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
-                            (click)="exporterCalendrier({ journeeId: j.id, format: 'image' })">
-                      <mat-icon>image</mat-icon> Journée en image
-                    </button>
+                            (click)="exporter('calendrier', 'image', { journeeId: j.id })">Image</button>
+                    <span class="export-libelle">Résultats</span>
+                    <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                            (click)="exporter('resultats', 'pdf', { journeeId: j.id })">PDF</button>
+                    <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                            (click)="exporter('resultats', 'image', { journeeId: j.id })">Image</button>
+                    <span class="export-libelle">Résumé</span>
+                    <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                            (click)="exporter('resume', 'pdf', { journeeId: j.id })">PDF</button>
+                    <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                            (click)="exporter('resume', 'image', { journeeId: j.id })">Image</button>
                   </div>
 
                   <!-- Actions journée (admin/responsable) -->
@@ -234,6 +258,13 @@
         <mat-icon>account_tree</mat-icon>
         Tableau
       </h3>
+      <div class="export-bar">
+        <span class="export-bar__titre"><mat-icon>ios_share</mat-icon> Exporter le tableau</span>
+        <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                (click)="exporter('tableau', 'pdf')">PDF</button>
+        <button class="btn-outline btn-sm" [disabled]="exportEnCours()"
+                (click)="exporter('tableau', 'image')">Image</button>
+      </div>
       <app-bracket-view
         [bracket]="bracket() ?? undefined"
         [competitionId]="competition.id"

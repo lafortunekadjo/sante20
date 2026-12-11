@@ -27,10 +27,15 @@ export class JourneeApiService {
       `${this.base(competitionId)}/${journeeId}`);
   }
 
-  /** Calendrier en PDF ou en image (PNG, ou ZIP de PNG pour plusieurs journées) : complet, d'un groupe ou d'une journée. */
+  /**
+   * Exports du calendrier (sans score), des résultats ou du classement, en PDF ou en image (PNG, ou ZIP de PNG
+   * quand il y a plusieurs pages) : complets, d'un groupe ou d'une journée.
+   */
   exporterCalendrier(competitionId: number,
-                     opts: { journeeId?: number; groupeId?: number; format?: 'pdf' | 'image' } = {}): Observable<Blob> {
+                     opts: { journeeId?: number; groupeId?: number; format?: 'pdf' | 'image';
+                              type?: 'calendrier' | 'resultats' | 'classement' | 'resume' | 'tableau' } = {}): Observable<Blob> {
     let p = new HttpParams();
+    if (opts.type)      p = p.set('type', opts.type);
     if (opts.format)    p = p.set('format', opts.format);
     if (opts.journeeId) p = p.set('journeeId', opts.journeeId);
     if (opts.groupeId)  p = p.set('groupeId', opts.groupeId);

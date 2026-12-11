@@ -22,13 +22,14 @@ import { TabStatistiquesComponent } from '../tab-statistiques/tab-statistiques.c
 import { TabTirageComponent }       from '../../component/tab-tirage/tab-tirage.component';
 import { TabAwardsComponent }       from '../tab-awards/tab-awards.component';
 import { TabAccesComponent }        from '../tab-acces/tab-acces.component';
+import { TabSponsorsComponent }     from '../tab-sponsors/tab-sponsors.component';
 import { OfficielsComponent }       from '../officiels/officiels.component';
 import { TabLicencesComponent } from '../tab-licences/tab-licences.component';
 import { CompetitionRecompensesSanctionsComponent } from '../competition-recompenses-sanctions/competition-recompenses-sanctions.component';
 import { PalmaresBannerComponent } from '../palmares-banner/palmares-banner.component';
 
 type Tab = 'resume' | 'participants' | 'tirage' | 'phases' | 'licences' |
-           'statistiques' | 'awards' | 'officiels' | 'acces' | 'config';
+           'statistiques' | 'awards' | 'officiels' | 'acces' | 'sponsors' | 'config';
 
 type RoleCompetition =
   'RESPONSABLE' | 'SECRETAIRE' | 'ARBITRE' | 'MEDECIN' |
@@ -47,7 +48,7 @@ interface MonAccesDTO {
     TabResumeComponent, TabParticipantsComponent,
     TabPhasesComponent, TabStatistiquesComponent,
     TabTirageComponent, TabAwardsComponent,
-    TabAccesComponent, OfficielsComponent,
+    TabAccesComponent, OfficielsComponent, TabSponsorsComponent,
     TranslateModule, MatIconModule, TabLicencesComponent, CompetitionRecompensesSanctionsComponent,
     PalmaresBannerComponent
   ],

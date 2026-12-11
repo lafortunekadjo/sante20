@@ -138,27 +138,41 @@ export class TabPhasesComponent implements OnInit {
 
   // ── Export du calendrier (PDF) ────────────────────────────
   exportEnCours = signal(false);
+  /** Coché : l'export couvre tous les groupes ; sinon seulement le groupe affiché. */
+  exportTousGroupes = signal(false);
 
-  /** Sans argument : tout le calendrier ; avec un groupe ou une journée : seulement celui-ci. */
-  exporterCalendrier(opts: { journeeId?: number; groupeId?: number; format?: 'pdf' | 'image' } = {}): void {
+  /**
+   * Télécharge un export. Sans groupe ni journée : toute la compétition. Les fichiers contenant plusieurs images
+   * arrivent dans un ZIP.
+   */
+  exporter(type: 'calendrier' | 'resultats' | 'classement' | 'resume' | 'tableau', format: 'pdf' | 'image',
+           opts: { journeeId?: number; groupeId?: number } = {}): void {
     if (this.exportEnCours()) return;
     this.exportEnCours.set(true);
-    this.journeeApi.exporterCalendrier(this.competition.id, opts).subscribe({
+    this.journeeApi.exporterCalendrier(this.competition.id, { ...opts, type, format }).subscribe({
       next: blob => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
         const ext = blob.type === 'image/png' ? 'png' : blob.type === 'application/zip' ? 'zip' : 'pdf';
-        a.download = (opts.journeeId ? 'journee' : 'calendrier-' + this.competition.nom) + '.' + ext;
+        a.download = (opts.journeeId ? 'journee-' + type : type + '-' + this.competition.nom) + '.' + ext;
         a.click();
         URL.revokeObjectURL(url);
         this.exportEnCours.set(false);
       },
-      error: () => {
+      error: async err => {
         this.exportEnCours.set(false);
-        alert('Export impossible : le calendrier est peut-être vide.');
+        // La réponse d'erreur arrive sous forme de blob : on en extrait le message du serveur (ex. « aucun match joué »).
+        let msg = 'Export impossible.';
+        try { msg = JSON.parse(await err.error.text()).message ?? msg; } catch { /* message générique */ }
+        alert(msg);
       }
     });
+  }
+
+  /** Raccourci pour la barre d'un groupe : le groupe affiché, ou tous les groupes si la case est cochée. */
+  exporterGroupe(type: 'calendrier' | 'resultats' | 'classement' | 'resume' | 'tableau', format: 'pdf' | 'image', pouleId: number): void {
+    this.exporter(type, format, this.exportTousGroupes() ? {} : { groupeId: pouleId });
   }
 
   // ── Journée accordion ─────────────────────────────────────
