@@ -7,22 +7,26 @@
       <span>{{ 'calendar.title' | translate }}</span>
       <small *ngIf="jourDeMatch">{{ jourDeMatch }}</small>
     </div>
-    <div class="header-actions">
-      <div class="vue-toggle" role="tablist" aria-label="Affichage">
-        <button role="tab" [class.actif]="vue() === 'grille'" (click)="vue.set('grille')">
-          <mat-icon>calendar_view_month</mat-icon><span>Grille</span>
-        </button>
-        <button role="tab" [class.actif]="vue() === 'liste'" (click)="vue.set('liste')">
-          <mat-icon>view_agenda</mat-icon><span>Liste</span>
-        </button>
-      </div>
-      <button class="export-btn" [class.actif]="exportOuvert()" (click)="exportOuvert.set(!exportOuvert())">
-        <mat-icon>ios_share</mat-icon><span>Exporter</span>
-      </button>
-    </div>
     <button mat-icon-button (click)="onClose()" class="close-btn">
       <mat-icon>close</mat-icon>
     </button>
+  </div>
+
+  <!-- ===== BARRE D'OUTILS : affichage et export (fond clair, sous l'en-tête) ===== -->
+  <div class="calendar-toolbar">
+      <div class="header-actions">
+        <div class="vue-toggle" role="tablist" aria-label="Affichage">
+          <button role="tab" [class.actif]="vue() === 'grille'" (click)="vue.set('grille')">
+            <mat-icon>calendar_view_month</mat-icon><span>Grille</span>
+          </button>
+          <button role="tab" [class.actif]="vue() === 'liste'" (click)="vue.set('liste')">
+            <mat-icon>view_agenda</mat-icon><span>Liste</span>
+          </button>
+        </div>
+        <button class="export-btn" [class.actif]="exportOuvert()" (click)="exportOuvert.set(!exportOuvert())">
+          <mat-icon>ios_share</mat-icon><span>Exporter</span>
+        </button>
+      </div>
   </div>
 
   <!-- ===== EXPORT (calendrier ou résultats, PDF ou image à partager) ===== -->
@@ -39,8 +43,10 @@
       <div class="export-choix">
         <button [class.actif]="exportPeriode === 'mois'" (click)="exportPeriode = 'mois'">{{ monthNames[currentMonth] }} {{ currentYear }}</button>
         <button [class.actif]="exportPeriode === 'avenir'" (click)="exportPeriode = 'avenir'">À venir</button>
+        <button [class.actif]="exportPeriode === 'saison'" (click)="exportPeriode = 'saison'">Saison</button>
         <button [class.actif]="exportPeriode === 'tout'" (click)="exportPeriode = 'tout'">Tout</button>
       </div>
+      <p class="export-aide" *ngIf="exportPeriode === 'saison'">La saison est l'exercice en cours du groupe. Elle tient sur une seule image à partager.</p>
     </div>
     <div class="export-ligne">
       <span class="export-label">Types</span>

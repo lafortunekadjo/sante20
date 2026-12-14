@@ -105,7 +105,7 @@ get monthNames(): string[] {
   exportOuvert = signal(false);
   exportEnCours = signal(false);
   exportErreur = signal<string | null>(null);
-  exportPeriode: 'mois' | 'avenir' | 'tout' = 'mois';
+  exportPeriode: 'mois' | 'avenir' | 'saison' | 'tout' = 'mois';
   exportContenu: 'calendrier' | 'resultats' = 'calendrier';
   exportTypes: Record<string, boolean> = { INTERNE: true, DUEL: true, AMICAL: true, ANNIVERSAIRE: false };
   readonly typesExport = [
@@ -594,6 +594,8 @@ loadMatchDetails(match: any): void {
     if (this.exportPeriode === 'mois') {
       params = params.set('debut', iso(new Date(this.currentYear, this.currentMonth, 1)))
                      .set('fin', iso(new Date(this.currentYear, this.currentMonth + 1, 0)));
+    } else if (this.exportPeriode === 'saison') {
+      params = params.set('saison', 'true');
     } else if (this.exportPeriode === 'avenir') {
       params = params.set('debut', iso(new Date()));
     }
