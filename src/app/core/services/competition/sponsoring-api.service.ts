@@ -9,12 +9,15 @@ export type NiveauSponsor = 'TITRE' | 'OR' | 'ARGENT' | 'BRONZE' | 'PARTENAIRE';
 export type EmplacementSponsor =
   | 'BANDEROLE_STADE' | 'PANNEAU_BORD_TERRAIN' | 'ARCHE_ENTREE' | 'FOND_ZONE_MIXTE'
   | 'MAILLOT_DEVANT' | 'MAILLOT_DOS' | 'MAILLOT_MANCHE' | 'BALLON' | 'TAPIS_TOUCHE'
-  | 'LOGO_VISUELS' | 'LOGO_PDF' | 'PAGE_COMPETITION'
+  | 'LOGO_VISUELS' | 'LOGO_PDF' | 'PAGE_COMPETITION' | 'LOGO_CARTE' | 'PAGE_ASSOCIATION'
   | 'ANNONCE_MICRO' | 'STAND' | 'REMISE_TROPHEE';
 
 export type ModePaiementSponsor = 'ESPECES' | 'MOBILE_MONEY' | 'VIREMENT' | 'CHEQUE' | 'AUTRE';
 
 export type StatutSponsor = 'PROMIS' | 'PARTIEL' | 'PAYE' | 'ANNULE';
+
+/** Les sponsors appartiennent à une compétition ou à un 2-0 (association) : deux jeux distincts. */
+export type CibleSponsoring = { competitionId: number } | { groupeId: number };
 
 export interface SponsorEmplacementDTO {
   id: number;
@@ -32,6 +35,14 @@ export interface SponsorVersementDTO {
   commentaire?: string | null;
 }
 
+/** Avantage offert par un sponsor du 2-0 aux porteurs de carte. */
+export interface SponsorOffreDTO {
+  id: number;
+  description: string;
+  niveauMinId?: number | null;
+  niveauMinNom?: string | null;
+}
+
 export interface SponsorDTO {
   id: number;
   entrepriseId?: number | null;
@@ -46,6 +57,7 @@ export interface SponsorDTO {
   notes?: string | null;
   emplacements: SponsorEmplacementDTO[];
   versements: SponsorVersementDTO[];
+  offres: SponsorOffreDTO[];
 }
 
 export interface SponsoringRecapDTO {
@@ -65,6 +77,7 @@ export interface SponsorSaveDTO {
   annule?: boolean;
   notes?: string | null;
   emplacements: { type: EmplacementSponsor; quantite: number; detail?: string | null }[];
+  offres?: { description: string; niveauMinId?: number | null }[];
 }
 
 export interface VersementSaveDTO {
@@ -80,41 +93,44 @@ export interface EntrepriseChoixDTO { id: number; nom: string; logoUrl?: string 
 export class SponsoringApiService {
 
   private http = inject(HttpClient);
-  private base(competitionId: number) {
-    return `${environment.apiUrl}/competitions/${competitionId}/sponsors`;
+
+  private base(c: CibleSponsoring): string {
+    return 'groupeId' in c
+      ? `${environment.apiUrl}/association/${c.groupeId}/sponsors`
+      : `${environment.apiUrl}/competitions/${c.competitionId}/sponsors`;
   }
 
-  recap(competitionId: number): Observable<SponsoringRecapDTO> {
-    return this.http.get<SponsoringRecapDTO>(this.base(competitionId));
+  recap(c: CibleSponsoring): Observable<SponsoringRecapDTO> {
+    return this.http.get<SponsoringRecapDTO>(this.base(c));
   }
 
-  entreprises(competitionId: number): Observable<EntrepriseChoixDTO[]> {
-    return this.http.get<EntrepriseChoixDTO[]>(`${this.base(competitionId)}/entreprises`);
+  entreprises(c: CibleSponsoring): Observable<EntrepriseChoixDTO[]> {
+    return this.http.get<EntrepriseChoixDTO[]>(`${this.base(c)}/entreprises`);
   }
 
-  creer(competitionId: number, dto: SponsorSaveDTO): Observable<SponsorDTO> {
-    return this.http.post<SponsorDTO>(this.base(competitionId), dto);
+  creer(c: CibleSponsoring, dto: SponsorSaveDTO): Observable<SponsorDTO> {
+    return this.http.post<SponsorDTO>(this.base(c), dto);
   }
 
-  modifier(competitionId: number, sponsorId: number, dto: SponsorSaveDTO): Observable<SponsorDTO> {
-    return this.http.put<SponsorDTO>(`${this.base(competitionId)}/${sponsorId}`, dto);
+  modifier(c: CibleSponsoring, sponsorId: number, dto: SponsorSaveDTO): Observable<SponsorDTO> {
+    return this.http.put<SponsorDTO>(`${this.base(c)}/${sponsorId}`, dto);
   }
 
-  supprimer(competitionId: number, sponsorId: number): Observable<void> {
-    return this.http.delete<void>(`${this.base(competitionId)}/${sponsorId}`);
+  supprimer(c: CibleSponsoring, sponsorId: number): Observable<void> {
+    return this.http.delete<void>(`${this.base(c)}/${sponsorId}`);
   }
 
-  ajouterVersement(competitionId: number, sponsorId: number, dto: VersementSaveDTO): Observable<SponsorDTO> {
-    return this.http.post<SponsorDTO>(`${this.base(competitionId)}/${sponsorId}/versements`, dto);
+  ajouterVersement(c: CibleSponsoring, sponsorId: number, dto: VersementSaveDTO): Observable<SponsorDTO> {
+    return this.http.post<SponsorDTO>(`${this.base(c)}/${sponsorId}/versements`, dto);
   }
 
-  supprimerVersement(competitionId: number, sponsorId: number, versementId: number): Observable<SponsorDTO> {
-    return this.http.delete<SponsorDTO>(`${this.base(competitionId)}/${sponsorId}/versements/${versementId}`);
+  supprimerVersement(c: CibleSponsoring, sponsorId: number, versementId: number): Observable<SponsorDTO> {
+    return this.http.delete<SponsorDTO>(`${this.base(c)}/${sponsorId}/versements/${versementId}`);
   }
 
-  marquerInstalle(competitionId: number, sponsorId: number, emplacementId: number,
+  marquerInstalle(c: CibleSponsoring, sponsorId: number, emplacementId: number,
                   installe: boolean): Observable<SponsorDTO> {
     return this.http.patch<SponsorDTO>(
-      `${this.base(competitionId)}/${sponsorId}/emplacements/${emplacementId}/installe`, { installe });
+      `${this.base(c)}/${sponsorId}/emplacements/${emplacementId}/installe`, { installe });
   }
 }

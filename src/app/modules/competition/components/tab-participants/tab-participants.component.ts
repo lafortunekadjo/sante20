@@ -79,10 +79,15 @@ export class TabParticipantsComponent implements OnInit {
     { value: StatutInscription.REJETE,     label: 'Rejetées'   },
   ];
 
+  /** Recherche rapide sur le nom de l'équipe ou son contact (en plus du filtre par statut). */
+  recherche = signal('');
+
   filteredParticipants = computed(() => {
     const s = this.filtreStatut();
-    if (!s) return this.participants();
-    return this.participants().filter(p => p.statutInscription === s);
+    const q = this.recherche().trim().toLowerCase();
+    return this.participants().filter(p =>
+      (!s || p.statutInscription === s) &&
+      (!q || (p.nomEquipe ?? '').toLowerCase().includes(q) || (p.contactResponsable ?? '').toLowerCase().includes(q)));
   });
 
   // ── Cycle de vie ─────────────────────────────────────────

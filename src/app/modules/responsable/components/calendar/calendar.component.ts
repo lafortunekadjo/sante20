@@ -7,6 +7,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatMenuModule } from '@angular/material/menu';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { environment } from '../../../../environment';
 import { Match, TypeMatch } from '../../../../core/models/match.model';
 import { Groupe } from '../../../../core/models/groupe.model';
 import { of } from 'rxjs';
@@ -94,12 +96,29 @@ get monthNames(): string[] {
   selectedMatch = signal<any | null>(null);
   matchDetails = signal<any | null>(null);
   isLoadingDetails = signal(false);
+
+  /** Grille mensuelle, ou liste du mois (plus lisible : équipes, heure et lieu sans cliquer) ; liste par défaut sur mobile. */
+  vue = signal<'grille' | 'liste'>(window.innerWidth <= 768 ? 'liste' : 'grille');
+  today = new Date();
+
+  // ── Export du calendrier ou des résultats ──
+  exportOuvert = signal(false);
+  exportEnCours = signal(false);
+  exportErreur = signal<string | null>(null);
+  exportPeriode: 'mois' | 'avenir' | 'tout' = 'mois';
+  exportContenu: 'calendrier' | 'resultats' = 'calendrier';
+  exportTypes: Record<string, boolean> = { INTERNE: true, DUEL: true, AMICAL: true, ANNIVERSAIRE: false };
+  readonly typesExport = [
+    { key: 'INTERNE', label: 'Interne' }, { key: 'DUEL', label: 'Duel' },
+    { key: 'AMICAL', label: 'Amical' }, { key: 'ANNIVERSAIRE', label: 'Anniversaire' }
+  ];
   
   private _calendarDays: CalendarDay[] = [];
   private _lastMonth = -1;
   private _lastYear = -1;
 
   constructor(
+    private http: HttpClient,
     private presenceService: PresenceService,
     public dialogRef: MatDialogRef<CalendarComponent>,
     private translate: TranslateService,
@@ -511,6 +530,96 @@ loadMatchDetails(match: any): void {
       ];
   }
 }
+
+  // ── Affichage : équipes visibles sans cliquer ──────────────
+  /** Scores (équipe 1, équipe 2) ; pour un amical, l'adversaire vient d'abord de scoreAdversaire. */
+  private scoresMatch(m: Match): [number | null | undefined, number | null | undefined] {
+    const adv = m.typeMatch === 'AMICAL'
+      ? (m.scoreAdversaire ?? m.scoreEquipe2) : (m.scoreEquipe2 ?? m.scoreAdversaire);
+    return [m.scoreEquipe1, adv];
+  }
+
+  private heure(m: Match): string { return m.heureMatch ? m.heureMatch.slice(0, 5) : ''; }
+
+  /** Au centre d'une pastille de la grille : le score d'un match joué, sinon l'heure. */
+  milieuChip(m: Match): string {
+    if (this.isMatchPlayed(m)) {
+      const [a, b] = this.scoresMatch(m);
+      return (a ?? '?') + '–' + (b ?? '?');
+    }
+    return this.heure(m) || '–';
+  }
+
+  /** Au centre d'une ligne de la liste : le score d'un match joué, sinon « vs » (l'heure est déjà affichée au-dessus). */
+  milieuListe(m: Match): string {
+    if (this.isMatchPlayed(m)) {
+      const [a, b] = this.scoresMatch(m);
+      return (a ?? '?') + ' – ' + (b ?? '?');
+    }
+    return 'vs';
+  }
+
+  /** Nom raccourci pour une cellule de la grille (plus court sur mobile). */
+  nomCourt(nom: string): string {
+    const max = this.isMobile ? 4 : 7;
+    return nom.length > max ? nom.slice(0, max) + '…' : nom;
+  }
+
+  /** Matchs du mois affiché, regroupés par jour, dans l'ordre. */
+  joursDuMois(): { date: Date; matchs: Match[] }[] {
+    const matchs = (this.data.matches ?? [])
+      .filter(m => {
+        const d = new Date(m.dateMatch);
+        return d.getMonth() === this.currentMonth && d.getFullYear() === this.currentYear;
+      })
+      .sort((a, b) => (a.dateMatch + ' ' + (a.heureMatch ?? '')).localeCompare(b.dateMatch + ' ' + (b.heureMatch ?? '')));
+    const jours: { date: Date; matchs: Match[] }[] = [];
+    for (const m of matchs) {
+      const d = new Date(m.dateMatch);
+      const dernier = jours[jours.length - 1];
+      if (dernier && dernier.date.toDateString() === d.toDateString()) dernier.matchs.push(m);
+      else jours.push({ date: d, matchs: [m] });
+    }
+    return jours;
+  }
+
+  /** Télécharge le calendrier ou les résultats du groupe : période, types de match et format au choix. */
+  exporter(format: 'pdf' | 'image'): void {
+    if (this.exportEnCours()) return;
+    const types = Object.keys(this.exportTypes).filter(k => this.exportTypes[k]);
+    if (!types.length) { this.exportErreur.set('Choisis au moins un type de match.'); return; }
+
+    const iso = (d: Date) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    let params = new HttpParams().set('type', this.exportContenu).set('format', format);
+    if (this.exportPeriode === 'mois') {
+      params = params.set('debut', iso(new Date(this.currentYear, this.currentMonth, 1)))
+                     .set('fin', iso(new Date(this.currentYear, this.currentMonth + 1, 0)));
+    } else if (this.exportPeriode === 'avenir') {
+      params = params.set('debut', iso(new Date()));
+    }
+    for (const t of types) params = params.append('types', t);
+
+    this.exportEnCours.set(true);
+    this.exportErreur.set(null);
+    this.http.get(environment.apiUrl + '/matchs/groupe/export', { params, responseType: 'blob' }).subscribe({
+      next: blob => {
+        const ext = blob.type === 'image/png' ? 'png' : blob.type === 'application/zip' ? 'zip' : 'pdf';
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (this.exportContenu === 'resultats' ? 'resultats' : 'calendrier') + '.' + ext;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.exportEnCours.set(false);
+      },
+      error: async err => {
+        this.exportEnCours.set(false);
+        let msg = 'Export impossible.';
+        try { msg = JSON.parse(await err.error.text()).message ?? msg; } catch { /* message générique */ }
+        this.exportErreur.set(msg);
+      }
+    });
+  }
 
   getTypeEmoji(type?: TypeMatch): string {
     const emojis: Record<string, string> = {

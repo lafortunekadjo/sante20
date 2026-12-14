@@ -164,6 +164,15 @@ export const routes: Routes = [
   path: 'verifier/:code',
   loadComponent: () => import('./modules/competition/components/verifier-feuille/verifier-feuille.component').then(m => m.VerifierFeuilleComponent)
 },
+// Association sportive : pages publiques (scan d'une carte, page du QG), sans compte
+{
+  path: 'verifier-adhesion/:code',
+  loadComponent: () => import('./modules/association/verifier-adhesion/verifier-adhesion.component').then(m => m.VerifierAdhesionComponent)
+},
+{
+  path: 'association/:groupeId',
+  loadComponent: () => import('./modules/association/association-publique/association-publique.component').then(m => m.AssociationPubliqueComponent)
+},
 {
   path: 'pilote',
   loadComponent: () => import('./modules/doc/pilote/pilote.component').then(m => m.PiloteComponent)
@@ -801,6 +810,11 @@ export const routes: Routes = [
             path: 'configuration',
             component: GroupeConfigComponent,
             canActivate: [MenuGuard]
+          },
+          // Association sportive du 2-0 : cartes d'adhésion, niveaux, sponsors, QG
+          {
+            path: 'association',
+            loadComponent: () => import('./modules/responsable/components/association/association-admin.component').then(m => m.AssociationAdminComponent)
           },
           {
             path: 'roles',

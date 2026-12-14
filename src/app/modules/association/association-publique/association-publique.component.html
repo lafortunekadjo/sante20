@@ -1,0 +1,63 @@
+<main class="ap-page">
+
+  <div class="ap-chargement" *ngIf="chargement()">Chargement…</div>
+
+  <div class="ap-introuvable" *ngIf="introuvable()">
+    <mat-icon>search_off</mat-icon>
+    <h1>Association introuvable</h1>
+    <p>Cette page n'existe pas ou n'est pas encore ouverte au public.</p>
+  </div>
+
+  <ng-container *ngIf="page() as p">
+
+    <header class="ap-hero">
+      <img *ngIf="p.logoUrl" class="ap-logo" [src]="p.logoUrl" [alt]="p.nom"/>
+      <h1>{{ p.nom }}</h1>
+      <p *ngIf="p.presentation">{{ p.presentation }}</p>
+      <button class="ap-btn" (click)="partager()"><mat-icon>share</mat-icon> {{ copie() ? 'Lien copié' : 'Partager cette page' }}</button>
+    </header>
+
+    <section class="ap-section" *ngIf="aUnQg(p)">
+      <h2><mat-icon>location_on</mat-icon> Notre QG</h2>
+      <div class="ap-qg">
+        <img *ngIf="p.qg.photoUrl" [src]="p.qg.photoUrl" alt="QG"/>
+        <div class="ap-qg__infos">
+          <h3 *ngIf="p.qg.nom">{{ p.qg.nom }}</h3>
+          <p *ngIf="p.qg.description">{{ p.qg.description }}</p>
+          <p *ngIf="p.qg.adresse"><mat-icon>place</mat-icon> {{ p.qg.adresse }}</p>
+          <p *ngIf="p.qg.horaires" class="ap-horaires"><mat-icon>schedule</mat-icon> <span>{{ p.qg.horaires }}</span></p>
+          <p *ngIf="p.qg.telephone"><mat-icon>call</mat-icon> <a [href]="'tel:' + p.qg.telephone">{{ p.qg.telephone }}</a></p>
+          <p *ngIf="p.qg.email"><mat-icon>mail</mat-icon> <a [href]="'mailto:' + p.qg.email">{{ p.qg.email }}</a></p>
+          <a *ngIf="itineraire(p) as lien" class="ap-btn ap-btn--plein" [href]="lien" target="_blank" rel="noopener">
+            <mat-icon>directions</mat-icon> Itinéraire
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="ap-section" *ngIf="p.niveaux.length">
+      <h2><mat-icon>workspace_premium</mat-icon> Cartes d'adhésion</h2>
+      <div class="ap-niveaux">
+        <article class="ap-niveau" *ngFor="let n of p.niveaux" [style.--c]="n.couleur">
+          <h3>{{ n.nom }}</h3>
+          <div class="ap-prix"><strong>{{ n.prix | number:'1.0-0' }}</strong> {{ p.devise }} <small>{{ duree(n.dureeMois) }}</small></div>
+          <p class="ap-desc" *ngIf="n.description">{{ n.description }}</p>
+          <ul><li *ngFor="let a of n.avantages"><mat-icon>check_circle</mat-icon> {{ a }}</li></ul>
+        </article>
+      </div>
+      <p class="ap-note">Pour adhérer, rapproche-toi d'un responsable de l'association.</p>
+    </section>
+
+    <section class="ap-section" *ngIf="p.sponsors.length">
+      <h2><mat-icon>handshake</mat-icon> Nos partenaires</h2>
+      <div class="ap-sponsors">
+        <div class="ap-sponsor" *ngFor="let s of p.sponsors" [class.ap-sponsor--titre]="s.niveau === 'TITRE'">
+          <img *ngIf="s.logoUrl" [src]="s.logoUrl" [alt]="s.nom"/>
+          <span *ngIf="!s.logoUrl">{{ s.nom }}</span>
+        </div>
+      </div>
+    </section>
+
+    <footer>My2-0 · Ton 2-0 partout avec toi</footer>
+  </ng-container>
+</main>

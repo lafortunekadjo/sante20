@@ -7,9 +7,55 @@
       <span>{{ 'calendar.title' | translate }}</span>
       <small *ngIf="jourDeMatch">{{ jourDeMatch }}</small>
     </div>
+    <div class="header-actions">
+      <div class="vue-toggle" role="tablist" aria-label="Affichage">
+        <button role="tab" [class.actif]="vue() === 'grille'" (click)="vue.set('grille')">
+          <mat-icon>calendar_view_month</mat-icon><span>Grille</span>
+        </button>
+        <button role="tab" [class.actif]="vue() === 'liste'" (click)="vue.set('liste')">
+          <mat-icon>view_agenda</mat-icon><span>Liste</span>
+        </button>
+      </div>
+      <button class="export-btn" [class.actif]="exportOuvert()" (click)="exportOuvert.set(!exportOuvert())">
+        <mat-icon>ios_share</mat-icon><span>Exporter</span>
+      </button>
+    </div>
     <button mat-icon-button (click)="onClose()" class="close-btn">
       <mat-icon>close</mat-icon>
     </button>
+  </div>
+
+  <!-- ===== EXPORT (calendrier ou résultats, PDF ou image à partager) ===== -->
+  <div class="export-panel" *ngIf="exportOuvert()">
+    <div class="export-ligne">
+      <span class="export-label">Contenu</span>
+      <div class="export-choix">
+        <button [class.actif]="exportContenu === 'calendrier'" (click)="exportContenu = 'calendrier'">Calendrier <small>sans score</small></button>
+        <button [class.actif]="exportContenu === 'resultats'" (click)="exportContenu = 'resultats'">Résultats</button>
+      </div>
+    </div>
+    <div class="export-ligne">
+      <span class="export-label">Période</span>
+      <div class="export-choix">
+        <button [class.actif]="exportPeriode === 'mois'" (click)="exportPeriode = 'mois'">{{ monthNames[currentMonth] }} {{ currentYear }}</button>
+        <button [class.actif]="exportPeriode === 'avenir'" (click)="exportPeriode = 'avenir'">À venir</button>
+        <button [class.actif]="exportPeriode === 'tout'" (click)="exportPeriode = 'tout'">Tout</button>
+      </div>
+    </div>
+    <div class="export-ligne">
+      <span class="export-label">Types</span>
+      <div class="export-choix">
+        <label *ngFor="let t of typesExport" class="export-type" [class.actif]="exportTypes[t.key]">
+          <input type="checkbox" [(ngModel)]="exportTypes[t.key]"/> {{ t.label }}
+        </label>
+      </div>
+    </div>
+    <div class="export-actions">
+      <button class="export-go" [disabled]="exportEnCours()" (click)="exporter('pdf')"><mat-icon>picture_as_pdf</mat-icon> PDF</button>
+      <button class="export-go export-go--img" [disabled]="exportEnCours()" (click)="exporter('image')"><mat-icon>image</mat-icon> Image à partager</button>
+      <span class="export-erreur" *ngIf="exportErreur()">{{ exportErreur() }}</span>
+      <span class="export-attente" *ngIf="exportEnCours()">Préparation…</span>
+    </div>
   </div>
 
   <div class="calendar-body">
@@ -107,7 +153,7 @@
       </div>
 
       <!-- ===== GRILLE CALENDRIER ===== -->
-      <div class="calendar-grid-container">
+      <div class="calendar-grid-container" *ngIf="vue() === 'grille'">
         <div class="weekdays">
           <span *ngFor="let day of dayNamesShort">{{ day }}</span>
         </div>
@@ -126,34 +172,21 @@
             <!-- Affichage enrichi : score inline si joué, sinon emoji type -->
             <div class="day-matches" *ngIf="day.matches.length > 0">
               <ng-container *ngFor="let match of day.matches.slice(0, 2)">
-
-                <!-- Match joué : on affiche le score directement -->
+                <!-- Pastille : équipes toujours visibles ; score au centre si joué, sinon l'heure -->
                 <div class="match-chip"
-                     *ngIf="isMatchPlayed(match)"
                      [class.chip-interne]="match.typeMatch === 'INTERNE'"
                      [class.chip-duel]="match.typeMatch === 'DUEL'"
                      [class.chip-amical]="match.typeMatch === 'AMICAL'"
                      [class.chip-anniversaire]="match.typeMatch === 'ANNIVERSAIRE'"
+                     [class.chip-future]="isMatchFuture(match)"
+                     [class.chip-missed]="isMatchMissed(match)"
                      [class.active]="selectedMatch()?.id === match.id"
+                     [title]="getEquipeNames(match)[0] + ' – ' + getEquipeNames(match)[1]"
                      (click)="onMatchClick(match, $event)">
-                  <span class="chip-teams">
-                    <span class="chip-team1">{{ getEquipeNames(match)[0] | slice:0:4 }}</span>
-                    <span class="chip-score">{{ match.scoreEquipe1 ?? '?' }}–{{ match.scoreEquipe2 ?? match.scoreAdversaire ?? '?' }}</span>
-                    <span class="chip-team2">{{ getEquipeNames(match)[1] | slice:0:4 }}</span>
-                  </span>
+                  <span class="mc-eq">{{ nomCourt(getEquipeNames(match)[0]) }}</span>
+                  <span class="mc-mid">{{ milieuChip(match) }}</span>
+                  <span class="mc-eq">{{ nomCourt(getEquipeNames(match)[1]) }}</span>
                 </div>
-
-                <!-- Match non validé ou futur : emoji + label court -->
-                <div class="match-dot"
-                     *ngIf="!isMatchPlayed(match)"
-                     [class.played]="isMatchPlayed(match)"
-                     [class.missed]="isMatchMissed(match)"
-                     [class.future]="isMatchFuture(match)"
-                     [class.active]="selectedMatch()?.id === match.id"
-                     (click)="onMatchClick(match, $event)">
-                  {{ getTypeEmoji(match.typeMatch) }}
-                </div>
-
               </ng-container>
               <span *ngIf="day.matches.length > 2" class="more-badge">+{{ day.matches.length - 2 }}</span>
             </div>
@@ -161,6 +194,40 @@
         </div>
       </div>
 
+
+      <!-- ===== VUE LISTE : tous les matchs du mois, équipes et heure visibles ===== -->
+      <div class="vue-liste" *ngIf="vue() === 'liste'">
+        <div class="liste-vide" *ngIf="!joursDuMois().length">
+          <mat-icon>event_busy</mat-icon>
+          <span>Aucun match en {{ monthNames[currentMonth] }} {{ currentYear }}</span>
+        </div>
+        <div class="liste-jour" *ngFor="let j of joursDuMois()">
+          <div class="liste-date" [class.aujourdhui]="j.date.toDateString() === today.toDateString()">
+            <strong>{{ j.date | date:'d':'':'fr' }}</strong>
+            <span>{{ j.date | date:'EEE':'':'fr' }}</span>
+          </div>
+          <div class="liste-matchs">
+            <button class="liste-match" *ngFor="let m of j.matchs"
+                    [class.chip-interne]="m.typeMatch === 'INTERNE'"
+                    [class.chip-duel]="m.typeMatch === 'DUEL'"
+                    [class.chip-amical]="m.typeMatch === 'AMICAL'"
+                    [class.chip-anniversaire]="m.typeMatch === 'ANNIVERSAIRE'"
+                    [class.active]="selectedMatch()?.id === m.id"
+                    (click)="onMatchClick(m, $event)">
+              <span class="lm-haut">
+                <span class="lm-type">{{ getTypeEmoji(m.typeMatch) }} {{ getTypeLabel(m.typeMatch) }}</span>
+                <span class="lm-heure" *ngIf="m.heureMatch">{{ m.heureMatch.slice(0, 5) }}</span>
+              </span>
+              <span class="lm-equipes">
+                <span class="lm-eq">{{ getEquipeNames(m)[0] }}</span>
+                <span class="lm-score" [class.lm-score--attente]="!isMatchPlayed(m)">{{ milieuListe(m) }}</span>
+                <span class="lm-eq lm-eq--ext">{{ getEquipeNames(m)[1] }}</span>
+              </span>
+              <span class="lm-lieu" *ngIf="m.lieu"><mat-icon>place</mat-icon>{{ m.lieu }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
     </div><!-- /calendar-section -->
 
     <!-- ===== PANNEAU DÉTAIL ===== -->

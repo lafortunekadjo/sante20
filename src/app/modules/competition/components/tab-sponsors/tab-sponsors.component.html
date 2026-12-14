@@ -11,8 +11,9 @@
     <!-- ── En-tête : titre, action principale ─────────── -->
     <div class="ts-entete">
       <div>
-        <h2>Sponsors de la compétition</h2>
-        <p>Suivi des contrats, des versements et des emplacements. Visible uniquement par les organisateurs.</p>
+        <h2>{{ modeGroupe ? 'Sponsors du 2-0' : 'Sponsors de la compétition' }}</h2>
+        <p *ngIf="!modeGroupe">Suivi des contrats, des versements et des emplacements. Visible uniquement par les organisateurs.</p>
+        <p *ngIf="modeGroupe">Les sponsors de ton association, distincts de ceux de tes compétitions : leurs logos figurent sur les cartes d'adhérent et sur la page de l'association, et ils peuvent offrir des avantages aux adhérents.</p>
       </div>
       <button class="ts-btn ts-btn--principal" (click)="ouvrirNouveau()">
         <mat-icon>add</mat-icon> Ajouter un sponsor
@@ -154,6 +155,16 @@
           </ul>
         </section>
 
+        <section *ngIf="s.offres.length">
+          <h4><mat-icon>redeem</mat-icon> Avantages offerts aux adhérents</h4>
+          <ul class="ts-offres">
+            <li *ngFor="let o of s.offres">
+              <strong>{{ o.description }}</strong>
+              <span class="ts-puce">{{ o.niveauMinNom ? 'À partir de ' + o.niveauMinNom : 'Toutes les cartes' }}</span>
+            </li>
+          </ul>
+        </section>
+
         <p class="ts-notes" *ngIf="s.notes"><mat-icon>sticky_note_2</mat-icon> {{ s.notes }}</p>
       </div>
     </article>
@@ -264,8 +275,24 @@
           </div>
         </section>
 
+        <section class="ts-section" *ngIf="modeGroupe">
+          <h4><span>5</span> Avantages pour les adhérents <small>facultatif</small></h4>
+          <p class="ts-aide">Ce que ce sponsor offre aux porteurs de carte, par exemple « −10 % sur présentation de la carte ». Ces avantages s'affichent quand la carte est scannée.</p>
+          <div class="ts-offre-ligne" *ngFor="let o of f.offres; let i = index">
+            <input type="text" [(ngModel)]="o.description" placeholder="Ex. −10 % sur présentation de la carte" aria-label="Avantage"/>
+            <select [(ngModel)]="o.niveauMinId" aria-label="Niveau minimum">
+              <option [ngValue]="null">Toutes les cartes</option>
+              <option *ngFor="let n of niveauxAdhesion()" [ngValue]="n.id">À partir de {{ n.nom }}</option>
+            </select>
+            <button type="button" class="ts-btn ts-btn--icone ts-btn--danger" (click)="retirerOffre(f, i)" aria-label="Retirer cet avantage">
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+          <button type="button" class="ts-btn" (click)="ajouterOffre(f)"><mat-icon>add</mat-icon> Ajouter un avantage</button>
+        </section>
+
         <section class="ts-section">
-          <h4><span>5</span> Notes <small>facultatif</small></h4>
+          <h4><span>{{ modeGroupe ? 6 : 5 }}</span> Notes <small>facultatif</small></h4>
           <textarea rows="2" [(ngModel)]="f.notes" placeholder="Ex. banderole fournie par le sponsor"></textarea>
         </section>
       </div>

@@ -3,9 +3,10 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import {
-  EmplacementSponsor, EntrepriseChoixDTO, ModePaiementSponsor, NiveauSponsor, SponsorDTO,
+  CibleSponsoring, EmplacementSponsor, EntrepriseChoixDTO, ModePaiementSponsor, NiveauSponsor, SponsorDTO,
   SponsoringApiService, SponsoringRecapDTO, StatutSponsor
 } from '../../../../core/services/competition/sponsoring-api.service';
+import { AssociationApiService, NiveauAdhesionDTO } from '../../../../core/services/association-api.service';
 
 interface LigneEmplacement { type: EmplacementSponsor; actif: boolean; quantite: number; detail: string; }
 
@@ -21,6 +22,8 @@ interface FormSponsor {
   annule: boolean;
   notes: string;
   emplacements: LigneEmplacement[];
+  /** Avantages offerts aux porteurs de carte (sponsors d'un 2-0). */
+  offres: { description: string; niveauMinId: number | null }[];
 }
 
 interface FormVersement { montant: number | null; date: string; mode: ModePaiementSponsor; commentaire: string; }
@@ -33,7 +36,8 @@ const NIVEAUX: { key: NiveauSponsor; label: string; aide: string }[] = [
   { key: 'PARTENAIRE', label: 'Partenaire', aide: 'Soutien, logo discret' }
 ];
 
-interface InfoEmplacement { key: EmplacementSponsor; label: string; icone: string; }
+/** mode : emplacement propre aux compétitions ou aux 2-0 ; absent : valable partout. */
+interface InfoEmplacement { key: EmplacementSponsor; label: string; icone: string; mode?: 'competition' | 'groupe'; }
 
 const GROUPES_EMPLACEMENTS: { titre: string; icone: string; items: InfoEmplacement[] }[] = [
   { titre: 'Au stade', icone: 'stadium', items: [
@@ -47,9 +51,11 @@ const GROUPES_EMPLACEMENTS: { titre: string; icone: string; items: InfoEmplaceme
     { key: 'BALLON',               label: 'Ballon',                  icone: 'sports_soccer' },
     { key: 'TAPIS_TOUCHE',         label: 'Tapis de touche',         icone: 'landscape' } ] },
   { titre: 'Application et visuels', icone: 'smartphone', items: [
-    { key: 'LOGO_VISUELS',     label: 'Logo sur les images',      icone: 'image' },
-    { key: 'LOGO_PDF',         label: 'Logo sur les PDF',         icone: 'picture_as_pdf' },
-    { key: 'PAGE_COMPETITION', label: 'Page de la compétition',   icone: 'public' } ] },
+    { key: 'LOGO_VISUELS',     label: 'Logo sur les images',      icone: 'image',          mode: 'competition' },
+    { key: 'LOGO_PDF',         label: 'Logo sur les PDF',         icone: 'picture_as_pdf', mode: 'competition' },
+    { key: 'PAGE_COMPETITION', label: 'Page de la compétition',   icone: 'public',         mode: 'competition' },
+    { key: 'LOGO_CARTE',       label: 'Logo sur les cartes',      icone: 'badge',          mode: 'groupe' },
+    { key: 'PAGE_ASSOCIATION', label: 'Page de l\'association',  icone: 'public',         mode: 'groupe' } ] },
   { titre: 'Événement', icone: 'celebration', items: [
     { key: 'ANNONCE_MICRO',  label: 'Annonce au micro',   icone: 'campaign' },
     { key: 'STAND',          label: 'Stand',              icone: 'storefront' },
@@ -78,14 +84,25 @@ const STATUTS: Record<StatutSponsor, string> = {
   styleUrls:   ['./tab-sponsors.component.scss']
 })
 export class TabSponsorsComponent implements OnInit {
-  @Input() competition!: { id: number };
+  /** Sponsors d'une compétition... */
+  @Input() competition?: { id: number };
+  /** ... ou sponsors d'un 2-0 : les deux jeux de sponsors sont distincts. */
+  @Input() groupeId?: number;
 
   private api = inject(SponsoringApiService);
+  private assoApi = inject(AssociationApiService);
+
+  get modeGroupe(): boolean { return this.groupeId != null; }
+
+  get cible(): CibleSponsoring {
+    return this.groupeId != null ? { groupeId: this.groupeId } : { competitionId: this.competition!.id };
+  }
 
   readonly niveaux = NIVEAUX;
-  readonly groupes = GROUPES_EMPLACEMENTS;
   readonly modes   = MODES;
 
+  /** Niveaux de carte du 2-0, pour réserver une offre à partir d'un niveau. */
+  niveauxAdhesion = signal<NiveauAdhesionDTO[]>([]);
   recap        = signal<SponsoringRecapDTO | null>(null);
   entreprises  = signal<EntrepriseChoixDTO[]>([]);
   loading      = signal(true);
@@ -97,9 +114,27 @@ export class TabSponsorsComponent implements OnInit {
   versementPour = signal<SponsorDTO | null>(null);
   versement: FormVersement = this.versementVide();
 
+  /** Groupes d'emplacements proposés : ceux qui concernent une compétition, ou ceux d'un 2-0. */
+  get groupes() {
+    const mode = this.modeGroupe ? 'groupe' : 'competition';
+    return GROUPES_EMPLACEMENTS
+      .map(g => ({ ...g, items: g.items.filter(i => !i.mode || i.mode === mode) }))
+      .filter(g => g.items.length);
+  }
+
+  private emplacementsDuMode(): InfoEmplacement[] { return this.groupes.flatMap(g => g.items); }
+
+  /** Emplacements cochés par défaut : ce qu'un sponsor attend au minimum. */
+  private get actifsParDefaut(): EmplacementSponsor[] {
+    return this.modeGroupe ? ['LOGO_CARTE', 'PAGE_ASSOCIATION'] : ['LOGO_VISUELS', 'LOGO_PDF'];
+  }
+
   ngOnInit(): void {
     this.charger();
-    this.api.entreprises(this.competition.id).subscribe({
+    if (this.modeGroupe) {
+      this.assoApi.niveaux(this.groupeId!).subscribe({ next: n => this.niveauxAdhesion.set(n), error: () => {} });
+    }
+    this.api.entreprises(this.cible).subscribe({
       next: l => this.entreprises.set(l),
       error: () => this.entreprises.set([])
     });
@@ -113,7 +148,7 @@ export class TabSponsorsComponent implements OnInit {
 
   private charger(): void {
     this.loading.set(true);
-    this.api.recap(this.competition.id).subscribe({
+    this.api.recap(this.cible).subscribe({
       next: r => { this.recap.set(r); this.loading.set(false); },
       error: () => { this.erreur.set('Impossible de charger les sponsors.'); this.loading.set(false); }
     });
@@ -160,10 +195,9 @@ export class TabSponsorsComponent implements OnInit {
     this.erreurForm.set(null);
     this.form.set({
       id: null, source: this.entreprises().length ? 'app' : 'libre', entrepriseId: null, nom: '', logoUrl: '',
-      niveau: 'PARTENAIRE', montantConvenu: 0, annule: false, notes: '',
-      // Par défaut : logo sur les visuels et les PDF, le minimum qu'un sponsor attend
-      emplacements: TOUS_EMPLACEMENTS.map(e => ({
-        type: e.key, actif: e.key === 'LOGO_VISUELS' || e.key === 'LOGO_PDF', quantite: 1, detail: ''
+      niveau: 'PARTENAIRE', montantConvenu: 0, annule: false, notes: '', offres: [],
+      emplacements: this.emplacementsDuMode().map(e => ({
+        type: e.key, actif: this.actifsParDefaut.includes(e.key), quantite: 1, detail: ''
       }))
     });
   }
@@ -174,7 +208,8 @@ export class TabSponsorsComponent implements OnInit {
       id: s.id, source: s.entrepriseId ? 'app' : 'libre', entrepriseId: s.entrepriseId ?? null,
       nom: s.entrepriseId ? '' : s.nom, logoUrl: s.logoUrl && !s.entrepriseId ? s.logoUrl : '', niveau: s.niveau,
       montantConvenu: s.montantConvenu, annule: s.annule, notes: s.notes ?? '',
-      emplacements: TOUS_EMPLACEMENTS.map(e => {
+      offres: s.offres.map(o => ({ description: o.description, niveauMinId: o.niveauMinId ?? null })),
+      emplacements: this.emplacementsDuMode().map(e => {
         const ex = s.emplacements.find(x => x.type === e.key);
         return { type: e.key, actif: !!ex, quantite: ex?.quantite ?? 1, detail: ex?.detail ?? '' };
       })
@@ -191,6 +226,10 @@ export class TabSponsorsComponent implements OnInit {
     const l = this.ligne(f, key);
     l.actif = !l.actif;
   }
+
+  ajouterOffre(f: FormSponsor): void { f.offres.push({ description: '', niveauMinId: null }); }
+
+  retirerOffre(f: FormSponsor, i: number): void { f.offres.splice(i, 1); }
 
   nbChoisis(f: FormSponsor): number { return f.emplacements.filter(l => l.actif).length; }
 
@@ -218,12 +257,16 @@ export class TabSponsorsComponent implements OnInit {
       annule: f.annule,
       notes: f.notes.trim() || null,
       emplacements: f.emplacements.filter(l => l.actif)
-        .map(l => ({ type: l.type, quantite: Math.max(1, Number(l.quantite) || 1), detail: l.detail.trim() || null }))
+        .map(l => ({ type: l.type, quantite: Math.max(1, Number(l.quantite) || 1), detail: l.detail.trim() || null })),
+      offres: this.modeGroupe
+        ? f.offres.filter(o => o.description.trim())
+            .map(o => ({ description: o.description.trim(), niveauMinId: o.niveauMinId }))
+        : undefined
     };
     this.saving.set(true);
     const req = f.id
-      ? this.api.modifier(this.competition.id, f.id, dto)
-      : this.api.creer(this.competition.id, dto);
+      ? this.api.modifier(this.cible, f.id, dto)
+      : this.api.creer(this.cible, dto);
     req.subscribe({
       next: () => { this.saving.set(false); this.form.set(null); this.erreurForm.set(null); this.charger(); },
       error: e => { this.saving.set(false); this.erreurForm.set(e?.error?.message ?? 'Enregistrement impossible.'); }
@@ -232,7 +275,7 @@ export class TabSponsorsComponent implements OnInit {
 
   supprimer(s: SponsorDTO): void {
     if (!confirm(`Supprimer le sponsor « ${s.nom} » et ses versements ?`)) return;
-    this.api.supprimer(this.competition.id, s.id).subscribe({
+    this.api.supprimer(this.cible, s.id).subscribe({
       next: () => this.charger(),
       error: () => this.erreur.set('Suppression impossible.')
     });
@@ -266,7 +309,7 @@ export class TabSponsorsComponent implements OnInit {
       return;
     }
     this.saving.set(true);
-    this.api.ajouterVersement(this.competition.id, s.id, {
+    this.api.ajouterVersement(this.cible, s.id, {
       montant: Number(this.versement.montant), date: this.versement.date || null,
       mode: this.versement.mode, commentaire: this.versement.commentaire.trim() || null
     }).subscribe({
@@ -282,14 +325,14 @@ export class TabSponsorsComponent implements OnInit {
 
   supprimerVersement(s: SponsorDTO, versementId: number): void {
     if (!confirm('Supprimer ce versement ?')) return;
-    this.api.supprimerVersement(this.competition.id, s.id, versementId).subscribe({
+    this.api.supprimerVersement(this.cible, s.id, versementId).subscribe({
       next: () => this.charger(),
       error: () => this.erreur.set('Suppression impossible.')
     });
   }
 
   basculerInstalle(s: SponsorDTO, empId: number, installe: boolean): void {
-    this.api.marquerInstalle(this.competition.id, s.id, empId, installe).subscribe({
+    this.api.marquerInstalle(this.cible, s.id, empId, installe).subscribe({
       next: () => this.charger(),
       error: () => this.erreur.set('Mise à jour impossible.')
     });

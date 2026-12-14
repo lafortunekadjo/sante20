@@ -1,0 +1,125 @@
+// services/association-api.service.ts
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../environment';
+import { ModePaiementSponsor } from './competition/sponsoring-api.service';
+
+export interface QgDTO {
+  nom?: string | null; adresse?: string | null; latitude?: number | null; longitude?: number | null;
+  horaires?: string | null; telephone?: string | null; email?: string | null;
+  description?: string | null; photoUrl?: string | null;
+}
+
+export interface AssociationConfigDTO {
+  groupeId: number; groupeNom: string; devise: string; active: boolean;
+  presentation?: string | null; qg: QgDTO;
+}
+
+export interface NiveauAdhesionDTO {
+  id: number; nom: string; description?: string | null; prix: number; dureeMois: number; couleur: string;
+  rang: number; actif: boolean; avantages: string[]; cartesValides: number;
+}
+
+export interface NiveauSaveDTO {
+  nom: string; description?: string | null; prix: number; dureeMois: number; couleur: string;
+  actif: boolean; avantages: string[];
+}
+
+export interface PaiementDTO {
+  id: number; date: string; montant: number; mode: ModePaiementSponsor; commentaire?: string | null;
+}
+
+export type StatutCarteEffectif = 'VALIDE' | 'NON_REGLEE' | 'EXPIREE' | 'A_VENIR' | 'SUSPENDUE' | 'ANNULEE';
+
+export interface CarteDTO {
+  id: number; niveauId: number; niveauNom: string; couleur: string; dateDebut: string; dateFin: string;
+  montantDu: number; montantPaye: number; reste: number; statut: StatutCarteEffectif;
+  statutAdmin: 'ACTIVE' | 'SUSPENDUE' | 'ANNULEE'; paiements: PaiementDTO[];
+}
+
+export interface AdherentDTO {
+  id: number; numero: string; nom: string; prenom?: string | null; telephone?: string | null; email?: string | null;
+  photoUrl?: string | null; membreId?: number | null; actif: boolean; notes?: string | null;
+  codeVerification: string; carte?: CarteDTO | null; nbCartes: number;
+}
+
+export interface AdherentSaveDTO {
+  nom: string; prenom?: string | null; telephone?: string | null; email?: string | null; photoUrl?: string | null;
+  membreId?: number | null; actif?: boolean; notes?: string | null;
+}
+
+export interface MembreChoixDTO { id: number; nom: string; prenom?: string | null; telephone?: string | null; email?: string | null; }
+
+export interface AssociationRecapDTO {
+  devise: string; adherents: number; cartesValides: number; expirentBientot: number; nonReglees: number;
+  encaisse: number; reste: number; parNiveau: { niveau: string; couleur: string; cartesValides: number }[];
+}
+
+export interface OffrePubliqueDTO { sponsor: string; logoUrl?: string | null; description: string; }
+
+export interface VerificationDTO {
+  statut: string; valide: boolean; message: string; association?: string | null; logoUrl?: string | null;
+  nom?: string | null; numero?: string | null; niveau?: string | null; couleur?: string | null;
+  dateDebut?: string | null; dateFin?: string | null; avantages: string[]; offres: OffrePubliqueDTO[];
+}
+
+export interface PresentationDTO {
+  groupeId: number; nom: string; logoUrl?: string | null; devise: string; presentation?: string | null; qg: QgDTO;
+  niveaux: { nom: string; description?: string | null; prix: number; dureeMois: number; couleur: string; avantages: string[] }[];
+  sponsors: { id: number; nom: string; logoUrl?: string | null; niveau: string }[];
+}
+
+@Injectable({ providedIn: 'root' })
+export class AssociationApiService {
+
+  private http = inject(HttpClient);
+  private admin(groupeId: number) { return `${environment.apiUrl}/association/${groupeId}`; }
+  private pub = `${environment.apiUrl}/public/association`;
+
+  // ── Gestion ──────────────────────────────────────────────
+  config(g: number): Observable<AssociationConfigDTO> { return this.http.get<AssociationConfigDTO>(`${this.admin(g)}/config`); }
+
+  modifierConfig(g: number, dto: { active?: boolean; presentation?: string | null; qg?: QgDTO }): Observable<AssociationConfigDTO> {
+    return this.http.put<AssociationConfigDTO>(`${this.admin(g)}/config`, dto);
+  }
+
+  recap(g: number): Observable<AssociationRecapDTO> { return this.http.get<AssociationRecapDTO>(`${this.admin(g)}/recap`); }
+
+  niveaux(g: number): Observable<NiveauAdhesionDTO[]> { return this.http.get<NiveauAdhesionDTO[]>(`${this.admin(g)}/niveaux`); }
+  creerNiveau(g: number, dto: NiveauSaveDTO): Observable<NiveauAdhesionDTO> { return this.http.post<NiveauAdhesionDTO>(`${this.admin(g)}/niveaux`, dto); }
+  modifierNiveau(g: number, id: number, dto: NiveauSaveDTO): Observable<NiveauAdhesionDTO> { return this.http.put<NiveauAdhesionDTO>(`${this.admin(g)}/niveaux/${id}`, dto); }
+  supprimerNiveau(g: number, id: number): Observable<void> { return this.http.delete<void>(`${this.admin(g)}/niveaux/${id}`); }
+
+  adherents(g: number, q?: string): Observable<AdherentDTO[]> {
+    let p = new HttpParams();
+    if (q) p = p.set('q', q);
+    return this.http.get<AdherentDTO[]>(`${this.admin(g)}/adherents`, { params: p });
+  }
+  creerAdherent(g: number, dto: AdherentSaveDTO): Observable<AdherentDTO> { return this.http.post<AdherentDTO>(`${this.admin(g)}/adherents`, dto); }
+  modifierAdherent(g: number, id: number, dto: AdherentSaveDTO): Observable<AdherentDTO> { return this.http.put<AdherentDTO>(`${this.admin(g)}/adherents/${id}`, dto); }
+  supprimerAdherent(g: number, id: number): Observable<void> { return this.http.delete<void>(`${this.admin(g)}/adherents/${id}`); }
+  membres(g: number): Observable<MembreChoixDTO[]> { return this.http.get<MembreChoixDTO[]>(`${this.admin(g)}/membres`); }
+
+  emettreCarte(g: number, adherentId: number, niveauId: number, dateDebut?: string | null): Observable<AdherentDTO> {
+    return this.http.post<AdherentDTO>(`${this.admin(g)}/adherents/${adherentId}/cartes`, { niveauId, dateDebut: dateDebut || null });
+  }
+  changerStatut(g: number, carteId: number, statut: 'ACTIVE' | 'SUSPENDUE' | 'ANNULEE'): Observable<AdherentDTO> {
+    return this.http.patch<AdherentDTO>(`${this.admin(g)}/cartes/${carteId}/statut`, { statut });
+  }
+  ajouterPaiement(g: number, carteId: number, dto: { date?: string | null; montant: number; mode: ModePaiementSponsor; commentaire?: string | null }): Observable<AdherentDTO> {
+    return this.http.post<AdherentDTO>(`${this.admin(g)}/cartes/${carteId}/paiements`, dto);
+  }
+  supprimerPaiement(g: number, carteId: number, paiementId: number): Observable<AdherentDTO> {
+    return this.http.delete<AdherentDTO>(`${this.admin(g)}/cartes/${carteId}/paiements/${paiementId}`);
+  }
+
+  // ── Public ───────────────────────────────────────────────
+  presentation(g: number): Observable<PresentationDTO> { return this.http.get<PresentationDTO>(`${this.pub}/${g}`); }
+  verifier(code: string): Observable<VerificationDTO> { return this.http.get<VerificationDTO>(`${this.pub}/verifier/${encodeURIComponent(code)}`); }
+  urlCarteImage(code: string): string { return `${this.pub}/carte/${encodeURIComponent(code)}/image`; }
+  urlCartePdf(code: string): string { return `${this.pub}/carte/${encodeURIComponent(code)}/pdf`; }
+  urlAffiche(g: number): string { return `${this.pub}/${g}/affiche`; }
+  afficheBlob(g: number): Observable<Blob> { return this.http.get(this.urlAffiche(g), { responseType: 'blob' }); }
+  carteBlob(code: string): Observable<Blob> { return this.http.get(this.urlCarteImage(code), { responseType: 'blob' }); }
+}

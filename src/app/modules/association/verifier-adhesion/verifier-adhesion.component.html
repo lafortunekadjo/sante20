@@ -1,0 +1,52 @@
+<main class="va-page">
+  <div class="va-carte">
+
+    <div class="va-chargement" *ngIf="chargement()">Vérification en cours…</div>
+
+    <div class="va-echec" *ngIf="echec()">
+      <mat-icon>cloud_off</mat-icon>
+      <h1>Vérification impossible</h1>
+      <p>Vérifie ta connexion et réessaie en rescannant la carte.</p>
+    </div>
+
+    <ng-container *ngIf="resultat() as r">
+      <div class="va-statut" [class]="'va-statut va-statut--' + classe(r)" role="status">
+        <mat-icon>{{ icone(r) }}</mat-icon>
+        <h1>{{ r.valide ? 'Carte valide' : 'Carte non valable' }}</h1>
+        <p>{{ r.message }}</p>
+      </div>
+
+      <div class="va-asso" *ngIf="r.association">
+        <img *ngIf="r.logoUrl" [src]="r.logoUrl" alt=""/>
+        <strong>{{ r.association }}</strong>
+      </div>
+
+      <div class="va-personne" *ngIf="r.nom" [style.--c]="r.couleur || '#2563eb'">
+        <div>
+          <span>Adhérent</span>
+          <strong>{{ r.nom }}</strong>
+          <small>N° {{ r.numero }}</small>
+        </div>
+        <span class="va-niveau">{{ r.niveau }}</span>
+      </div>
+      <p class="va-dates" *ngIf="r.dateFin">Valable du {{ r.dateDebut | date:'dd/MM/yyyy' }} au {{ r.dateFin | date:'dd/MM/yyyy' }}</p>
+
+      <section *ngIf="r.valide && r.avantages.length">
+        <h2><mat-icon>workspace_premium</mat-icon> Ses avantages</h2>
+        <ul><li *ngFor="let a of r.avantages"><mat-icon>check_circle</mat-icon> {{ a }}</li></ul>
+      </section>
+
+      <section *ngIf="r.valide && r.offres.length">
+        <h2><mat-icon>redeem</mat-icon> Chez nos partenaires</h2>
+        <ul class="va-offres">
+          <li *ngFor="let o of r.offres">
+            <img *ngIf="o.logoUrl" [src]="o.logoUrl" alt=""/>
+            <span><strong>{{ o.sponsor }}</strong>{{ o.description }}</span>
+          </li>
+        </ul>
+      </section>
+    </ng-container>
+
+    <footer>My2-0 · Ton 2-0 partout avec toi</footer>
+  </div>
+</main>

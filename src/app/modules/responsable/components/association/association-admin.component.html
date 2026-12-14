@@ -1,0 +1,367 @@
+<div class="as-page">
+
+  <header class="as-entete">
+    <div class="as-entete__icone"><mat-icon>groups</mat-icon></div>
+    <div>
+      <h1>Association sportive</h1>
+      <p>Cartes d'adhésion, niveaux et avantages, sponsors et QG de ton 2-0.</p>
+    </div>
+  </header>
+
+  <div class="as-alerte" *ngIf="erreur()" role="alert"><mat-icon>error_outline</mat-icon> {{ erreur() }}
+    <button class="as-lien" (click)="erreur.set(null)">Fermer</button></div>
+  <div class="as-toast" *ngIf="info()" role="status"><mat-icon>check_circle</mat-icon> {{ info() }}</div>
+
+  <div class="as-chargement" *ngIf="loading()">Chargement…</div>
+
+  <ng-container *ngIf="!loading() && config() as c">
+
+    <!-- ── Association pas encore activée ─────────────── -->
+    <section class="as-activation" *ngIf="!c.active">
+      <mat-icon>workspace_premium</mat-icon>
+      <h2>Active la fonction association sportive</h2>
+      <p>Propose des cartes d'adhésion par niveau avec leurs avantages, suis les cotisations, présente ton QG et tes sponsors, et permets de vérifier une carte en la scannant.</p>
+      <ul>
+        <li><mat-icon>check</mat-icon> Cartes d'adhérent à partager (image et PDF) avec QR code</li>
+        <li><mat-icon>check</mat-icon> Adhérents avec ou sans compte, supporters comme joueurs</li>
+        <li><mat-icon>check</mat-icon> Sponsors du 2-0 et avantages offerts aux adhérents</li>
+        <li><mat-icon>check</mat-icon> Page publique de l'association et QG</li>
+      </ul>
+      <button class="as-btn as-btn--principal as-btn--grand" [disabled]="saving()" (click)="basculerActivation(true)">
+        <mat-icon>power_settings_new</mat-icon> Activer l'association
+      </button>
+    </section>
+
+    <ng-container *ngIf="c.active">
+
+      <nav class="as-onglets" role="tablist">
+        <button *ngFor="let o of onglets" role="tab" [class.actif]="onglet() === o.key" (click)="onglet.set(o.key)">
+          <mat-icon>{{ o.icone }}</mat-icon><span>{{ o.label }}</span>
+        </button>
+      </nav>
+
+      <!-- ══ APERÇU ══ -->
+      <section *ngIf="onglet() === 'apercu'" class="as-section">
+        <div class="as-kpis" *ngIf="recap() as r">
+          <div class="as-kpi"><mat-icon>badge</mat-icon><div><span>Adhérents</span><strong>{{ r.adherents }}</strong></div></div>
+          <div class="as-kpi as-kpi--ok"><mat-icon>verified</mat-icon><div><span>Cartes valides</span><strong>{{ r.cartesValides }}</strong></div></div>
+          <div class="as-kpi as-kpi--attente"><mat-icon>schedule</mat-icon><div><span>Expirent sous 30 jours</span><strong>{{ r.expirentBientot }}</strong></div></div>
+          <div class="as-kpi as-kpi--attente"><mat-icon>payments</mat-icon><div><span>Cotisations à régler</span><strong>{{ r.nonReglees }}</strong></div></div>
+          <div class="as-kpi as-kpi--ok"><mat-icon>savings</mat-icon><div><span>Encaissé</span><strong>{{ montant(r.encaisse) }}</strong></div></div>
+          <div class="as-kpi"><mat-icon>hourglass_top</mat-icon><div><span>Reste à encaisser</span><strong>{{ montant(r.reste) }}</strong></div></div>
+        </div>
+
+        <div class="as-bloc" *ngIf="recap()?.parNiveau?.length">
+          <h3>Cartes valides par niveau</h3>
+          <div class="as-repartition">
+            <div *ngFor="let p of recap()!.parNiveau" class="as-rep" [style.--c]="p.couleur">
+              <span class="as-rep__nom">{{ p.niveau }}</span><strong>{{ p.cartesValides }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="as-bloc as-partage">
+          <div>
+            <h3>Page publique de l'association</h3>
+            <p>Présente ton QG, tes niveaux de carte et tes sponsors. Partage ce lien sur tes réseaux.</p>
+            <code>{{ lienAssociation() }}</code>
+          </div>
+          <div class="as-actions">
+            <button class="as-btn" (click)="copier(lienAssociation(), 'Lien copié.')"><mat-icon>content_copy</mat-icon> Copier le lien</button>
+            <button class="as-btn as-btn--principal" (click)="partagerAssociation()"><mat-icon>share</mat-icon> Partager</button>
+          </div>
+        </div>
+
+        <div class="as-bloc as-affiche">
+          <div class="as-affiche__texte">
+            <h3>Affiche de recrutement</h3>
+            <p>Une image prête à publier avec tes niveaux de carte et leurs avantages, ton QG, un QR code vers la page de l'association et tes sponsors.</p>
+            <div class="as-actions">
+              <button class="as-btn as-btn--principal" (click)="partagerAffiche()"><mat-icon>share</mat-icon> Partager l'affiche</button>
+              <button class="as-btn" (click)="telechargerAffiche()"><mat-icon>download</mat-icon> Télécharger</button>
+            </div>
+            <p class="as-discret" *ngIf="!niveaux().length">Crée d'abord au moins un niveau de carte (onglet Niveaux).</p>
+          </div>
+          <img *ngIf="niveaux().length && !afficheIndisponible()" [src]="urlAffiche()" alt="Aperçu de l'affiche"
+               (error)="afficheIndisponible.set(true)"/>
+        </div>
+
+        <button class="as-lien as-lien--danger" (click)="basculerActivation(false)">Désactiver l'association</button>
+      </section>
+
+      <!-- ══ NIVEAUX ══ -->
+      <section *ngIf="onglet() === 'niveaux'" class="as-section">
+        <div class="as-barre">
+          <p>Chaque niveau a son prix, sa durée et ses avantages. Ils apparaissent sur la carte et à sa vérification.</p>
+          <button class="as-btn as-btn--principal" (click)="nouveauNiveau()"><mat-icon>add</mat-icon> Ajouter un niveau</button>
+        </div>
+        <div class="as-vide" *ngIf="!niveaux().length">
+          <mat-icon>workspace_premium</mat-icon>
+          <h3>Aucun niveau pour l'instant</h3>
+          <p>Crée par exemple « Supporter », « Membre » et « Premium », chacun avec ses avantages.</p>
+          <button class="as-btn as-btn--principal" (click)="nouveauNiveau()"><mat-icon>add</mat-icon> Créer le premier niveau</button>
+        </div>
+        <div class="as-niveaux">
+          <article class="as-niveau" *ngFor="let n of niveaux()" [style.--c]="n.couleur" [class.as-niveau--inactif]="!n.actif">
+            <header>
+              <h3>{{ n.nom }}</h3>
+              <span class="as-puce" *ngIf="!n.actif">Désactivé</span>
+            </header>
+            <div class="as-prix"><strong>{{ n.prix | number:'1.0-0' }}</strong> {{ config()!.devise }} <small>{{ duree(n.dureeMois) }}</small></div>
+            <p class="as-discret" *ngIf="n.description">{{ n.description }}</p>
+            <ul class="as-avantages">
+              <li *ngFor="let a of n.avantages"><mat-icon>check_circle</mat-icon> {{ a }}</li>
+              <li class="as-discret" *ngIf="!n.avantages.length">Aucun avantage renseigné</li>
+            </ul>
+            <footer>
+              <span class="as-puce">{{ n.cartesValides }} carte(s) valide(s)</span>
+              <span class="as-actions">
+                <button class="as-btn as-btn--icone" (click)="editerNiveau(n)" aria-label="Modifier"><mat-icon>edit</mat-icon></button>
+                <button class="as-btn as-btn--icone as-btn--danger" (click)="supprimerNiveau(n)" aria-label="Supprimer"><mat-icon>delete_outline</mat-icon></button>
+              </span>
+            </footer>
+          </article>
+        </div>
+      </section>
+
+      <!-- ══ ADHÉRENTS ══ -->
+      <section *ngIf="onglet() === 'adherents'" class="as-section">
+        <div class="as-barre">
+          <label class="as-recherche">
+            <mat-icon>search</mat-icon>
+            <input type="search" [(ngModel)]="recherche" (ngModelChange)="chargerAdherents()" placeholder="Rechercher un nom, un numéro, un téléphone…"/>
+          </label>
+          <button class="as-btn as-btn--principal" (click)="nouvelAdherent()"><mat-icon>person_add</mat-icon> Ajouter un adhérent</button>
+        </div>
+        <div class="as-vide" *ngIf="!adherents().length">
+          <mat-icon>badge</mat-icon>
+          <h3>{{ recherche ? 'Aucun résultat' : 'Aucun adhérent pour l\'instant' }}</h3>
+          <p *ngIf="!recherche">Ajoute un adhérent, avec ou sans compte, puis émets-lui une carte.</p>
+        </div>
+        <div class="as-filtres" role="tablist" *ngIf="adherents().length">
+          <button [class.actif]="filtre() === 'tous'" (click)="filtre.set('tous')">Tous <b>{{ nbFiltre('tous') }}</b></button>
+          <button [class.actif]="filtre() === 'relancer'" (click)="filtre.set('relancer')" [class.alerte]="nbFiltre('relancer') > 0">
+            À relancer <b>{{ nbFiltre('relancer') }}</b></button>
+          <button [class.actif]="filtre() === 'valides'" (click)="filtre.set('valides')">Valides <b>{{ nbFiltre('valides') }}</b></button>
+          <button [class.actif]="filtre() === 'sans'" (click)="filtre.set('sans')">Sans carte <b>{{ nbFiltre('sans') }}</b></button>
+        </div>
+        <div class="as-vide" *ngIf="adherents().length && !adherentsAffiches().length">
+          <mat-icon>task_alt</mat-icon><h3>Personne dans cette catégorie</h3>
+        </div>
+        <div class="as-adherent" *ngFor="let a of adherentsAffiches()" [class.as-adherent--inactif]="!a.actif">
+          <button class="as-adherent__main" (click)="ouvrirAdherent(a)">
+          <span class="as-avatar" [style.--c]="a.carte?.couleur || '#64748b'">{{ initiales(a) }}</span>
+          <span class="as-adherent__id">
+            <strong>{{ a.prenom }} {{ a.nom }}</strong>
+            <small>{{ a.numero }}<ng-container *ngIf="a.telephone"> · {{ a.telephone }}</ng-container></small>
+          </span>
+          <span class="as-adherent__carte" *ngIf="a.carte as c2; else sansCarte">
+            <span class="as-niv" [style.--c]="c2.couleur">{{ c2.niveauNom }}</span>
+            <span class="as-statut" [class]="'as-statut as-statut--' + statutDe(a)!.classe">{{ statutDe(a)!.label }}</span>
+            <small>jusqu'au {{ c2.dateFin | date:'dd/MM/yyyy' }}<ng-container *ngIf="c2.reste > 0"> · reste {{ montant(c2.reste) }}</ng-container></small>
+          </span>
+          <ng-template #sansCarte><span class="as-statut as-statut--neutre">Sans carte</span></ng-template>
+          <mat-icon>chevron_right</mat-icon>
+          </button>
+          <a *ngIf="besoinRelance(a)" class="as-btn as-btn--icone as-btn--versement" [href]="lienRelance(a)" target="_blank" rel="noopener"
+             title="Relancer par WhatsApp" aria-label="Relancer par WhatsApp"><mat-icon>chat</mat-icon></a>
+        </div>
+      </section>
+
+      <!-- ══ SPONSORS ══ -->
+      <section *ngIf="onglet() === 'sponsors'" class="as-section">
+        <app-tab-sponsors [groupeId]="groupeId()!"></app-tab-sponsors>
+      </section>
+
+      <!-- ══ QG ══ -->
+      <section *ngIf="onglet() === 'qg'" class="as-section">
+        <div class="as-bloc">
+          <h3>Présentation de l'association</h3>
+          <textarea rows="3" [(ngModel)]="presentation" placeholder="Qui êtes-vous, que proposez-vous, comment adhérer…"></textarea>
+        </div>
+        <div class="as-bloc as-form">
+          <h3>QG — siège ou club-house</h3>
+          <label>Nom du lieu <input type="text" [(ngModel)]="qg.nom" placeholder="Ex. Club-house du Port"/></label>
+          <label>Adresse <input type="text" [(ngModel)]="qg.adresse" placeholder="Rue, quartier, ville"/></label>
+          <div class="as-deux">
+            <label>Latitude <input type="number" step="0.000001" [(ngModel)]="qg.latitude" placeholder="4.0511"/></label>
+            <label>Longitude <input type="number" step="0.000001" [(ngModel)]="qg.longitude" placeholder="9.7679"/></label>
+          </div>
+          <p class="as-aide">Les coordonnées permettent d'afficher un bouton « Itinéraire » sur la page publique. Tu peux les copier depuis Google Maps (clic droit sur le lieu).</p>
+          <label>Horaires d'ouverture <textarea rows="2" [(ngModel)]="qg.horaires" placeholder="Lun–Ven 16h–20h · Sam 9h–18h"></textarea></label>
+          <div class="as-deux">
+            <label>Téléphone <input type="tel" [(ngModel)]="qg.telephone"/></label>
+            <label>E-mail <input type="email" [(ngModel)]="qg.email"/></label>
+          </div>
+          <label>Description du lieu <textarea rows="2" [(ngModel)]="qg.description" placeholder="Ce qu'on y trouve : buvette, boutique, salle de réunion…"></textarea></label>
+          <label>Photo du QG <small>(lien vers une image)</small> <input type="url" [(ngModel)]="qg.photoUrl" placeholder="https://…"/></label>
+        </div>
+        <button class="as-btn as-btn--principal as-btn--grand" [disabled]="saving()" (click)="enregistrerQg()">
+          <mat-icon>save</mat-icon> Enregistrer
+        </button>
+      </section>
+    </ng-container>
+  </ng-container>
+
+  <!-- ══ Fenêtre : niveau ══ -->
+  <div class="as-fond" *ngIf="formNiveau() as f" (click)="formNiveau.set(null)">
+    <div class="as-fenetre" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <header class="as-fenetre__tete">
+        <h3>{{ f.id ? 'Modifier le niveau' : 'Nouveau niveau' }}</h3>
+        <button class="as-btn as-btn--icone" (click)="formNiveau.set(null)" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+      </header>
+      <div class="as-fenetre__corps">
+        <label>Nom du niveau <input type="text" [(ngModel)]="f.nom" placeholder="Ex. Premium"/></label>
+        <div class="as-deux">
+          <label>Prix ({{ config()!.devise }}) <input type="number" min="0" step="500" [(ngModel)]="f.prix"/></label>
+          <label>Durée (mois) <input type="number" min="1" max="120" [(ngModel)]="f.dureeMois"/><small>12 = une année</small></label>
+        </div>
+        <label>Description <input type="text" [(ngModel)]="f.description" placeholder="Pour qui, en une phrase"/></label>
+        <div>
+          <span class="as-label">Couleur de la carte</span>
+          <div class="as-couleurs">
+            <button type="button" *ngFor="let c of couleurs" [style.background]="c" [class.actif]="f.couleur === c"
+                    (click)="f.couleur = c" [attr.aria-label]="'Couleur ' + c"></button>
+          </div>
+        </div>
+        <div>
+          <span class="as-label">Avantages</span>
+          <div class="as-ligne" *ngFor="let a of f.avantages; let i = index; trackBy: suivi">
+            <input type="text" [(ngModel)]="f.avantages[i]" placeholder="Ex. Entrée gratuite aux matchs"/>
+            <button type="button" class="as-btn as-btn--icone as-btn--danger" (click)="retirerAvantage(f, i)" aria-label="Retirer"><mat-icon>close</mat-icon></button>
+          </div>
+          <button type="button" class="as-btn" (click)="ajouterAvantage(f)"><mat-icon>add</mat-icon> Ajouter un avantage</button>
+        </div>
+        <label class="as-case"><input type="checkbox" [(ngModel)]="f.actif"/> Niveau proposé (décocher pour le masquer sans le supprimer)</label>
+      </div>
+      <footer class="as-fenetre__pied">
+        <span class="as-alerte as-alerte--ligne" *ngIf="erreurForm()" role="alert"><mat-icon>error_outline</mat-icon> {{ erreurForm() }}</span>
+        <button class="as-btn" (click)="formNiveau.set(null)">Annuler</button>
+        <button class="as-btn as-btn--principal" [disabled]="saving()" (click)="enregistrerNiveau()"><mat-icon>save</mat-icon> Enregistrer</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ══ Fenêtre : adhérent ══ -->
+  <div class="as-fond" *ngIf="formAdh() as f" (click)="fermerAdherent()">
+    <div class="as-fenetre as-fenetre--large" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <header class="as-fenetre__tete">
+        <h3>{{ f.id ? (f.prenom + ' ' + f.nom) : 'Nouvel adhérent' }}</h3>
+        <button class="as-btn as-btn--icone" (click)="fermerAdherent()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+      </header>
+
+      <div class="as-fenetre__corps">
+
+        <!-- Informations -->
+        <section class="as-sous">
+          <h4><span>1</span> Informations</h4>
+          <label *ngIf="membres().length">Joueur du 2-0 <small>(facultatif)</small>
+            <select [(ngModel)]="f.membreId" (ngModelChange)="choisirMembre(f)">
+              <option [ngValue]="null">— Supporter ou personne extérieure —</option>
+              <option *ngFor="let m of membres()" [ngValue]="m.id">{{ m.prenom }} {{ m.nom }}</option>
+            </select>
+          </label>
+          <div class="as-deux">
+            <label>Prénom <input type="text" [(ngModel)]="f.prenom"/></label>
+            <label>Nom <input type="text" [(ngModel)]="f.nom"/></label>
+          </div>
+          <div class="as-deux">
+            <label>Téléphone <input type="tel" [(ngModel)]="f.telephone"/></label>
+            <label>E-mail <input type="email" [(ngModel)]="f.email"/></label>
+          </div>
+          <label>Notes <input type="text" [(ngModel)]="f.notes" placeholder="Visibles uniquement par les responsables"/></label>
+          <label class="as-case" *ngIf="f.id"><input type="checkbox" [(ngModel)]="f.actif"/> Adhérent actif</label>
+          <div class="as-actions">
+            <button class="as-btn as-btn--principal" [disabled]="saving()" (click)="enregistrerAdherent()">
+              <mat-icon>save</mat-icon> {{ f.id ? 'Enregistrer' : 'Créer l\'adhérent' }}
+            </button>
+            <button class="as-btn as-btn--danger" *ngIf="adherentOuvert() as a0" (click)="supprimerAdherent(a0)">
+              <mat-icon>delete_outline</mat-icon> Supprimer
+            </button>
+          </div>
+        </section>
+
+        <ng-container *ngIf="adherentOuvert() as a">
+
+          <!-- Carte et cotisation -->
+          <section class="as-sous">
+            <h4><span>2</span> Carte et cotisation</h4>
+
+            <div class="as-carte-etat" *ngIf="a.carte as c" [style.--c]="c.couleur">
+              <div class="as-carte-etat__haut">
+                <span class="as-niv">{{ c.niveauNom }}</span>
+                <span [class]="'as-statut as-statut--' + statut(c).classe">{{ statut(c).label }}</span>
+              </div>
+              <p>Du {{ c.dateDebut | date:'dd/MM/yyyy' }} au {{ c.dateFin | date:'dd/MM/yyyy' }} · n° {{ a.numero }}</p>
+              <div class="as-montants">
+                <div><span>Cotisation</span><strong>{{ montant(c.montantDu) }}</strong></div>
+                <div><span>Payé</span><strong class="as-vert">{{ montant(c.montantPaye) }}</strong></div>
+                <div><span>Reste</span><strong [class.as-orange]="c.reste > 0">{{ montant(c.reste) }}</strong></div>
+              </div>
+
+              <ul class="as-paiements" *ngIf="c.paiements.length">
+                <li *ngFor="let p of c.paiements">
+                  <span>{{ p.date | date:'dd/MM/yyyy' }}</span><strong>{{ montant(p.montant) }}</strong>
+                  <span class="as-puce">{{ p.mode }}</span><span class="as-discret">{{ p.commentaire }}</span>
+                  <button class="as-btn as-btn--icone as-btn--danger" (click)="supprimerPaiement(a, p.id)" aria-label="Supprimer le règlement"><mat-icon>close</mat-icon></button>
+                </li>
+              </ul>
+
+              <div class="as-paiement" *ngIf="c.statut !== 'ANNULEE'">
+                <input type="number" min="0" [(ngModel)]="paiement.montant" placeholder="Montant reçu" aria-label="Montant reçu"/>
+                <button type="button" class="as-btn" *ngIf="c.reste > 0" (click)="remplirSolde(c)">Solde</button>
+                <input type="date" [(ngModel)]="paiement.date" aria-label="Date"/>
+                <select [(ngModel)]="paiement.mode" aria-label="Mode de paiement">
+                  <option *ngFor="let m of modes" [value]="m.key">{{ m.label }}</option>
+                </select>
+                <button class="as-btn as-btn--versement" [disabled]="saving()" (click)="enregistrerPaiement(a)"><mat-icon>add_card</mat-icon> Enregistrer le règlement</button>
+              </div>
+
+              <div class="as-actions">
+                <a class="as-btn as-btn--versement" *ngIf="besoinRelance(a)" [href]="lienRelance(a)" target="_blank" rel="noopener">
+                  <mat-icon>chat</mat-icon> Relancer par WhatsApp</a>
+                <button class="as-btn" *ngIf="c.statutAdmin !== 'SUSPENDUE'" (click)="changerStatut(a, 'SUSPENDUE')"><mat-icon>pause_circle</mat-icon> Suspendre</button>
+                <button class="as-btn" *ngIf="c.statutAdmin !== 'ACTIVE'" (click)="changerStatut(a, 'ACTIVE')"><mat-icon>play_circle</mat-icon> Réactiver</button>
+                <button class="as-btn as-btn--danger" *ngIf="c.statutAdmin !== 'ANNULEE'" (click)="changerStatut(a, 'ANNULEE')"><mat-icon>cancel</mat-icon> Annuler la carte</button>
+              </div>
+            </div>
+            <p class="as-discret" *ngIf="!a.carte">Aucune carte émise pour cet adhérent.</p>
+
+            <div class="as-emission">
+              <strong>{{ a.carte ? 'Renouveler ou changer de niveau' : 'Émettre une carte' }}</strong>
+              <div class="as-deux">
+                <label>Niveau
+                  <select [(ngModel)]="emissionNiveauId">
+                    <option [ngValue]="null">— Choisir —</option>
+                    <option *ngFor="let n of niveaux()" [ngValue]="n.id" [disabled]="!n.actif">{{ n.nom }} — {{ n.prix | number:'1.0-0' }} {{ config()!.devise }}</option>
+                  </select>
+                </label>
+                <label>Début <small>(vide : à la fin de la carte en cours)</small><input type="date" [(ngModel)]="emissionDate"/></label>
+              </div>
+              <button class="as-btn as-btn--principal" [disabled]="saving()" (click)="emettre(a)"><mat-icon>badge</mat-icon> {{ a.carte ? 'Émettre la nouvelle carte' : 'Émettre la carte' }}</button>
+            </div>
+          </section>
+
+          <!-- Partage -->
+          <section class="as-sous" *ngIf="a.carte">
+            <h4><span>3</span> Partager la carte</h4>
+            <img class="as-carte-img" [src]="urlImage(a)" alt="Carte d'adhérent"/>
+            <div class="as-actions as-actions--large">
+              <button class="as-btn as-btn--principal" (click)="partagerCarte(a)"><mat-icon>share</mat-icon> Partager l'image</button>
+              <button class="as-btn" (click)="telechargerCarte(a)"><mat-icon>download</mat-icon> Télécharger</button>
+              <a class="as-btn" [href]="urlPdf(a)" target="_blank" rel="noopener"><mat-icon>picture_as_pdf</mat-icon> PDF à imprimer</a>
+              <a class="as-btn" [href]="lienWhatsApp(a)" target="_blank" rel="noopener"><mat-icon>chat</mat-icon> WhatsApp</a>
+              <button class="as-btn" (click)="copier(lienVerification(a), 'Lien de vérification copié.')"><mat-icon>link</mat-icon> Copier le lien de vérification</button>
+            </div>
+          </section>
+        </ng-container>
+      </div>
+
+      <footer class="as-fenetre__pied">
+        <span class="as-alerte as-alerte--ligne" *ngIf="erreurForm()" role="alert"><mat-icon>error_outline</mat-icon> {{ erreurForm() }}</span>
+        <span class="as-toast as-toast--ligne" *ngIf="info()" role="status"><mat-icon>check_circle</mat-icon> {{ info() }}</span>
+        <button class="as-btn" (click)="fermerAdherent()">Fermer</button>
+      </footer>
+    </div>
+  </div>
+</div>

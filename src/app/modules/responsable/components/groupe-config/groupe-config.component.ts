@@ -27,6 +27,7 @@ import { QuestionCandidatureService } from '../../../../core/services/question-c
 import { finalize, switchMap, takeUntil } from 'rxjs/operators';
 import { environment } from '../../../../environment';
 import { TranslateModule } from '@ngx-translate/core';
+import { RouterLink } from '@angular/router';
 import { forkJoin, of, Subject } from 'rxjs';
 import { GroupeContextService } from '../../../../core/services/groupe-context.service';
 import { DEVISES, DEVISE_PAR_DEFAUT } from '../../../../core/devise';
@@ -39,7 +40,7 @@ import { SelecteurVilleComponent } from '../../../../shared/components/selecteur
 @Component({
   selector: 'app-groupe-config',
   standalone: true,
-  imports: [SelecteurVilleComponent, 
+  imports: [RouterLink, SelecteurVilleComponent, 
     NotationConfigComponent,
     CommonModule,
     ReactiveFormsModule,
