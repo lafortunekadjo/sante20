@@ -113,7 +113,23 @@ export class MatchDirectComponent implements OnInit, OnDestroy {
     return c.minuteDeBase + Math.floor((this.maintenant() - c.demarreLe) / 60000) + 1;
   });
 
+  /**
+   * Zone réellement visible, clavier déduit. Sur iPhone (Safari comme application Capacitor), l'ouverture du clavier ne
+   * redimensionne pas la page : une feuille collée en bas passait sous le clavier et sous la barre du navigateur. On
+   * mesure donc le viewport visuel et la feuille s'y cale (variables CSS --vvh et --vvt).
+   */
+  private readonly majViewport = (): void => {
+    const vv = window.visualViewport;
+    const racine = document.documentElement.style;
+    racine.setProperty('--vvh', (vv?.height ?? window.innerHeight) + 'px');
+    racine.setProperty('--vvt', (vv?.offsetTop ?? 0) + 'px');
+  };
+
   ngOnInit(): void {
+    this.majViewport();
+    window.visualViewport?.addEventListener('resize', this.majViewport);
+    window.visualViewport?.addEventListener('scroll', this.majViewport);
+    window.addEventListener('resize', this.majViewport);
     this.matchId = Number(this.route.snapshot.paramMap.get('matchId'));
     this.scribe.set(this.route.snapshot.data['scribe'] === true);
     this.chargerChrono();
@@ -136,7 +152,14 @@ export class MatchDirectComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void { if (this.horloge) clearInterval(this.horloge); }
+  ngOnDestroy(): void {
+    if (this.horloge) clearInterval(this.horloge);
+    window.visualViewport?.removeEventListener('resize', this.majViewport);
+    window.visualViewport?.removeEventListener('scroll', this.majViewport);
+    window.removeEventListener('resize', this.majViewport);
+    document.documentElement.style.removeProperty('--vvh');
+    document.documentElement.style.removeProperty('--vvt');
+  }
 
   /**
    * Match déjà saisi à la main (buts, passes, score) : le serveur le reprend sous forme d'événements sans minute, qu'on peut
