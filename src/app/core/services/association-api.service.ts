@@ -19,7 +19,7 @@ export interface EvenementAdminDTO {
 
 export interface AssociationConfigDTO {
   groupeId: number; groupeNom: string; devise: string; active: boolean;
-  presentation?: string | null; qg: QgDTO; vitrine: VitrineDTO;
+  presentation?: string | null; qg: QgDTO; vitrine: VitrineDTO; couvertureUrl?: string | null;
 }
 
 export interface NiveauAdhesionDTO {
@@ -78,6 +78,7 @@ export interface PresentationDTO {
   prochainsMatchs: { date: string; heure?: string | null; type: string; equipe1: string; equipe2: string; lieu?: string | null }[];
   derniersResultats: { date: string; type: string; equipe1: string; equipe2: string; score1: number; score2: number; gagnant: number }[];
   evenements: { id: number; nom: string; type?: string | null; date: string; description?: string | null }[];
+  couvertureUrl?: string | null; photos: string[]; membres: number; matchsJoues: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -90,7 +91,7 @@ export class AssociationApiService {
   // ── Gestion ──────────────────────────────────────────────
   config(g: number): Observable<AssociationConfigDTO> { return this.http.get<AssociationConfigDTO>(`${this.admin(g)}/config`); }
 
-  modifierConfig(g: number, dto: { active?: boolean; presentation?: string | null; qg?: QgDTO; vitrine?: VitrineDTO }): Observable<AssociationConfigDTO> {
+  modifierConfig(g: number, dto: { active?: boolean; presentation?: string | null; qg?: QgDTO; vitrine?: VitrineDTO; couvertureUrl?: string | null }): Observable<AssociationConfigDTO> {
     return this.http.put<AssociationConfigDTO>(`${this.admin(g)}/config`, dto);
   }
 

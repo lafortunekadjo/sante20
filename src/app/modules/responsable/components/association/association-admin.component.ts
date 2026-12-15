@@ -91,6 +91,7 @@ export class AssociationAdminComponent implements OnInit {
   vitrine: VitrineDTO = { matchs: true, resultats: true, evenements: true };
   evenements = signal<EvenementAdminDTO[]>([]);
   presentation = '';
+  couverture = '';
 
   ngOnInit(): void {
     this.groupeService.getGroupeConn().subscribe({
@@ -121,6 +122,7 @@ export class AssociationAdminComponent implements OnInit {
         this.qg = { ...c.qg };
         this.vitrine = { ...c.vitrine };
         this.presentation = c.presentation ?? '';
+        this.couverture = c.couvertureUrl ?? '';
         this.loading.set(false);
         if (c.active) this.chargerDonnees();
       },
@@ -164,7 +166,7 @@ export class AssociationAdminComponent implements OnInit {
 
   enregistrerQg(): void {
     this.saving.set(true);
-    this.api.modifierConfig(this.g, { presentation: this.presentation, qg: this.qg }).subscribe({
+    this.api.modifierConfig(this.g, { presentation: this.presentation, qg: this.qg, couvertureUrl: this.couverture }).subscribe({
       next: c => { this.saving.set(false); this.config.set(c); this.annoncer('QG enregistré.'); },
       error: e => { this.saving.set(false); this.erreur.set(this.msg(e, 'Enregistrement impossible.')); }
     });

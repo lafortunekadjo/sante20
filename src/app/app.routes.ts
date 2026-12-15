@@ -123,6 +123,17 @@ import { UserMergeComponent } from "./modules/shared/components/user-merge/user-
 
 export const routes: Routes = [
 
+  // Pages publiques de l'association : plein écran, sans la barre ni le menu de l'application, faites pour être partagées
+  {
+  path: 'verifier-adhesion/:code',
+  loadComponent: () => import('./modules/association/verifier-adhesion/verifier-adhesion.component').then(m => m.VerifierAdhesionComponent)
+},
+{
+  path: 'association/:groupeId',
+  loadComponent: () => import('./modules/association/association-publique/association-publique.component').then(m => m.AssociationPubliqueComponent)
+},
+
+
   // { path: 'generator', component: QrGeneratorComponent },
   // { path: 'dashboard', component: QrDashboardComponent },
 
@@ -163,15 +174,6 @@ export const routes: Routes = [
 {
   path: 'verifier/:code',
   loadComponent: () => import('./modules/competition/components/verifier-feuille/verifier-feuille.component').then(m => m.VerifierFeuilleComponent)
-},
-// Association sportive : pages publiques (scan d'une carte, page du QG), sans compte
-{
-  path: 'verifier-adhesion/:code',
-  loadComponent: () => import('./modules/association/verifier-adhesion/verifier-adhesion.component').then(m => m.VerifierAdhesionComponent)
-},
-{
-  path: 'association/:groupeId',
-  loadComponent: () => import('./modules/association/association-publique/association-publique.component').then(m => m.AssociationPubliqueComponent)
 },
 {
   path: 'pilote',

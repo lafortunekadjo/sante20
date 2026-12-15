@@ -1,10 +1,10 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { AssociationApiService, PresentationDTO } from '../../../core/services/association-api.service';
 
-/** Vitrine publique d'une association : matchs à venir, résultats, événements choisis, QG, cartes d'adhésion, partenaires. */
+/** Vitrine publique d'une association : couverture, chiffres clés, matchs, résultats, photos, événements, QG, cartes, partenaires. */
 @Component({
   selector: 'app-association-publique',
   standalone: true,
@@ -16,11 +16,16 @@ export class AssociationPubliqueComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private api = inject(AssociationApiService);
 
+  /** Au-delà de ce nombre de caractères, la présentation est repliée avec « Lire la suite ». */
+  private static readonly TEXTE_COURT = 170;
+
   page = signal<PresentationDTO | null>(null);
   chargement = signal(true);
   introuvable = signal(false);
   copie = signal(false);
   actif = signal('');
+  lire = signal(false);
+  photoOuverte = signal<number | null>(null);
 
   /** Rubriques réellement présentes sur la page, pour la barre de navigation. */
   rubriques = computed(() => {
@@ -29,6 +34,7 @@ export class AssociationPubliqueComponent implements OnInit {
     const r: { id: string; label: string }[] = [];
     if (p.prochainsMatchs.length) r.push({ id: 'matchs', label: 'Matchs' });
     if (p.derniersResultats.length) r.push({ id: 'resultats', label: 'Résultats' });
+    if (p.photos.length) r.push({ id: 'photos', label: 'Photos' });
     if (p.evenements.length) r.push({ id: 'evenements', label: 'Événements' });
     if (this.aUnQg(p)) r.push({ id: 'qg', label: 'QG' });
     if (p.niveaux.length) r.push({ id: 'cartes', label: 'Adhérer' });
@@ -36,17 +42,42 @@ export class AssociationPubliqueComponent implements OnInit {
     return r;
   });
 
+  /** Chiffres clés : seulement ceux qui ont une valeur, pour ne jamais afficher un « 0 » peu flatteur. */
+  chiffres = computed(() => {
+    const p = this.page();
+    if (!p) return [];
+    return [
+      { valeur: p.membres, label: 'membres', icone: 'groups' },
+      { valeur: p.matchsJoues, label: 'matchs joués', icone: 'sports_soccer' },
+      { valeur: p.adherents, label: 'adhérents', icone: 'badge' }
+    ].filter(c => c.valeur > 0);
+  });
+
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('groupeId'));
     this.api.presentation(id).subscribe({
-      next: p => { this.page.set(p); this.chargement.set(false); },
+      next: p => { this.page.set(p); this.chargement.set(false); document.title = p.nom; },
       error: () => { this.introuvable.set(true); this.chargement.set(false); }
     });
   }
 
+  @HostListener('document:keydown.escape')
+  fermerPhoto(): void { this.photoOuverte.set(null); }
+
+  texteLong(p: PresentationDTO): boolean { return (p.presentation?.length ?? 0) > AssociationPubliqueComponent.TEXTE_COURT; }
+
   aller(id: string): void {
     this.actif.set(id);
     document.getElementById('ap-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  ouvrirPhoto(i: number): void { this.photoOuverte.set(i); }
+
+  photoSuivante(delta: number): void {
+    const p = this.page();
+    const i = this.photoOuverte();
+    if (!p || i == null) return;
+    this.photoOuverte.set((i + delta + p.photos.length) % p.photos.length);
   }
 
   duree(mois: number): string { return mois === 12 ? 'par an' : mois === 1 ? 'par mois' : `pour ${mois} mois`; }

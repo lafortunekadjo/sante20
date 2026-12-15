@@ -10,26 +10,36 @@
 
   <ng-container *ngIf="page() as p">
 
-    <!-- ── En-tête : identité, repères, actions ─────────── -->
-    <header class="ap-hero">
-      <img *ngIf="p.logoUrl" class="ap-logo" [src]="p.logoUrl" [alt]="p.nom"/>
-      <h1>{{ p.nom }}</h1>
-      <p class="ap-intro" *ngIf="p.presentation">{{ p.presentation }}</p>
+    <!-- ── Couverture, identité ─────────────────────────── -->
+    <header class="ap-hero" [class.ap-hero--image]="p.couvertureUrl" [style.background-image]="p.couvertureUrl ? 'url(' + p.couvertureUrl + ')' : null">
+      <div class="ap-hero__voile"></div>
+      <div class="ap-hero__contenu">
+        <img *ngIf="p.logoUrl" class="ap-logo" [src]="p.logoUrl" [alt]="p.nom"/>
+        <h1>{{ p.nom }}</h1>
 
-      <ul class="ap-reperes">
-        <li *ngIf="p.adherents > 0"><mat-icon>groups</mat-icon> {{ p.adherents }} adhérent{{ p.adherents > 1 ? 's' : '' }}</li>
-        <li *ngIf="p.prochainsMatchs.length"><mat-icon>sports_soccer</mat-icon>
-          Prochain match : {{ echeance(p.prochainsMatchs[0].date) || (p.prochainsMatchs[0].date | date:'d MMM':'':'fr') }}</li>
-        <li *ngIf="p.qg.adresse"><mat-icon>location_on</mat-icon> {{ p.qg.adresse }}</li>
-      </ul>
+        <div class="ap-intro" *ngIf="p.presentation">
+          <p [class.ap-intro--replie]="texteLong(p) && !lire()">{{ p.presentation }}</p>
+          <button *ngIf="texteLong(p)" class="ap-lien" (click)="lire.set(!lire())">{{ lire() ? 'Réduire' : 'Lire la suite' }}</button>
+        </div>
 
-      <div class="ap-actions">
-        <button class="ap-btn" (click)="partager()"><mat-icon>share</mat-icon> {{ copie() ? 'Lien copié' : 'Partager' }}</button>
-        <button class="ap-btn ap-btn--clair" *ngIf="p.niveaux.length" (click)="aller('cartes')"><mat-icon>badge</mat-icon> Adhérer</button>
+        <ul class="ap-reperes">
+          <li *ngIf="p.prochainsMatchs.length"><mat-icon>sports_soccer</mat-icon>
+            Prochain match : {{ echeance(p.prochainsMatchs[0].date) || (p.prochainsMatchs[0].date | date:'d MMM':'':'fr') }}</li>
+          <li *ngIf="p.qg.adresse"><mat-icon>location_on</mat-icon> {{ p.qg.adresse }}</li>
+        </ul>
       </div>
     </header>
 
-    <!-- ── Navigation par rubriques, collée en haut en défilant ── -->
+    <!-- ── Chiffres clés, posés à cheval sur la couverture ─ -->
+    <section class="ap-chiffres" *ngIf="chiffres().length" aria-label="Chiffres clés">
+      <div class="ap-chiffre" *ngFor="let c of chiffres()">
+        <mat-icon>{{ c.icone }}</mat-icon>
+        <strong>{{ c.valeur }}</strong>
+        <span>{{ c.label }}</span>
+      </div>
+    </section>
+
+    <!-- ── Navigation collée en haut du téléphone ─────────── -->
     <nav class="ap-nav" *ngIf="rubriques().length > 1" aria-label="Rubriques">
       <button *ngFor="let r of rubriques()" [class.actif]="actif() === r.id" (click)="aller(r.id)">{{ r.label }}</button>
     </nav>
@@ -42,7 +52,7 @@
         <span class="ap-prochain__quand">{{ echeance(p.prochainsMatchs[0].date) || 'À venir' }}</span>
         <div class="ap-prochain__equipes">
           <strong>{{ p.prochainsMatchs[0].equipe1 }}</strong>
-          <em>vs</em>
+          <em>VS</em>
           <strong>{{ p.prochainsMatchs[0].equipe2 }}</strong>
         </div>
         <p class="ap-prochain__infos">
@@ -79,6 +89,16 @@
       </ul>
     </section>
 
+    <!-- ── Photos des derniers matchs ───────────────────── -->
+    <section class="ap-section" id="ap-photos" *ngIf="p.photos.length">
+      <h2><mat-icon>photo_library</mat-icon> Moments forts</h2>
+      <div class="ap-photos">
+        <button *ngFor="let ph of p.photos; let i = index" class="ap-photo" (click)="ouvrirPhoto(i)" [attr.aria-label]="'Voir la photo ' + (i + 1)">
+          <img [src]="ph" alt="" loading="lazy"/>
+        </button>
+      </div>
+    </section>
+
     <!-- ── Événements publiés par l'association ─────────── -->
     <section class="ap-section" id="ap-evenements" *ngIf="p.evenements.length">
       <h2><mat-icon>celebration</mat-icon> Événements</h2>
@@ -97,7 +117,7 @@
     <section class="ap-section" id="ap-qg" *ngIf="aUnQg(p)">
       <h2><mat-icon>location_on</mat-icon> Notre QG</h2>
       <div class="ap-qg">
-        <img *ngIf="p.qg.photoUrl" [src]="p.qg.photoUrl" alt="QG"/>
+        <img *ngIf="p.qg.photoUrl" [src]="p.qg.photoUrl" alt="QG" loading="lazy"/>
         <div class="ap-qg__infos">
           <h3 *ngIf="p.qg.nom">{{ p.qg.nom }}</h3>
           <p *ngIf="p.qg.description">{{ p.qg.description }}</p>
@@ -138,5 +158,22 @@
     </section>
 
     <footer>My2-0 · Ton 2-0 partout avec toi</footer>
+
+    <!-- ── Barre d'actions fixe en bas : toujours sous le pouce ── -->
+    <div class="ap-barre">
+      <button class="ap-barre__btn" (click)="partager()"><mat-icon>share</mat-icon><span>{{ copie() ? 'Lien copié' : 'Partager' }}</span></button>
+      <button class="ap-barre__btn ap-barre__btn--principal" *ngIf="p.niveaux.length" (click)="aller('cartes')"><mat-icon>badge</mat-icon><span>Adhérer</span></button>
+      <a class="ap-barre__btn" *ngIf="itineraire(p) as lien" [href]="lien" target="_blank" rel="noopener"><mat-icon>directions</mat-icon><span>Y aller</span></a>
+    </div>
+
+    <!-- ── Photo en grand ───────────────────────────────── -->
+    <div class="ap-visionneuse" *ngIf="photoOuverte() !== null" (click)="fermerPhoto()" role="dialog" aria-modal="true">
+      <img [src]="p.photos[photoOuverte()!]" alt="" (click)="$event.stopPropagation()"/>
+      <button class="ap-visionneuse__x" (click)="fermerPhoto()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+      <ng-container *ngIf="p.photos.length > 1">
+        <button class="ap-visionneuse__nav ap-visionneuse__nav--g" (click)="$event.stopPropagation(); photoSuivante(-1)" aria-label="Précédente"><mat-icon>chevron_left</mat-icon></button>
+        <button class="ap-visionneuse__nav ap-visionneuse__nav--d" (click)="$event.stopPropagation(); photoSuivante(1)" aria-label="Suivante"><mat-icon>chevron_right</mat-icon></button>
+      </ng-container>
+    </div>
   </ng-container>
 </main>
