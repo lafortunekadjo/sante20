@@ -149,6 +149,11 @@ export class HomeComponent implements OnInit {
     this.router.navigate(['/login']);
   }
 
+  /** Visiteur : l'inscription d'abord (elle connecte puis ouvre l'assistant) ; connecté : « Créer un groupe », qui ouvre l'assistant s'il n'a pas de 2-0. */
+  navigateToCreateGroup(): void {
+    this.router.navigate([this.isLoggedIn ? '/creategroup' : '/signup']);
+  }
+
   navigateToRegister(): void {
     this.router.navigate(['/signup']);
   }

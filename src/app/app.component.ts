@@ -36,6 +36,11 @@ export class AppComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
 
+  /** Vrai quand un changement de page dure plus de 150 ms : une barre de chargement s'affiche tout en haut. */
+  navigationEnCours = false;
+  private minuteurBarre: ReturnType<typeof setTimeout> | null = null;
+  private pageAffichee = '';
+
   constructor(
     private router:                  Router,
     private authService:             AuthService,
@@ -169,15 +174,42 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   // ── Navigation logger (debug) ─────────────────────────────
+  private finNavigation(): void {
+    if (this.minuteurBarre) { clearTimeout(this.minuteurBarre); this.minuteurBarre = null; }
+    this.navigationEnCours = false;
+  }
+
+  /** Une nouvelle page s'ouvre en haut : le défilement de la page précédente ne doit pas être gardé (les filtres de la même page, si). */
+  private remonterEnHaut(url: string): void {
+    const page = url.split('?')[0].split('#')[0];
+    if (page === this.pageAffichee) return;
+    this.pageAffichee = page;
+    setTimeout(() => {
+      let el: HTMLElement | null = document.querySelector('.page-content');
+      while (el) {
+        if (el.scrollTop > 0) el.scrollTop = 0;
+        el = el.parentElement;
+      }
+      window.scrollTo(0, 0);
+    }, 0);
+  }
+
   private initNavigationLogger(): void {
     this.router.events
       .pipe(takeUntil(this.destroy$))
       .subscribe(event => {
         if (event instanceof NavigationStart) {
           console.log('🔄 NAV START:', event.url);
+          // un appui doit toujours produire un signe visible, même quand la page met du temps à répondre
+          this.minuteurBarre ??= setTimeout(() => { this.navigationEnCours = true; }, 150);
         } else if (event instanceof NavigationEnd) {
           console.log('✅ NAV END:', event.url);
-        } else if (event instanceof NavigationCancel) {
+          this.finNavigation();
+          this.remonterEnHaut(event.urlAfterRedirects);
+        } else if (event instanceof NavigationCancel || event instanceof NavigationError) {
+          this.finNavigation();
+        }
+        if (event instanceof NavigationCancel) {
           console.warn('⚠️ NAV CANCELLED:', event.url, event);
             console.trace('Stack trace NavigationCancel');
         } else if (event instanceof NavigationError) {

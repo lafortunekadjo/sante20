@@ -132,15 +132,13 @@ export class SignupComponent implements OnInit {
  
   this.authService.addUser(signupData).subscribe({
     next: (response) => {
-      this.isLoading = false;
       if (response.success) {
         localStorage.removeItem('my20_ref_code');
-        this.snackBar.open(t('ui.ts_inscription_reussie_vous_pouvez__cf17'), 'OK', {
-          duration: 5000, panelClass: 'success-snackbar'
-        });
-        const queryParams: any = {};
-        if (this.returnUrl) queryParams['returnUrl'] = this.returnUrl;
-        this.router.navigate(['/login'], { queryParams });
+        // On connecte tout de suite avec ce qui vient d'être saisi : pas de page de connexion à retaper.
+        // Si la connexion échoue, handleSignupSuccess renvoie vers /login avec un message.
+        this.handleSignupSuccess(response);
+      } else {
+        this.isLoading = false;
       }
     },
     error: (err) => {

@@ -109,6 +109,7 @@ import { ConcoursAdminComponent } from "./modules/jeu/concoursadmin/concoursadmi
 import { ConcoursLiveComponent } from "./modules/jeu/concours-live/concours-live.component";
 import { responsableGuard } from "./core/guards/responsable.guard";
 import { AuthenticatedGuard } from "./core/guards/authenticated.guard";
+import { CreerGroupeGuard } from "./core/guards/creer-groupe.guard";
 import { UserMergeComponent } from "./modules/shared/components/user-merge/user-merge.component";
 
 //import { CaisseComponent } from "./modules/responsable/components/caisses/caisse.component";
@@ -399,6 +400,7 @@ export const routes: Routes = [
       {
         path: 'creategroup',
         component: UserGroupRegisterComponent,
+        canActivate: [CreerGroupeGuard],
       },
        {
         path: 'joingroup',

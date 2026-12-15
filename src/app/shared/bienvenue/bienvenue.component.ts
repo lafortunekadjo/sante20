@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -101,7 +101,7 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
         <!-- ── 2. jour et heure ── -->
         <section *ngIf="etape === 'quand'">
           <h1>Quand jouez-vous ?</h1>
-          <p class="bv-sous">Facultatif. Ça préremplit la création de tes matchs.</p>
+          <p class="bv-sous">Facultatif. Choisis ton jour principal : ça préremplit la création de tes matchs.</p>
           <div class="bv-jours">
             <button type="button" *ngFor="let j of jours" [class.on]="jour === j" (click)="jour = jour === j ? '' : j">{{ j.substring(0, 3) }}</button>
           </div>
@@ -336,12 +336,16 @@ export class BienvenueComponent {
 
   constructor(
     public router: Router,
+    private route: ActivatedRoute,
     private auth: AuthService,
     private groupes: GroupeService,
     private groupeContext: GroupeContextService,
     private invitations: InvitationService,
     private snackBar: MatSnackBar
-  ) {}
+  ) {
+    // Arrivée depuis « Créer un groupe » : on commence directement par le nom, sans repasser par le choix
+    if (this.route.snapshot.queryParamMap.get('creer')) this.etape = 'nom';
+  }
 
   /** 0, 1, 2 pendant la création (points de progression) ; -1 ailleurs. */
   get indexCreation(): number { return ({ nom: 0, quand: 1, equipes: 2, cartons: 3 } as Record<string, number>)[this.etape] ?? -1; }
