@@ -4,13 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { GroupeService } from '../../../../core/services/groupe.service';
 import {
-  AdherentDTO, AssociationApiService, AssociationConfigDTO, AssociationRecapDTO, CarteDTO, MembreChoixDTO,
-  NiveauAdhesionDTO, QgDTO, StatutCarteEffectif
+  AdherentDTO, AssociationApiService, AssociationConfigDTO, AssociationRecapDTO, CarteDTO, EvenementAdminDTO, MembreChoixDTO,
+  NiveauAdhesionDTO, QgDTO, StatutCarteEffectif, VitrineDTO
 } from '../../../../core/services/association-api.service';
 import { ModePaiementSponsor } from '../../../../core/services/competition/sponsoring-api.service';
 import { TabSponsorsComponent } from '../../../competition/components/tab-sponsors/tab-sponsors.component';
 
-type Onglet = 'apercu' | 'niveaux' | 'adherents' | 'sponsors' | 'qg';
+type Onglet = 'apercu' | 'niveaux' | 'adherents' | 'sponsors' | 'vitrine' | 'qg';
 
 interface FormNiveau {
   id: number | null; nom: string; description: string; prix: number; dureeMois: number; couleur: string;
@@ -60,6 +60,7 @@ export class AssociationAdminComponent implements OnInit {
     { key: 'niveaux',   label: 'Niveaux',    icone: 'workspace_premium' },
     { key: 'adherents', label: 'Adhérents',  icone: 'badge' },
     { key: 'sponsors',  label: 'Sponsors',   icone: 'handshake' },
+    { key: 'vitrine',   label: 'Vitrine',    icone: 'storefront' },
     { key: 'qg',        label: 'QG',         icone: 'location_on' }
   ];
 
@@ -87,6 +88,8 @@ export class AssociationAdminComponent implements OnInit {
   paiement = { montant: null as number | null, date: this.aujourdhui(), mode: 'ESPECES' as ModePaiementSponsor, commentaire: '' };
 
   qg: QgDTO = {};
+  vitrine: VitrineDTO = { matchs: true, resultats: true, evenements: true };
+  evenements = signal<EvenementAdminDTO[]>([]);
   presentation = '';
 
   ngOnInit(): void {
@@ -116,6 +119,7 @@ export class AssociationAdminComponent implements OnInit {
       next: c => {
         this.config.set(c);
         this.qg = { ...c.qg };
+        this.vitrine = { ...c.vitrine };
         this.presentation = c.presentation ?? '';
         this.loading.set(false);
         if (c.active) this.chargerDonnees();
@@ -127,6 +131,7 @@ export class AssociationAdminComponent implements OnInit {
   private chargerDonnees(): void {
     this.api.recap(this.g).subscribe(r => this.recap.set(r));
     this.api.niveaux(this.g).subscribe(n => this.niveaux.set(n));
+    this.api.evenements(this.g).subscribe({ next: e => this.evenements.set(e), error: () => this.evenements.set([]) });
     this.chargerAdherents();
     this.api.membres(this.g).subscribe({ next: m => this.membres.set(m), error: () => this.membres.set([]) });
   }
@@ -162,6 +167,21 @@ export class AssociationAdminComponent implements OnInit {
     this.api.modifierConfig(this.g, { presentation: this.presentation, qg: this.qg }).subscribe({
       next: c => { this.saving.set(false); this.config.set(c); this.annoncer('QG enregistré.'); },
       error: e => { this.saving.set(false); this.erreur.set(this.msg(e, 'Enregistrement impossible.')); }
+    });
+  }
+
+  /** Chaque interrupteur s'applique tout de suite : pas de bouton « enregistrer » à oublier. */
+  enregistrerVitrine(): void {
+    this.api.modifierConfig(this.g, { vitrine: this.vitrine }).subscribe({
+      next: c => { this.config.set(c); this.annoncer('Vitrine mise à jour.'); },
+      error: e => this.erreur.set(this.msg(e, 'Enregistrement impossible.'))
+    });
+  }
+
+  basculerEvenement(e: EvenementAdminDTO): void {
+    this.api.publierEvenement(this.g, e.id, !e.publie).subscribe({
+      next: l => { this.evenements.set(l); this.annoncer(e.publie ? 'Événement retiré de la vitrine.' : 'Événement publié sur la vitrine.'); },
+      error: err => this.erreur.set(this.msg(err, 'Publication impossible.'))
     });
   }
 

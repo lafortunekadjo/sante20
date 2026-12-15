@@ -1,10 +1,10 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { AssociationApiService, PresentationDTO } from '../../../core/services/association-api.service';
 
-/** Page publique d'une association : présentation, QG, niveaux de carte avec leurs avantages, sponsors. */
+/** Vitrine publique d'une association : matchs à venir, résultats, événements choisis, QG, cartes d'adhésion, partenaires. */
 @Component({
   selector: 'app-association-publique',
   standalone: true,
@@ -20,6 +20,21 @@ export class AssociationPubliqueComponent implements OnInit {
   chargement = signal(true);
   introuvable = signal(false);
   copie = signal(false);
+  actif = signal('');
+
+  /** Rubriques réellement présentes sur la page, pour la barre de navigation. */
+  rubriques = computed(() => {
+    const p = this.page();
+    if (!p) return [];
+    const r: { id: string; label: string }[] = [];
+    if (p.prochainsMatchs.length) r.push({ id: 'matchs', label: 'Matchs' });
+    if (p.derniersResultats.length) r.push({ id: 'resultats', label: 'Résultats' });
+    if (p.evenements.length) r.push({ id: 'evenements', label: 'Événements' });
+    if (this.aUnQg(p)) r.push({ id: 'qg', label: 'QG' });
+    if (p.niveaux.length) r.push({ id: 'cartes', label: 'Adhérer' });
+    if (p.sponsors.length) r.push({ id: 'partenaires', label: 'Partenaires' });
+    return r;
+  });
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('groupeId'));
@@ -29,7 +44,19 @@ export class AssociationPubliqueComponent implements OnInit {
     });
   }
 
+  aller(id: string): void {
+    this.actif.set(id);
+    document.getElementById('ap-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   duree(mois: number): string { return mois === 12 ? 'par an' : mois === 1 ? 'par mois' : `pour ${mois} mois`; }
+
+  /** « Aujourd'hui », « Demain », « Dans 5 jours » : plus parlant qu'une date pour un match proche. */
+  echeance(date: string): string {
+    const d = new Date(date + 'T00:00:00');
+    const n = Math.round((d.getTime() - new Date(new Date().toDateString()).getTime()) / 86_400_000);
+    return n <= 0 ? 'Aujourd\'hui' : n === 1 ? 'Demain' : n < 8 ? `Dans ${n} jours` : '';
+  }
 
   itineraire(p: PresentationDTO): string | null {
     const q = p.qg;

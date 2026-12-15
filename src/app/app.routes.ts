@@ -811,6 +811,11 @@ export const routes: Routes = [
             component: GroupeConfigComponent,
             canActivate: [MenuGuard]
           },
+          // Amical contre un autre groupe My2-0 : chaque groupe gère son côté de la feuille
+          {
+            path: 'amical/:matchId',
+            loadComponent: () => import('./modules/responsable/components/amical-cote/amical-cote.component').then(m => m.AmicalCoteComponent)
+          },
           // Association sportive du 2-0 : cartes d'adhésion, niveaux, sponsors, QG
           {
             path: 'association',

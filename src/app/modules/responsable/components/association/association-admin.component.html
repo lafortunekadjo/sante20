@@ -173,6 +173,56 @@
         <app-tab-sponsors [groupeId]="groupeId()!"></app-tab-sponsors>
       </section>
 
+      <!-- ══ VITRINE : ce que la page publique montre ══ -->
+      <section *ngIf="onglet() === 'vitrine'" class="as-section">
+        <div class="as-bloc">
+          <h3>Ce que la page publique affiche</h3>
+          <p>La page de l'association est ta vitrine. Choisis les rubriques à montrer ; elles se mettent à jour toutes seules.</p>
+          <label class="as-interrupteur">
+            <input type="checkbox" [(ngModel)]="vitrine.matchs" (ngModelChange)="enregistrerVitrine()"/>
+            <span><strong>Prochains matchs</strong><small>Les cinq prochains matchs du calendrier (hors matchs annulés)</small></span>
+          </label>
+          <label class="as-interrupteur">
+            <input type="checkbox" [(ngModel)]="vitrine.resultats" (ngModelChange)="enregistrerVitrine()"/>
+            <span><strong>Derniers résultats</strong><small>Les cinq derniers matchs joués, une fois leur feuille validée</small></span>
+          </label>
+          <label class="as-interrupteur">
+            <input type="checkbox" [(ngModel)]="vitrine.evenements" (ngModelChange)="enregistrerVitrine()"/>
+            <span><strong>Événements</strong><small>Seulement ceux que tu publies ci-dessous</small></span>
+          </label>
+        </div>
+
+        <div class="as-bloc">
+          <h3>Événements à publier</h3>
+          <p>Rien n'est publié sans ton choix. Seuls le titre, la date et la description apparaissent, jamais les collectes ni le membre concerné. Les événements douloureux ne se publient pas.</p>
+          <p class="as-discret" *ngIf="!evenements().length">Aucun événement à venir. Crée-les depuis la section Événements du groupe.</p>
+          <div class="as-evt" *ngFor="let e of evenements()" [class.as-evt--publie]="e.publie">
+            <span class="as-evt__date"><strong>{{ e.date | date:'d' }}</strong>{{ e.date | date:'MMM' }}</span>
+            <span class="as-evt__texte">
+              <strong>{{ e.nom }}</strong>
+              <small>{{ e.type || 'Événement' }}<ng-container *ngIf="e.description"> · {{ e.description }}</ng-container></small>
+            </span>
+            <button class="as-btn" [class.as-btn--principal]="e.publie" [disabled]="!e.publiable" (click)="basculerEvenement(e)"
+                    [attr.aria-pressed]="e.publie">
+              <mat-icon>{{ e.publie ? 'visibility' : 'visibility_off' }}</mat-icon>
+              {{ !e.publiable ? 'Non publiable' : e.publie ? 'Publié' : 'Publier' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="as-bloc as-partage">
+          <div>
+            <h3>Voir le résultat</h3>
+            <p>Ouvre la page telle que le public la voit, sur ton téléphone de préférence.</p>
+            <code>{{ lienAssociation() }}</code>
+          </div>
+          <div class="as-actions">
+            <a class="as-btn as-btn--principal" [href]="lienAssociation()" target="_blank" rel="noopener"><mat-icon>open_in_new</mat-icon> Ouvrir la page</a>
+            <button class="as-btn" (click)="partagerAssociation()"><mat-icon>share</mat-icon> Partager</button>
+          </div>
+        </div>
+      </section>
+
       <!-- ══ QG ══ -->
       <section *ngIf="onglet() === 'qg'" class="as-section">
         <div class="as-bloc">

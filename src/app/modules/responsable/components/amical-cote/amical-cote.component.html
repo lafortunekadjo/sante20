@@ -1,0 +1,100 @@
+<div class="ac-page">
+
+  <header class="ac-entete" *ngIf="etat() as e">
+    <a class="ac-retour" routerLink="/responsable/dashboard" aria-label="Retour"><mat-icon>arrow_back</mat-icon></a>
+    <div>
+      <h1>Match amical</h1>
+      <p>{{ e.groupeCreateur }} <span>contre</span> {{ e.groupeAdverse }}</p>
+    </div>
+  </header>
+
+  <div class="ac-chargement" *ngIf="chargement()">Chargement…</div>
+  <div class="ac-alerte" *ngIf="erreur()" role="alert"><mat-icon>error_outline</mat-icon> {{ erreur() }}</div>
+  <div class="ac-info" *ngIf="info()" role="status"><mat-icon>check_circle</mat-icon> {{ info() }}</div>
+
+  <ng-container *ngIf="etat() as e">
+
+    <!-- Score officiel : celui du groupe créateur -->
+    <section class="ac-score">
+      <div><span>{{ e.groupeCreateur }}</span><strong>{{ e.scoreOfficielCreateur }}</strong></div>
+      <em>–</em>
+      <div><strong>{{ e.scoreOfficielAdverse }}</strong><span>{{ e.groupeAdverse }}</span></div>
+      <p>Score officiel, géré par {{ e.groupeCreateur }} · feuille {{ e.statutFiche === 'VALIDEE' ? 'validée' : 'en cours' }}</p>
+    </section>
+
+    <!-- Écart de score : jamais de modification silencieuse du résultat -->
+    <section class="ac-ecart" *ngIf="e.ecartStatut">
+      <mat-icon>balance</mat-icon>
+      <div>
+        <strong>Écart de score</strong>
+        <p *ngIf="e.peutDecider">
+          {{ e.groupeAdverse }} a saisi <b>{{ e.ecartPropose }}</b> but(s) pour son équipe, le score officiel en compte
+          <b>{{ e.scoreOfficielAdverse }}</b>. {{ e.ecartStatut === 'CONTESTE' ? 'Vous avez contesté cet écart.' : 'Acceptez la correction ou contestez-la.' }}
+        </p>
+        <p *ngIf="!e.peutDecider">
+          Vos buteurs ({{ e.ecartPropose }}) dépassent le score officiel ({{ e.scoreOfficielAdverse }}).
+          {{ e.ecartStatut === 'CONTESTE' ? e.groupeCreateur + ' a contesté : le score officiel reste inchangé.' : 'En attente de la décision de ' + e.groupeCreateur + '.' }}
+        </p>
+        <div class="ac-actions" *ngIf="e.peutDecider">
+          <button class="ac-btn ac-btn--principal" [disabled]="envoi()" (click)="accepter()"><mat-icon>check</mat-icon> Accepter ({{ e.ecartPropose }} buts)</button>
+          <button class="ac-btn" [disabled]="envoi() || e.ecartStatut === 'CONTESTE'" (click)="contester()"><mat-icon>close</mat-icon> Contester</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Actions communes aux deux groupes -->
+    <div class="ac-actions ac-actions--haut">
+      <button class="ac-btn" (click)="imprimer()"><mat-icon>print</mat-icon> Imprimer la feuille</button>
+      <button class="ac-btn ac-btn--versement" *ngIf="e.peutContreSigner" [disabled]="envoi()" (click)="contreSigner()">
+        <mat-icon>draw</mat-icon> Contre-signer
+      </button>
+    </div>
+    <p class="ac-signe" *ngIf="e.contreSigne"><mat-icon>verified</mat-icon> Contre-signée par {{ e.contreSignePar }} le {{ e.contreSigneLe | date:'dd/MM/yyyy HH:mm' }}</p>
+    <p class="ac-aide" *ngIf="e.estAdverse && !e.contreSigne && !e.peutContreSigner">
+      La contre-signature est possible une fois la feuille validée par {{ e.groupeCreateur }} et sans écart de score en attente.
+    </p>
+
+    <!-- Mon côté de la feuille (groupe adverse) -->
+    <section class="ac-cote" *ngIf="e.estAdverse">
+      <h2>Notre équipe — {{ e.groupeAdverse }}</h2>
+      <p class="ac-aide">
+        Modifier la liste de vos joueurs ne change jamais le score. Un but dont le buteur n'est pas encore dans la liste
+        est déjà compté par {{ e.groupeCreateur }} : ajoutez le joueur puis attribuez-lui le but. Si vous saisissez plus
+        de buts que le score officiel, {{ e.groupeCreateur }} sera invité à confirmer l'écart.
+      </p>
+
+      <label class="ac-recherche"><mat-icon>search</mat-icon>
+        <input type="search" [(ngModel)]="recherche" placeholder="Rechercher un joueur…" aria-label="Rechercher un joueur"/>
+      </label>
+
+      <div class="ac-resume"><b>{{ nbPresents() }}</b> joueur(s) sur la feuille · <b>{{ totalButs() }}</b> but(s) attribué(s)</div>
+
+      <article class="ac-joueur" *ngFor="let l of affichees()" [class.actif]="l.present">
+        <button class="ac-joueur__tete" (click)="basculer(l)" [attr.aria-pressed]="l.present">
+          <mat-icon>{{ l.present ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+          <span>{{ l.nom }}<small *ngIf="!l.membreId"> · invité</small></span>
+        </button>
+        <div class="ac-joueur__detail" *ngIf="l.present">
+          <label class="ac-case"><input type="checkbox" [(ngModel)]="l.aJoue"/> A joué</label>
+          <label>Buts <input type="number" min="0" [(ngModel)]="l.buts"/></label>
+          <label>Penaltis <input type="number" min="0" [(ngModel)]="l.penalti"/></label>
+          <label>Passes <input type="number" min="0" [(ngModel)]="l.passes"/></label>
+          <label>Jaunes <input type="number" min="0" [(ngModel)]="l.cartonsJaunes"/></label>
+          <label>Rouges <input type="number" min="0" [(ngModel)]="l.cartonsRouges"/></label>
+          <label>CSC <input type="number" min="0" [(ngModel)]="l.butsContreSonCamp" title="Buts contre son camp"/></label>
+          <label class="ac-case"><input type="checkbox" [(ngModel)]="l.estCapitaine"/> Capitaine</label>
+          <label class="ac-case"><input type="checkbox" [(ngModel)]="l.estGardien"/> Gardien</label>
+        </div>
+      </article>
+
+      <div class="ac-ajout">
+        <input type="text" [(ngModel)]="occasionnel" placeholder="Ajouter un invité (nom)…" aria-label="Nom d'un invité" (keyup.enter)="ajouterOccasionnel()"/>
+        <button class="ac-btn" (click)="ajouterOccasionnel()"><mat-icon>person_add</mat-icon> Ajouter</button>
+      </div>
+
+      <div class="ac-barre">
+        <button class="ac-btn ac-btn--principal ac-btn--grand" [disabled]="envoi()" (click)="enregistrer()"><mat-icon>save</mat-icon> Enregistrer notre côté</button>
+      </div>
+    </section>
+  </ng-container>
+</div>

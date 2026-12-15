@@ -10,14 +10,91 @@
 
   <ng-container *ngIf="page() as p">
 
+    <!-- ── En-tête : identité, repères, actions ─────────── -->
     <header class="ap-hero">
       <img *ngIf="p.logoUrl" class="ap-logo" [src]="p.logoUrl" [alt]="p.nom"/>
       <h1>{{ p.nom }}</h1>
-      <p *ngIf="p.presentation">{{ p.presentation }}</p>
-      <button class="ap-btn" (click)="partager()"><mat-icon>share</mat-icon> {{ copie() ? 'Lien copié' : 'Partager cette page' }}</button>
+      <p class="ap-intro" *ngIf="p.presentation">{{ p.presentation }}</p>
+
+      <ul class="ap-reperes">
+        <li *ngIf="p.adherents > 0"><mat-icon>groups</mat-icon> {{ p.adherents }} adhérent{{ p.adherents > 1 ? 's' : '' }}</li>
+        <li *ngIf="p.prochainsMatchs.length"><mat-icon>sports_soccer</mat-icon>
+          Prochain match : {{ echeance(p.prochainsMatchs[0].date) || (p.prochainsMatchs[0].date | date:'d MMM':'':'fr') }}</li>
+        <li *ngIf="p.qg.adresse"><mat-icon>location_on</mat-icon> {{ p.qg.adresse }}</li>
+      </ul>
+
+      <div class="ap-actions">
+        <button class="ap-btn" (click)="partager()"><mat-icon>share</mat-icon> {{ copie() ? 'Lien copié' : 'Partager' }}</button>
+        <button class="ap-btn ap-btn--clair" *ngIf="p.niveaux.length" (click)="aller('cartes')"><mat-icon>badge</mat-icon> Adhérer</button>
+      </div>
     </header>
 
-    <section class="ap-section" *ngIf="aUnQg(p)">
+    <!-- ── Navigation par rubriques, collée en haut en défilant ── -->
+    <nav class="ap-nav" *ngIf="rubriques().length > 1" aria-label="Rubriques">
+      <button *ngFor="let r of rubriques()" [class.actif]="actif() === r.id" (click)="aller(r.id)">{{ r.label }}</button>
+    </nav>
+
+    <!-- ── Matchs à venir ───────────────────────────────── -->
+    <section class="ap-section" id="ap-matchs" *ngIf="p.prochainsMatchs.length">
+      <h2><mat-icon>event</mat-icon> Prochains matchs</h2>
+
+      <article class="ap-prochain">
+        <span class="ap-prochain__quand">{{ echeance(p.prochainsMatchs[0].date) || 'À venir' }}</span>
+        <div class="ap-prochain__equipes">
+          <strong>{{ p.prochainsMatchs[0].equipe1 }}</strong>
+          <em>vs</em>
+          <strong>{{ p.prochainsMatchs[0].equipe2 }}</strong>
+        </div>
+        <p class="ap-prochain__infos">
+          <span><mat-icon>calendar_today</mat-icon> {{ p.prochainsMatchs[0].date | date:'EEEE d MMMM':'':'fr' }}</span>
+          <span *ngIf="p.prochainsMatchs[0].heure"><mat-icon>schedule</mat-icon> {{ p.prochainsMatchs[0].heure }}</span>
+          <span *ngIf="p.prochainsMatchs[0].lieu"><mat-icon>place</mat-icon> {{ p.prochainsMatchs[0].lieu }}</span>
+        </p>
+        <span class="ap-etiquette">{{ p.prochainsMatchs[0].type }}</span>
+      </article>
+
+      <ul class="ap-liste" *ngIf="p.prochainsMatchs.length > 1">
+        <li *ngFor="let m of p.prochainsMatchs.slice(1)">
+          <span class="ap-date"><strong>{{ m.date | date:'d':'':'fr' }}</strong>{{ m.date | date:'MMM':'':'fr' }}</span>
+          <span class="ap-ligne__texte">
+            <b>{{ m.equipe1 }} <i>vs</i> {{ m.equipe2 }}</b>
+            <small>{{ m.type }}<ng-container *ngIf="m.heure"> · {{ m.heure }}</ng-container><ng-container *ngIf="m.lieu"> · {{ m.lieu }}</ng-container></small>
+          </span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ── Derniers résultats ───────────────────────────── -->
+    <section class="ap-section" id="ap-resultats" *ngIf="p.derniersResultats.length">
+      <h2><mat-icon>emoji_events</mat-icon> Derniers résultats</h2>
+      <ul class="ap-resultats">
+        <li *ngFor="let r of p.derniersResultats">
+          <span class="ap-resultats__haut">{{ r.date | date:'EEE d MMM':'':'fr' }} · {{ r.type }}</span>
+          <div class="ap-resultats__score">
+            <span class="ap-eq" [class.gagne]="r.gagnant === 1">{{ r.equipe1 }}</span>
+            <span class="ap-pastille">{{ r.score1 }} – {{ r.score2 }}</span>
+            <span class="ap-eq ap-eq--ext" [class.gagne]="r.gagnant === 2">{{ r.equipe2 }}</span>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ── Événements publiés par l'association ─────────── -->
+    <section class="ap-section" id="ap-evenements" *ngIf="p.evenements.length">
+      <h2><mat-icon>celebration</mat-icon> Événements</h2>
+      <ul class="ap-evenements">
+        <li *ngFor="let e of p.evenements">
+          <span class="ap-date ap-date--or"><strong>{{ e.date | date:'d':'':'fr' }}</strong>{{ e.date | date:'MMM':'':'fr' }}</span>
+          <span class="ap-ligne__texte">
+            <b>{{ e.nom }}</b>
+            <small *ngIf="e.description">{{ e.description }}</small>
+          </span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ── QG ───────────────────────────────────────────── -->
+    <section class="ap-section" id="ap-qg" *ngIf="aUnQg(p)">
       <h2><mat-icon>location_on</mat-icon> Notre QG</h2>
       <div class="ap-qg">
         <img *ngIf="p.qg.photoUrl" [src]="p.qg.photoUrl" alt="QG"/>
@@ -35,8 +112,9 @@
       </div>
     </section>
 
-    <section class="ap-section" *ngIf="p.niveaux.length">
-      <h2><mat-icon>workspace_premium</mat-icon> Cartes d'adhésion</h2>
+    <!-- ── Cartes d'adhésion : défilement horizontal sur téléphone ── -->
+    <section class="ap-section" id="ap-cartes" *ngIf="p.niveaux.length">
+      <h2><mat-icon>workspace_premium</mat-icon> Adhérer</h2>
       <div class="ap-niveaux">
         <article class="ap-niveau" *ngFor="let n of p.niveaux" [style.--c]="n.couleur">
           <h3>{{ n.nom }}</h3>
@@ -45,10 +123,11 @@
           <ul><li *ngFor="let a of n.avantages"><mat-icon>check_circle</mat-icon> {{ a }}</li></ul>
         </article>
       </div>
-      <p class="ap-note">Pour adhérer, rapproche-toi d'un responsable de l'association.</p>
+      <p class="ap-note">Pour adhérer, rapproche-toi d'un responsable de l'association{{ p.qg.telephone ? ' ou appelle le ' + p.qg.telephone : '' }}.</p>
     </section>
 
-    <section class="ap-section" *ngIf="p.sponsors.length">
+    <!-- ── Partenaires ──────────────────────────────────── -->
+    <section class="ap-section" id="ap-partenaires" *ngIf="p.sponsors.length">
       <h2><mat-icon>handshake</mat-icon> Nos partenaires</h2>
       <div class="ap-sponsors">
         <div class="ap-sponsor" *ngFor="let s of p.sponsors" [class.ap-sponsor--titre]="s.niveau === 'TITRE'">
