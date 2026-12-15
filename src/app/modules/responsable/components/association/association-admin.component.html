@@ -35,7 +35,7 @@
     <ng-container *ngIf="c.active">
 
       <nav class="as-onglets" role="tablist">
-        <button *ngFor="let o of onglets" role="tab" [class.actif]="onglet() === o.key" (click)="onglet.set(o.key)">
+        <button *ngFor="let o of onglets" role="tab" [class.actif]="onglet() === o.key" (click)="choisirOnglet(o.key)">
           <mat-icon>{{ o.icone }}</mat-icon><span>{{ o.label }}</span>
         </button>
       </nav>
@@ -171,6 +171,43 @@
       <!-- ══ SPONSORS ══ -->
       <section *ngIf="onglet() === 'sponsors'" class="as-section">
         <app-tab-sponsors [groupeId]="groupeId()!"></app-tab-sponsors>
+      </section>
+
+      <!-- ══ CARTES : couleur de l'association et design ══ -->
+      <section *ngIf="onglet() === 'design'" class="as-section">
+        <div class="as-bloc">
+          <h3>Couleur de l'association</h3>
+          <p>Elle donne l'ambiance de tes cartes. La couleur de chaque niveau reste visible sur la carte (pastille, liseré, cadre de la photo), c'est elle qui distingue les niveaux.</p>
+          <div class="as-couleurs">
+            <button type="button" *ngFor="let c of couleursAsso" [style.background]="c" [class.actif]="couleurAsso === c"
+                    (click)="choisirCouleurAsso(c)" [attr.aria-label]="'Couleur ' + c"></button>
+            <label class="as-couleur-libre" title="Une autre couleur">
+              <mat-icon>colorize</mat-icon>
+              <input type="color" [ngModel]="couleurAsso || '#2563eb'" (ngModelChange)="choisirCouleurAsso($event)"/>
+            </label>
+          </div>
+          <button type="button" class="as-btn" *ngIf="couleurAsso" (click)="choisirCouleurAsso('')">
+            <mat-icon>undo</mat-icon> Reprendre la couleur du niveau
+          </button>
+        </div>
+
+        <div class="as-bloc">
+          <h3>Design de la carte</h3>
+          <p>Choisis la présentation de toutes les cartes de l'association. L'aperçu utilise une vraie carte de ton association.</p>
+          <p class="as-discret" *ngIf="apercuEnCours()">Préparation de l'aperçu…</p>
+          <div class="as-designs">
+            <button type="button" class="as-design" *ngFor="let d of designs" [class.actif]="designCarte === d.key"
+                    (click)="designCarte = d.key" [attr.aria-pressed]="designCarte === d.key">
+              <img *ngIf="apercus()[d.key] as u; else attente" [src]="u" [alt]="'Aperçu du design ' + d.label"/>
+              <ng-template #attente><span class="as-design__attente"></span></ng-template>
+              <span class="as-design__nom"><mat-icon *ngIf="designCarte === d.key">check_circle</mat-icon>{{ d.label }}</span>
+              <small>{{ d.texte }}</small>
+            </button>
+          </div>
+        </div>
+        <button class="as-btn as-btn--principal as-btn--grand" [disabled]="saving()" (click)="enregistrerDesign()">
+          <mat-icon>save</mat-icon> Enregistrer le design
+        </button>
       </section>
 
       <!-- ══ VITRINE : ce que la page publique montre ══ -->
@@ -329,6 +366,21 @@
             <label>E-mail <input type="email" [(ngModel)]="f.email"/></label>
           </div>
           <label>Notes <input type="text" [(ngModel)]="f.notes" placeholder="Visibles uniquement par les responsables"/></label>
+          <div class="as-photo" *ngIf="adherentOuvert() as ph">
+            <span class="as-photo__cadre">
+              <img *ngIf="ph.photoUrl; else initialesPhoto" [src]="ph.photoUrl" alt="Photo de l'adhérent"/>
+              <ng-template #initialesPhoto><span>{{ initiales(ph) }}</span></ng-template>
+            </span>
+            <span class="as-photo__texte">
+              <strong>Photo de la carte</strong>
+              <small>Visage bien cadré, de face. Sans photo, la carte montre ses initiales.</small>
+              <span class="as-photo__actions">
+                <label class="as-btn as-btn--principal"><mat-icon>photo_camera</mat-icon> {{ ph.photoUrl ? 'Changer' : 'Ajouter' }}
+                  <input type="file" accept="image/*" hidden (change)="envoyerPhoto(ph, $event)"/></label>
+                <button type="button" class="as-btn" *ngIf="ph.photoUrl" (click)="retirerPhoto(ph)"><mat-icon>delete_outline</mat-icon> Retirer</button>
+              </span>
+            </span>
+          </div>
           <label class="as-case" *ngIf="f.id"><input type="checkbox" [(ngModel)]="f.actif"/> Adhérent actif</label>
           <div class="as-actions">
             <button class="as-btn as-btn--principal" [disabled]="saving()" (click)="enregistrerAdherent()">

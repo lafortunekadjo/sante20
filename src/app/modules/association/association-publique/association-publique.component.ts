@@ -64,6 +64,19 @@ export class AssociationPubliqueComponent implements OnInit {
   @HostListener('document:keydown.escape')
   fermerPhoto(): void { this.photoOuverte.set(null); }
 
+  /** Teintes de la page : la couleur de l'association et sa version sombre ; sans couleur, le bleu habituel. */
+  theme = computed(() => {
+    const hex = this.page()?.couleurAssociation;
+    if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) return { asso: null, nuit: null };
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    // une teinte claire serait illisible avec du texte blanc : on la fonce
+    const f = lum > 0.5 ? 0.45 : 0.0;
+    const base = [r, g, b].map(c => Math.round(c * (1 - f)));
+    const nuit = base.map(c => Math.round(c * 0.38));
+    return { asso: 'rgb(' + base.join(',') + ')', nuit: 'rgb(' + nuit.join(',') + ')' };
+  });
+
   texteLong(p: PresentationDTO): boolean { return (p.presentation?.length ?? 0) > AssociationPubliqueComponent.TEXTE_COURT; }
 
   aller(id: string): void {

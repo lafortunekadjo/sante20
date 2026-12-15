@@ -20,7 +20,10 @@ export interface EvenementAdminDTO {
 export interface AssociationConfigDTO {
   groupeId: number; groupeNom: string; devise: string; active: boolean;
   presentation?: string | null; qg: QgDTO; vitrine: VitrineDTO; couvertureUrl?: string | null;
+  couleurAssociation?: string | null; designCarte: DesignCarte;
 }
+
+export type DesignCarte = 'CLASSIQUE' | 'MODERNE' | 'PREMIUM' | 'SPORTIF';
 
 export interface NiveauAdhesionDTO {
   id: number; nom: string; description?: string | null; prix: number; dureeMois: number; couleur: string;
@@ -68,6 +71,7 @@ export interface VerificationDTO {
   statut: string; valide: boolean; message: string; association?: string | null; logoUrl?: string | null;
   nom?: string | null; numero?: string | null; niveau?: string | null; couleur?: string | null;
   dateDebut?: string | null; dateFin?: string | null; avantages: string[]; offres: OffrePubliqueDTO[];
+  photoUrl?: string | null; couleurAssociation?: string | null;
 }
 
 export interface PresentationDTO {
@@ -78,7 +82,7 @@ export interface PresentationDTO {
   prochainsMatchs: { date: string; heure?: string | null; type: string; equipe1: string; equipe2: string; lieu?: string | null }[];
   derniersResultats: { date: string; type: string; equipe1: string; equipe2: string; score1: number; score2: number; gagnant: number }[];
   evenements: { id: number; nom: string; type?: string | null; date: string; description?: string | null }[];
-  couvertureUrl?: string | null; photos: string[]; membres: number; matchsJoues: number;
+  couvertureUrl?: string | null; photos: string[]; membres: number; matchsJoues: number; couleurAssociation?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -91,7 +95,8 @@ export class AssociationApiService {
   // ── Gestion ──────────────────────────────────────────────
   config(g: number): Observable<AssociationConfigDTO> { return this.http.get<AssociationConfigDTO>(`${this.admin(g)}/config`); }
 
-  modifierConfig(g: number, dto: { active?: boolean; presentation?: string | null; qg?: QgDTO; vitrine?: VitrineDTO; couvertureUrl?: string | null }): Observable<AssociationConfigDTO> {
+  modifierConfig(g: number, dto: { active?: boolean; presentation?: string | null; qg?: QgDTO; vitrine?: VitrineDTO; couvertureUrl?: string | null;
+    couleurAssociation?: string | null; designCarte?: DesignCarte }): Observable<AssociationConfigDTO> {
     return this.http.put<AssociationConfigDTO>(`${this.admin(g)}/config`, dto);
   }
 
@@ -115,6 +120,23 @@ export class AssociationApiService {
   creerAdherent(g: number, dto: AdherentSaveDTO): Observable<AdherentDTO> { return this.http.post<AdherentDTO>(`${this.admin(g)}/adherents`, dto); }
   modifierAdherent(g: number, id: number, dto: AdherentSaveDTO): Observable<AdherentDTO> { return this.http.put<AdherentDTO>(`${this.admin(g)}/adherents/${id}`, dto); }
   supprimerAdherent(g: number, id: number): Observable<void> { return this.http.delete<void>(`${this.admin(g)}/adherents/${id}`); }
+  /** Envoie la photo de l'adhérent (imprimée sur sa carte). */
+  televerserPhoto(g: number, id: number, fichier: File): Observable<AdherentDTO> {
+    const fd = new FormData();
+    fd.append('file', fichier);
+    return this.http.post<AdherentDTO>(this.admin(g) + '/adherents/' + id + '/photo', fd);
+  }
+  retirerPhoto(g: number, id: number): Observable<AdherentDTO> { return this.http.delete<AdherentDTO>(this.admin(g) + '/adherents/' + id + '/photo'); }
+
+  /** Aperçu d'un design de carte avec la couleur choisie (couleur : RRGGBB sans dièse). */
+  apercuCarte(g: number, design: DesignCarte, couleur: string | null, adherentId?: number | null, niveauId?: number | null): Observable<Blob> {
+    let p = new HttpParams().set('design', design);
+    if (couleur) p = p.set('couleur', couleur.replace('#', ''));
+    if (adherentId) p = p.set('adherentId', adherentId);
+    if (niveauId) p = p.set('niveauId', niveauId);
+    return this.http.get(this.admin(g) + '/carte-apercu', { params: p, responseType: 'blob' });
+  }
+
   membres(g: number): Observable<MembreChoixDTO[]> { return this.http.get<MembreChoixDTO[]>(`${this.admin(g)}/membres`); }
 
   emettreCarte(g: number, adherentId: number, niveauId: number, dateDebut?: string | null): Observable<AdherentDTO> {

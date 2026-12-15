@@ -5,12 +5,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { GroupeService } from '../../../../core/services/groupe.service';
 import {
   AdherentDTO, AssociationApiService, AssociationConfigDTO, AssociationRecapDTO, CarteDTO, EvenementAdminDTO, MembreChoixDTO,
-  NiveauAdhesionDTO, QgDTO, StatutCarteEffectif, VitrineDTO
+  DesignCarte, NiveauAdhesionDTO, QgDTO, StatutCarteEffectif, VitrineDTO
 } from '../../../../core/services/association-api.service';
 import { ModePaiementSponsor } from '../../../../core/services/competition/sponsoring-api.service';
 import { TabSponsorsComponent } from '../../../competition/components/tab-sponsors/tab-sponsors.component';
 
-type Onglet = 'apercu' | 'niveaux' | 'adherents' | 'sponsors' | 'vitrine' | 'qg';
+type Onglet = 'apercu' | 'niveaux' | 'adherents' | 'sponsors' | 'design' | 'vitrine' | 'qg';
 
 interface FormNiveau {
   id: number | null; nom: string; description: string; prix: number; dureeMois: number; couleur: string;
@@ -23,6 +23,15 @@ interface FormAdherent {
 }
 
 const COULEURS = ['#2563eb', '#7c3aed', '#db2777', '#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#0d9488', '#475569', '#111827'];
+
+const COULEURS_ASSO = ['#2563eb', '#1d4ed8', '#7c3aed', '#be185d', '#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#0f766e', '#0f172a'];
+
+const DESIGNS: { key: DesignCarte; label: string; texte: string }[] = [
+  { key: 'CLASSIQUE', label: 'Classique', texte: 'Fond clair, bandeau aux couleurs de l\'association' },
+  { key: 'MODERNE',   label: 'Moderne',   texte: 'Dégradé de la couleur de l\'association' },
+  { key: 'PREMIUM',   label: 'Premium',   texte: 'Fond sombre et filet métallique du niveau' },
+  { key: 'SPORTIF',   label: 'Sportif',   texte: 'Rayures façon maillot' }
+];
 
 const STATUTS: Record<StatutCarteEffectif, { label: string; classe: string }> = {
   VALIDE:     { label: 'Valide',        classe: 'ok' },
@@ -54,12 +63,15 @@ export class AssociationAdminComponent implements OnInit {
   private groupeService = inject(GroupeService);
 
   readonly couleurs = COULEURS;
+  readonly couleursAsso = COULEURS_ASSO;
+  readonly designs = DESIGNS;
   readonly modes = MODES;
   readonly onglets: { key: Onglet; label: string; icone: string }[] = [
     { key: 'apercu',    label: 'Aperçu',     icone: 'dashboard' },
     { key: 'niveaux',   label: 'Niveaux',    icone: 'workspace_premium' },
     { key: 'adherents', label: 'Adhérents',  icone: 'badge' },
     { key: 'sponsors',  label: 'Sponsors',   icone: 'handshake' },
+    { key: 'design',    label: 'Cartes',     icone: 'palette' },
     { key: 'vitrine',   label: 'Vitrine',    icone: 'storefront' },
     { key: 'qg',        label: 'QG',         icone: 'location_on' }
   ];
@@ -92,6 +104,11 @@ export class AssociationAdminComponent implements OnInit {
   evenements = signal<EvenementAdminDTO[]>([]);
   presentation = '';
   couverture = '';
+  couleurAsso = '';
+  designCarte: DesignCarte = 'MODERNE';
+  apercus = signal<Partial<Record<DesignCarte, string>>>({});
+  apercuEnCours = signal(false);
+  private versionCarte = Date.now();
 
   ngOnInit(): void {
     this.groupeService.getGroupeConn().subscribe({
@@ -123,6 +140,8 @@ export class AssociationAdminComponent implements OnInit {
         this.vitrine = { ...c.vitrine };
         this.presentation = c.presentation ?? '';
         this.couverture = c.couvertureUrl ?? '';
+        this.couleurAsso = c.couleurAssociation ?? '';
+        this.designCarte = c.designCarte ?? 'MODERNE';
         this.loading.set(false);
         if (c.active) this.chargerDonnees();
       },
@@ -169,6 +188,66 @@ export class AssociationAdminComponent implements OnInit {
     this.api.modifierConfig(this.g, { presentation: this.presentation, qg: this.qg, couvertureUrl: this.couverture }).subscribe({
       next: c => { this.saving.set(false); this.config.set(c); this.annoncer('QG enregistré.'); },
       error: e => { this.saving.set(false); this.erreur.set(this.msg(e, 'Enregistrement impossible.')); }
+    });
+  }
+
+  // ── Design des cartes ─────────────────────────────────────
+  choisirOnglet(o: Onglet): void {
+    this.onglet.set(o);
+    if (o === 'design') this.chargerApercus();
+  }
+
+  choisirCouleurAsso(c: string): void { this.couleurAsso = c; this.chargerApercus(); }
+
+  /** Les quatre designs avec la couleur du moment, sur une vraie carte de l'association (premier adhérent, premier niveau). */
+  chargerApercus(): void {
+    if (!this.config()?.active) return;
+    this.apercuEnCours.set(true);
+    const exemple = this.adherents().find(a => a.carte) ?? null;
+    let restants = this.designs.length;
+    const anciens = Object.values(this.apercus());
+    for (const d of this.designs) {
+      this.api.apercuCarte(this.g, d.key, this.couleurAsso || null, exemple?.id ?? null, exemple?.carte?.niveauId ?? null).subscribe({
+        next: blob => {
+          this.apercus.update(m => ({ ...m, [d.key]: URL.createObjectURL(blob) }));
+          if (--restants === 0) { this.apercuEnCours.set(false); anciens.forEach(u => u && URL.revokeObjectURL(u)); }
+        },
+        error: () => { if (--restants === 0) this.apercuEnCours.set(false); }
+      });
+    }
+  }
+
+  enregistrerDesign(): void {
+    this.saving.set(true);
+    this.api.modifierConfig(this.g, { couleurAssociation: this.couleurAsso, designCarte: this.designCarte }).subscribe({
+      next: c => {
+        this.saving.set(false); this.config.set(c);
+        this.versionCarte = Date.now();
+        this.annoncer('Design des cartes enregistré : toutes les cartes l\'adoptent.');
+      },
+      error: e => { this.saving.set(false); this.erreur.set(this.msg(e, 'Enregistrement impossible.')); }
+    });
+  }
+
+  // ── Photo de l'adhérent ───────────────────────────────────
+  envoyerPhoto(a: AdherentDTO, ev: Event): void {
+    const input = ev.target as HTMLInputElement;
+    const fichier = input.files?.[0];
+    input.value = '';
+    if (!fichier) return;
+    if (!fichier.type.startsWith('image/')) { this.erreurForm.set('Choisis une image (JPG, PNG…).'); return; }
+    if (fichier.size > 8 * 1024 * 1024) { this.erreurForm.set('Photo trop lourde : 8 Mo maximum.'); return; }
+    this.saving.set(true);
+    this.api.televerserPhoto(this.g, a.id, fichier).subscribe({
+      next: r => { this.saving.set(false); this.erreurForm.set(null); this.versionCarte = Date.now(); this.maj(r); this.annoncer('Photo enregistrée.'); },
+      error: e => { this.saving.set(false); this.erreurForm.set(this.msg(e, 'Envoi de la photo impossible.')); }
+    });
+  }
+
+  retirerPhoto(a: AdherentDTO): void {
+    this.api.retirerPhoto(this.g, a.id).subscribe({
+      next: r => { this.versionCarte = Date.now(); this.maj(r); this.annoncer('Photo retirée.'); },
+      error: e => this.erreurForm.set(this.msg(e, 'Retrait impossible.'))
     });
   }
 
@@ -397,7 +476,7 @@ export class AssociationAdminComponent implements OnInit {
   }
 
   // ── Partage ───────────────────────────────────────────────
-  urlImage(a: AdherentDTO): string { return this.api.urlCarteImage(a.codeVerification); }
+  urlImage(a: AdherentDTO): string { return this.api.urlCarteImage(a.codeVerification) + '?v=' + this.versionCarte; }
   urlPdf(a: AdherentDTO): string { return this.api.urlCartePdf(a.codeVerification); }
   lienVerification(a: AdherentDTO): string { return `${location.origin}/verifier-adhesion/${a.codeVerification}`; }
   lienAssociation(): string { return `${location.origin}/association/${this.g}`; }
