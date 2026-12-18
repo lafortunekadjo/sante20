@@ -1,5 +1,6 @@
 import { t } from '../../../core/i18n/traduire';
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, Optional } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { FormGroup, FormBuilder, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { AuthService } from '../../../core/services/auth.service';
@@ -45,17 +46,24 @@ export class PasswordResetDialogComponent {
   hideOld = true;
   hideNew = true;
   hideConfirm = true;
+  enCours = false;
+
+  /** Changement exigé par le serveur (première connexion, mot de passe réinitialisé) : impossible à contourner. */
+  readonly obligatoire: boolean;
 
   constructor(
-    public dialogRef: MatDialogRef<PasswordResetDialogComponent>,
+    // facultatif : la page /reset-password affiche aussi ce composant hors d'une fenêtre
+    @Optional() public dialogRef: MatDialogRef<PasswordResetDialogComponent>,
     private authService: AuthService,
     private fb: FormBuilder,
     private router: Router,
-    @Inject(MAT_DIALOG_DATA) public data: any
+    private snackBar: MatSnackBar,
+    @Optional() @Inject(MAT_DIALOG_DATA) public data: any
   ) {
+    this.obligatoire = this.authService.isPasswordResetRequired();
     this.passwordForm = this.fb.group({
       oldPassword: ['', Validators.required],
-      newPassword: ['', [Validators.required, Validators.minLength(6)]],
+      newPassword: ['', [Validators.required, Validators.minLength(8)]],
       confirmPassword: ['', Validators.required]
     }, {
       validator: this.passwordsMatchValidator
@@ -66,6 +74,16 @@ export class PasswordResetDialogComponent {
     const newPassword = group.get('newPassword')?.value;
     const confirmPassword = group.get('confirmPassword')?.value;
     return newPassword === confirmPassword ? null : { passwordsMismatch: true };
+  }
+
+  /** Annuler : possible pour un changement volontaire ; si le changement est obligatoire, on se déconnecte (rien d'autre n'est permis). */
+  annuler(): void {
+    if (this.obligatoire) {
+      this.dialogRef?.close(false);
+      this.authService.logout();
+      return;
+    }
+    this.dialogRef?.close(false);
   }
 
   onUpdatePassword(): void {
@@ -79,15 +97,30 @@ export class PasswordResetDialogComponent {
     return; // Arrêter l'exécution si l'ID est null
   }
 
-  // Si l'ID est valide, on peut procéder à l'appel
+  if (this.enCours) return;
+  this.enCours = true;
   this.authService.updatePassword(userId, oldPassword, newPassword).subscribe({
     next: () => {
-      this.dialogRef.close(true);
-      this.router.navigate(['/login']);
+      this.enCours = false;
+      const etaitObligatoire = this.obligatoire;
+      // la session reste ouverte (le jeton est toujours valable) : on efface l'exigence et on continue, sans repasser par la connexion
+      this.authService.marquerMotDePasseChange();
+      this.dialogRef?.close(true);
+      this.snackBar.open('Mot de passe modifié.', 'OK', { duration: 4000 });
+      if (etaitObligatoire) {
+        // comme après une connexion : groupes chargés d'abord, puis l'espace qui correspond au compte
+        this.authService.getMesGroupes().subscribe({
+          next: () => this.router.navigateByUrl(this.authService.urlAccueilApresConnexion()),
+          error: () => this.router.navigateByUrl(this.authService.urlAccueilApresConnexion())
+        });
+      }
+      // changement volontaire (profil, menu) : on reste où l'on est
     },
     error: (error) => {
+      this.enCours = false;
       console.error('Erreur lors de la mise à jour du mot de passe:', error);
-      this.errorMessage = error.error?.message || 'Erreur lors de la mise à jour du mot de passe.';
+      const corps = error?.error;
+      this.errorMessage = (typeof corps === 'string' ? corps : corps?.message) || 'Erreur lors de la mise à jour du mot de passe.';
     }
   });
   }

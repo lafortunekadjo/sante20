@@ -1,7 +1,7 @@
 // excel-import.service.ts
 import { t } from '../i18n/traduire';
 import { Injectable } from '@angular/core';
-import { Observable, from, map, mergeMap, catchError, of, forkJoin, lastValueFrom } from 'rxjs';
+import { Observable, from, map, mergeMap, catchError, of, forkJoin, lastValueFrom, tap } from 'rxjs';
 import * as XLSX from 'xlsx';
 import { Membre } from '../models/membre.model';
 import { User } from '../models/user';
@@ -517,8 +517,30 @@ export class ExcelImportService {
       )
     );
 
-    return forkJoin(processObservables);
+    return forkJoin(processObservables).pipe(
+      tap(resultats => this.telechargerIdentifiants(resultats))
+    );
   }
+
+/**
+ * Chaque compte créé par l'import reçoit un mot de passe tiré au hasard, rendu une seule fois par le serveur. Le responsable
+ * le récupère dans ce fichier pour le transmettre à chaque personne (qui devra le changer à sa première connexion).
+ */
+private telechargerIdentifiants(resultats: { success: boolean; member?: any }[]): void {
+  const lignes = resultats
+    .filter(r => r.success && r.member?.motDePasseTemporaire)
+    .map(r => (r.member.nom ?? '') + ' ' + (r.member.prenom ?? '') + ';' + r.member.identifiant + ';' + r.member.motDePasseTemporaire);
+  if (!lignes.length) return;
+  try {
+    const csv = '\uFEFFNom;Identifiant;Mot de passe temporaire\n' + lignes.join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'identifiants-temporaires.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  } catch { /* téléchargement impossible : les comptes existent, « mot de passe oublié » reste possible */ }
+}
 
 private createMemberFromData(data: ExcelRowData, groupe: any): Observable<{
   success: boolean;
@@ -532,7 +554,7 @@ private createMemberFromData(data: ExcelRowData, groupe: any): Observable<{
     id: 0,
     username: username,
     email: data.email || `${username}@example.com`,
-    motDePasse: data.nom || 'defaultPassword',
+    motDePasse: '', // ignoré : le serveur tire un mot de passe temporaire au hasard
     roles: 'MEMBRE',
     active: true,
     membre: 0,

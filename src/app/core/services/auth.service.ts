@@ -478,6 +478,27 @@ setCurrentUser(user: any): void {
     return this.passwordResetRequired;
   }
 
+  /** Le mot de passe vient d'être changé : l'écran ne doit plus croire qu'un changement est exigé. */
+  marquerMotDePasseChange(): void {
+    this.passwordResetRequired = false;
+    try {
+      const info = this.getUser();
+      if (info) this.setCurrentUser({ passwordResetRequired: false });
+    } catch { /* la prochaine lecture du profil rétablira la valeur du serveur */ }
+  }
+
+  /** Où ouvrir l'application après une connexion (ou après le changement obligatoire du mot de passe). */
+  urlAccueilApresConnexion(): string {
+    const roles = this.getRoles();
+    if (roles.includes('ADMIN')) return '/admin';
+    if (roles.includes('PARTENAIRE')) return '/partenaire/dashboard';
+    if (this.estSansGroupe()) return '/bienvenue';
+    if (roles.includes('CANDIDAT') && !roles.includes('MEMBRE')) return '/explorer';
+    if (this.isResponsable()) return '/responsable';
+    if (roles.includes('MEMBRE')) return '/membre2';
+    return '/home';
+  }
+
   getProfilePhoto2(): Observable<SafeUrl> {
     const pathPart = localStorage.getItem(this.PROFIL_URL_KEY);
     

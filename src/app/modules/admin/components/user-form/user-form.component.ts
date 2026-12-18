@@ -204,12 +204,30 @@ export class UserFormComponent implements OnInit, AfterViewInit, OnDestroy {
     this.searchSubject.next(value);
   }
 
+  // ── Responsable dans CE groupe ─────────────────────────────
+  groupeActifId = 0;
+  responsablesIci = new Set<number>();
+
+  /**
+   * Les rôles tels qu'ils valent dans le groupe actif. Le rôle RESPONSABLE du compte est global : quelqu'un de responsable
+   * du groupe A et simple joueur du groupe B doit apparaître « Membre » ici, sinon enregistrer le compte le ferait responsable de B.
+   */
+  rolesAffiches(user: any): string[] {
+    const roles = this.getRolesArray(user.roles);
+    if (!this.groupeActifId || roles.includes('ADMIN')) return roles;
+    const sans = roles.filter(r => r !== 'RESPONSABLE');
+    if (!this.responsablesIci.has(user.id)) return sans;
+    return sans.includes('MEMBRE') ? [...sans, 'RESPONSABLE'] : [...sans, 'MEMBRE', 'RESPONSABLE'];
+  }
+
   // ── Chargement ─────────────────────────────────────────────
 
   loadData(): void {
     this.isLoading = true;
     forkJoin([
       this.adminService.getAllUsers(),
+      // responsable ICI ou ailleurs : l'écran montre la situation du groupe actif, pas le rôle global du compte
+      this.adminService.getResponsablesGroupeActif().pipe(catchError(() => of({ groupeId: 0, responsables: [] as number[] }))),
       // la liste des groupes sert aux filtres : si elle échoue, les utilisateurs s'affichent quand même
       this.groupService.getAllGroupes().pipe(catchError(err => {
         console.error('Liste des groupes indisponible:', err);
@@ -217,7 +235,9 @@ export class UserFormComponent implements OnInit, AfterViewInit, OnDestroy {
       }))
     ]).pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: ([users, groupes]) => {
+        next: ([users, ici, groupes]) => {
+          this.groupeActifId = ici.groupeId;
+          this.responsablesIci = new Set(ici.responsables);
           this.allUsers  = users;                 // ← garder la source complète
           this.groupes   = groupes;
           this.editingRows = new Array(users.length).fill(false);
@@ -499,6 +519,11 @@ getDisplayTel(user: any): string {
            this.selectedRolesArray.length > 0;
   }
 
+  /** Un responsable est toujours aussi membre : tant que « Responsable » est coché, « Membre » reste coché et grisé. Soit membre seul, soit les deux. */
+  contientResponsable(roles: string[] | null | undefined): boolean {
+    return !!roles && roles.includes('RESPONSABLE');
+  }
+
   onRoleSelectionChange(): void {
     const selected = [...this.selectedRolesArray];
     if (selected.includes('RESPONSABLE') && !selected.includes('MEMBRE')) {
@@ -558,7 +583,7 @@ getDisplayTel(user: any): string {
   editRow(index: number, user: User): void {
     this.editingRows[index]      = true;
     this.editUser                = { ...user };
-    this.editSelectedRolesArray  = this.getRolesArray(user.roles);
+    this.editSelectedRolesArray  = this.rolesAffiches(user);
   }
 
   onEditRoleSelectionChange(): void {

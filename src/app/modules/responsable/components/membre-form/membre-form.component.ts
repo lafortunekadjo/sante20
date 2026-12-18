@@ -640,8 +640,9 @@ hasSanctionsEnabled(): boolean {
     createMembre$.pipe(
       finalize(() => this.isLoading = false)
     ).subscribe({
-      next: () => {
+      next: (res: any) => {
         this.showSuccessMessage(this.translate.instant('membres.createSuccess'));
+        this.afficherIdentifiants(res);
         this.loadData();
         this.toggleCreateRow();
         this.activeTab = 'list'; // revenir à la liste après création
@@ -655,7 +656,7 @@ hasSanctionsEnabled(): boolean {
       id: 0,
       username: `${this.newMembre.nom.toLowerCase()}_${this.newMembre.prenom.toLowerCase()}`,
       email: this.newMembre.email || `${this.newMembre.nom.toLowerCase()}@example.com`,
-      motDePasse: this.newMembre.nom,
+      motDePasse: '', // ignoré : le serveur tire un mot de passe temporaire au hasard et nous le rend
       roles: 'MEMBRE',
       active: true,
       membre: 0,
@@ -888,6 +889,18 @@ resetNewMembre(): void {
   }
 
   // ===== MESSAGES =====
+
+  /**
+   * Le compte créé avec le membre a un mot de passe tiré au hasard : il n'est montré qu'ici, une seule fois. Le responsable le
+   * transmet à la personne, qui devra le changer à sa première connexion.
+   */
+  private afficherIdentifiants(res: any): void {
+    if (!res?.motDePasseTemporaire) return;
+    const texte = 'Identifiant : ' + res.identifiant + ' — mot de passe temporaire : ' + res.motDePasseTemporaire;
+    this.snackBar.open(texte + ' (à transmettre, il ne sera plus affiché)', 'Copier', {
+      duration: 60000, horizontalPosition: 'center', verticalPosition: 'top', panelClass: ['snackbar-success']
+    }).onAction().subscribe(() => navigator.clipboard?.writeText(texte).catch(() => { /* copie impossible : le texte reste lisible */ }));
+  }
 
   private showSuccessMessage(message: string): void {
     this.snackBar.open(message, '✕', {

@@ -18,6 +18,11 @@ export class UserService {
       return this.http.get<User[]>(`${environment.apiUrl}/user/allGroup`);
     }
 
+      /** Qui est responsable dans le groupe actif (la case de la fiche, groupe par groupe ; le rôle du compte est global). */
+      getResponsablesGroupeActif(): Observable<{ groupeId: number; responsables: number[] }> {
+        return this.http.get<{ groupeId: number; responsables: number[] }>(`${environment.apiUrl}/user/groupe-actif/responsables`);
+      }
+
       getAllUsers2(): Observable<User[]> {
       return this.http.get<User[]>(`${environment.apiUrl}/user/allNotDelete2`);
     }
