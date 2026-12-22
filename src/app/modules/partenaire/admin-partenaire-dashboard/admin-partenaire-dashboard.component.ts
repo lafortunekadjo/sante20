@@ -92,7 +92,6 @@ export class AdminPartenaireDashboardComponent implements OnInit, OnDestroy {
 
   private loadDashboardData(): void {
     this.isLoading = true;
-console.log(this.isLoading)
     // Charger les stats globales
     const statsSub = this.adminService.getDashboardStats().subscribe({
       next: (stats) => {

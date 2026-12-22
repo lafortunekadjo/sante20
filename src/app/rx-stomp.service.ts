@@ -41,7 +41,6 @@ export class RxStompService implements OnDestroy {
    */
   connect(token: string): void {
     if (this.rxStomp.connected()) {
-      console.log('[WebSocket] Déjà connecté');
       return;
     }
 
@@ -68,7 +67,6 @@ export class RxStompService implements OnDestroy {
       // Debug logs (désactivés en production)
       debug: (msg: string) => {
         if (!environment.production) {
-          console.log('[WebSocket]', msg);
         }
       }
     };
@@ -81,7 +79,6 @@ export class RxStompService implements OnDestroy {
       
       if (!environment.production) {
         const stateNames = ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'];
-        console.log('[WebSocket] État:', stateNames[state] || state);
       }
     });
 

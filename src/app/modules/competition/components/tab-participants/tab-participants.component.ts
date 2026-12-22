@@ -236,7 +236,6 @@ export class TabParticipantsComponent implements OnInit {
       dto.nomEquipe = v.nomEquipe;
     }
 
-    console.log(dto)
 
     this.api.inscrire(this.competition.id, dto).subscribe({
       next: () => {

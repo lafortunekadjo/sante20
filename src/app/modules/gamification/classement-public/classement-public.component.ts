@@ -43,7 +43,6 @@ export class ClassementPublicComponent implements OnInit {
       next: d  => { 
         this.data.set(d); 
         this.isLoading.set(false);
-        console.log(d)
        },
       error: () => { this.error.set(true); this.isLoading.set(false); }
     });

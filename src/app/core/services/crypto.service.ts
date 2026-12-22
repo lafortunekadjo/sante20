@@ -5,7 +5,12 @@ import * as CryptoJS from 'crypto-js';
   providedIn: 'root'
 })
 export class CryptoService {
-  // Clé maîtresse de l'application My2-0 (À garder secrète)
+  // ⚠️ CE N'EST PAS UN CHIFFREMENT DE BOUT EN BOUT, ET IL NE PROTÈGE RIEN CONTRE UN ATTAQUANT.
+  // Cette valeur est livrée dans le code envoyé à chaque visiteur : quiconque ouvre l'application peut la lire et déchiffrer
+  // les messages. Ce brouillage ne sert qu'à ne pas laisser le texte en clair à l'œil nu dans les requêtes.
+  // La vraie protection est celle du serveur : les messages sont chiffrés en base (AES-256-GCM) avec CHAT_ENCRYPTION_KEY
+  // (voir docs/CHIFFREMENT_MESSAGES.md). Ne jamais présenter cette fonction comme du chiffrement de bout en bout.
+  // La valeur n'est pas modifiée : les messages déjà enregistrés ne se déchiffreraient plus.
   private readonly APP_MASTER_SECRET = 'My20_Secret_Salt_For_End_To_End_Encryption_2026';
   private readonly APP_SECRET = 'my2-0-chat-secret-2026';
  

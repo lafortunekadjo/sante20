@@ -61,7 +61,6 @@ export class MembreService {
        // compte à créer avec le membre : le serveur l'enregistre dans la même transaction (tout ou rien)
        nouveauUser: membre.nouveauUser || undefined
     };
-    console.log(payload)
     return this.http.post<Membre>(`${environment.apiUrl}/membres`, payload).pipe(
       catchError(err => {
         console.error('Erreur lors de la création du membre:', err);

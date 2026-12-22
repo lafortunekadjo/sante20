@@ -479,8 +479,6 @@ shouldTruncate(content: string): boolean {
           this.exerciceDateDebut = new Date(exercice.dateDebut);
           this.exerciceDateFin = new Date(exercice.dateFin);
           
-          console.log('Exercice en cours:', exercice.libelle);
-          console.log('Période:', this.exerciceDateDebut, '-', this.exerciceDateFin);
         }
 
           if (groupe?.ville) {
@@ -697,7 +695,6 @@ get matchesToDisplay(): Match[] {
 
       this.recentMatches = this.filterAndSortRecentMatches(matches, presences, today);
       this.allMatches = matches.filter(m => this.isDateInCurrentExercice(m.dateMatch));
-      console.log(this.recentMatches)
 
       // --- ANNIVERSAIRES (Les 10 prochains) ---
       this.upcomingBirthdays = membres

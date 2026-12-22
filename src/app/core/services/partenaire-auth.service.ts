@@ -257,7 +257,6 @@ export class PartenaireAuthService {
    */
   canCreateAds(): boolean {
     const role = this.getRole();
-    console.log(role)
     return role === 'ADMIN_PARTENAIRE' || role === 'GESTIONNAIRE' || role === 'PARTENAIRE' || role === 'ROLE_PARTENAIRE';
   }
 

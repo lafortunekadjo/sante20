@@ -85,7 +85,6 @@ export class ContributionService {
   createIndividuelleContribution(
     contributionData: ContributionIndividuelle
   ): Observable<ContributionIndividuelle> {
-   console.log(contributionData)
     return this.http.post<ContributionIndividuelle>(
       `${environment.apiUrl}/contributions/contribuer`,
       contributionData

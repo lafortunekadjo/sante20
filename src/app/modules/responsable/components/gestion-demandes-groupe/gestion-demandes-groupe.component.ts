@@ -432,7 +432,6 @@ dialogRef.afterClosed().subscribe(infosFinales => {
   }
 
     viewGroupeDetails(groupe: Groupe): void {
-      console.log(groupe)
       const dialogRef = this.dialog.open(GroupeDetailsDialogComponent, {
         width: '900px',
         maxWidth: '95vw',

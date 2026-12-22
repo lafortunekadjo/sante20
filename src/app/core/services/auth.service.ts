@@ -442,7 +442,6 @@ setCurrentUser(user: any): void {
           // Utilisez toString() pour stocker dans localStorage
           localStorage.setItem(this.GROUPE_ID_KEY, newGroupeId.toString());
           
-          console.log(`[AuthService] Groupe ID récupéré et défini: ${newGroupeId}`);
 
         } else {
           // Cas où l'utilisateur n'a pas de groupe (groupInfo est null/vide/sans id)
@@ -530,7 +529,7 @@ setCurrentUser(user: any): void {
     formData.append('profilePhoto', file, file.name);
 
     return this.http.post(`${this.userUpdateUrl}/${userId}/profile-photo`, formData).pipe(
-      tap(() => console.log('Photo de profil téléchargée avec succès sur le serveur.')),
+      tap(() => {}),
       catchError(error => {
         console.error('Erreur lors du téléchargement de la photo de profil:', error);
         return throwError(() => error); // Utilisation de throwError correcte
@@ -704,7 +703,6 @@ updateUserProfile(userData: Record<string, any>): Observable<any> {
   }
 
   updateUserProfileAndMember(userData: User, memberData: Membre): Observable<{ userUpdated: boolean; memberUpdated: boolean }> {
-    console.log(userData)
     const token = this.getToken();
     if (!token) {
       return throwError(() => new Error('Aucun token disponible pour la mise à jour.'));
@@ -777,7 +775,15 @@ updateUserProfile(userData: Record<string, any>): Observable<any> {
 
   updatePassword(userId: number, oldPassword: string, newPassword: string): Observable<any> {
     const passwordUpdateUrl = `${this.userUpdateUrl}/${userId}/password`;
-    return this.http.patch(passwordUpdateUrl, { oldPassword, newPassword });
+    return this.http.patch<{ message?: string; token?: string }>(passwordUpdateUrl, { oldPassword, newPassword }).pipe(
+      tap(r => {
+        // le serveur révoque les anciens jetons à chaque changement de mot de passe et en rend un neuf à celui qui le change
+        if (r?.token) {
+          this.token = r.token;
+          localStorage.setItem(this.TOKEN_KEY, r.token);
+        }
+      })
+    );
   }
 
   async checkIn(id:number, check: boolean): Promise<{ success: boolean; message: string }> {
@@ -973,7 +979,6 @@ refreshUserInfo(): Observable<any> {
     withCredentials: true
   }).pipe(
     tap(userInfo => {
-      console.log('[AuthService] refreshUserInfo - Données reçues:', userInfo);
       
       // Mettre à jour toutes les propriétés
       this.userId = userInfo.id || null;
@@ -1002,8 +1007,6 @@ refreshUserInfo(): Observable<any> {
         
       }));
       
-      console.log('[AuthService] refreshUserInfo - Rôles mis à jour:', this.roles);
-      console.log('[AuthService] refreshUserInfo - Rôle courant:', this.currentRole);
     }),
     // Aussi rafraîchir le groupe
     switchMap(() => this.fetchUserGroup().pipe(
@@ -1024,7 +1027,6 @@ refreshUserInfo(): Observable<any> {
  * Met à jour l'ID du groupe et déclenche un refresh des menus
  */
 updateGroupeId(newId: number): void {
-  console.log('[AuthService] updateGroupeId:', newId);
   
   // 1. Mettre à jour le BehaviorSubject
   this.currentGroupeIdSubject.next(newId);

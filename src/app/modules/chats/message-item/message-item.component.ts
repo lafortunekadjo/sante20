@@ -116,7 +116,6 @@ export class MessageItemComponent {
       this.chatService.deleteMessage(this.message.conversationId, this.message.id)
         .subscribe({
           next: () => {
-            console.log('Message deleted');
           },
           error: (error) => {
             console.error('Error deleting message:', error);

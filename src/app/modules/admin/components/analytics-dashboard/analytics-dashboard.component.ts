@@ -548,6 +548,5 @@ activityByDayChartOptions: ChartConfiguration<'bar'>['options'] = {
 
   exportReport(): void {
     // TODO: Implémenter export PDF/Excel
-    console.log('Export rapport analytics');
   }
 }

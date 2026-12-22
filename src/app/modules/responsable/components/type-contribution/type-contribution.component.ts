@@ -125,7 +125,6 @@ export class TypeContributionComponent implements OnInit {
     this.groupeId = this.authService.getGroupe();
     if (this.groupeId) {
       this.loadData();
-      console.log(this.typesContributions)
     } else {
       this.isLoading = false;
     }
@@ -217,7 +216,6 @@ toggleStatus(entity: any): void {
   }
 
   editType(type: TypeContribution): void {
-    console.log(type)
     this.editingId = type.id!;
     this.showCreateForm = true;
     this.typeForm.patchValue({

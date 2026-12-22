@@ -118,7 +118,6 @@ export class UserGroupRegisterComponent implements OnInit {
           return of(null);
         }
 
-        console.log('[UserGroupRegister] Groupe créé avec ID:', response.id);
 
         if (this.isModeAjout) {
           // MODE AJOUT : switcher vers le nouveau groupe

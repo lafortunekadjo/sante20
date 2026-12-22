@@ -387,7 +387,6 @@ annulerMouvement(mouvementId: number, motif: string): Observable<MouvementCaisse
    * Enregistrer une entrée de caisse
    */
   enregistrerEntree(data: EntreeCaisseRequest): Observable<MouvementCaisse> {
-    console.log(data)
     return this.http.post<MouvementCaisse>(`${this.baseUrl}/caisses/entrees`, data);
   }
 
@@ -482,7 +481,6 @@ annulerMouvement(mouvementId: number, motif: string): Observable<MouvementCaisse
    * Créer un type de contribution
    */
   creerTypeContribution(data: any): Observable<TypeContribution> {
-        console.log(data)
     return this.http.post<TypeContribution>(`${this.baseUrl}/types-contributions`, data);
   }
 
@@ -499,7 +497,6 @@ annulerMouvement(mouvementId: number, motif: string): Observable<MouvementCaisse
    * Mettre à jour un type de contribution
    */
   updateTypeContribution(id: number, data: any): Observable<TypeContribution> {
-    console.log(data)
     return this.http.put<TypeContribution>(`${this.baseUrl}/types-contributions/${id}`, data);
   }
 

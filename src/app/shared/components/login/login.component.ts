@@ -167,7 +167,6 @@ private handleSuccessfulLogin(): void {
 }
 
   private handleLoginError(err: any): void {
-    console.log('Erreur de connexion:', JSON.stringify(err));
     this.isLoading = false;
 
     if (err.status === 401) {

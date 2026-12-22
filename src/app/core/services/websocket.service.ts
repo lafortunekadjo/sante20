@@ -29,17 +29,11 @@ export class WebSocketService {
 
   connect(): void {
     if (this.client?.active) {
-      console.log('⚠️ WebSocket already connected');
       return;
     }
 
     const token = this.authService.getToken();
     
-    console.log('==========================================');
-    console.log('🔌 Connecting to WebSocket');
-    console.log('Token exists:', !!token);
-    console.log('Token:', token ? token.substring(0, 30) + '...' : 'NONE');
-    console.log('==========================================');
     
     if (!token) {
       console.error('❌ Cannot connect without token');
@@ -48,7 +42,6 @@ export class WebSocketService {
 
     this.client = new Client({
       webSocketFactory: () => {
-        console.log('🏭 Creating WebSocket connection');
         
         let baseApiUrl = environment.apiUrl; 
         let wsEndpoint = `${baseApiUrl}/ws`;  
@@ -57,7 +50,6 @@ export class WebSocketService {
           wsEndpoint = `http://${window.location.host}${wsEndpoint}`;
         }
 
-        console.log('[WebSocket] URL SockJS sécurisée générée :', wsEndpoint);
         return new SockJS(wsEndpoint) as any;
       },
       
@@ -66,7 +58,6 @@ export class WebSocketService {
       },
       
       debug: (str: string) => {
-        console.log('📡 STOMP:', str);
       },
       
       reconnectDelay: 5000,
@@ -74,7 +65,6 @@ export class WebSocketService {
       heartbeatOutgoing: 4000,
       
       onConnect: (frame) => {
-        console.log('✅ WebSocket Connected!', frame);
         this.connectedSubject.next(true);
         // S'abonner aux notifications personnelles globales dès la connexion
         this.subscribeToUserNotifications();
@@ -91,20 +81,16 @@ export class WebSocketService {
       },
       
       onDisconnect: () => {
-        console.log('🔌 WebSocket Disconnected');
         this.connectedSubject.next(false);
       }
     });
 
-    console.log('🚀 Activating client...');
     this.client.activate();
   }
 
   disconnect(): void {
-    console.log('🔌 Disconnecting WebSocket');
     
     this.subscriptions.forEach((sub, key) => {
-      console.log('📤 Unsubscribing from:', key);
       sub.unsubscribe();
     });
     this.subscriptions.clear();
@@ -130,10 +116,8 @@ export class WebSocketService {
     if (!this.client?.active) return;
 
     const destination = '/user/queue/notifications';
-    console.log('📥 Subscribing to global user notifications:', destination);
 
     const subscription = this.client.subscribe(destination, (message: IMessage) => {
-      console.log('📨 Received global user notification');
       try {
         const notification = JSON.parse(message.body) as MessageNotification;
         this.messageNotificationSubject.next(notification);
@@ -149,7 +133,6 @@ export class WebSocketService {
     const subject = new Subject<MessageNotification>();
     const destination = `/topic/conversation/${conversationId}`;
     
-    console.log('📥 Subscribing to:', destination);
     
     if (!this.client?.active) {
       console.error('❌ Client not active');
@@ -157,7 +140,6 @@ export class WebSocketService {
     }
 
     const subscription = this.client.subscribe(destination, (message: IMessage) => {
-      console.log('📨 Received message on', destination);
       try {
         const notification = JSON.parse(message.body) as MessageNotification;
         subject.next(notification);
@@ -175,7 +157,6 @@ export class WebSocketService {
   }
 
   unsubscribeFromConversation(conversationId: number): void {
-    console.log('📤 Unsubscribing from conversation:', conversationId);
     
     const conversationKey = `conversation-${conversationId}`;
     const conversationSub = this.subscriptions.get(conversationKey);
@@ -183,7 +164,6 @@ export class WebSocketService {
     if (conversationSub) {
       conversationSub.unsubscribe();
       this.subscriptions.delete(conversationKey);
-      console.log('✅ Unsubscribed from conversation messages:', conversationId);
     }
     
     const typingKey = `typing-${conversationId}`;
@@ -192,7 +172,6 @@ export class WebSocketService {
     if (typingSub) {
       typingSub.unsubscribe();
       this.subscriptions.delete(typingKey);
-      console.log('✅ Unsubscribed from typing indicators:', conversationId);
     }
   }
 
@@ -200,7 +179,6 @@ export class WebSocketService {
     const subject = new Subject<any>();
     const destination = `/topic/conversation/${conversationId}/typing`;
     
-    console.log('📥 Subscribing to typing:', destination);
     
     if (!this.client?.active) {
       console.error('❌ Client not active');
@@ -224,13 +202,6 @@ export class WebSocketService {
   sendMessage(conversationId: number, content: string): void {
     const token = this.authService.getToken();
     
-    console.log('==========================================');
-    console.log('📤 Sending message');
-    console.log('Destination:', `/app/chat/${conversationId}/send`);
-    console.log('Content:', content);
-    console.log('Token:', token ? 'EXISTS' : 'NONE');
-    console.log('Client active:', this.client?.active);
-    console.log('==========================================');
     
     if (!this.client?.active) {
       console.error('❌ Cannot send - client not active');
@@ -245,7 +216,6 @@ export class WebSocketService {
       body: JSON.stringify({ content })
     });
     
-    console.log('✅ Message sent' + token);
   }
 
   sendTypingIndicator(conversationId: number, isTyping: boolean): void {

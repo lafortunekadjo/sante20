@@ -244,7 +244,6 @@ export class PublicitesListComponent implements OnInit, OnDestroy {
   // ============================================================
 
   canCreate(): boolean {
-    console.log(this.authService.canCreateAds())
     return this.authService.canCreateAds() && this.entreprises.length > 0;
   }
 

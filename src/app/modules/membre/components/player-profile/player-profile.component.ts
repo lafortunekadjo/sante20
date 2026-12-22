@@ -256,7 +256,6 @@ export class PlayerProfileComponent implements OnInit {
       next: (profile) => {
         this.playerProfile = profile;
         this.isLoading = false;
-        console.log(this.playerProfile)
         const currentUser = this.authService.getUser();
         this.isOwnProfile = currentUser?.username === profile.username;
       },

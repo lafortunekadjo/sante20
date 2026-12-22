@@ -119,17 +119,14 @@ export class SplashScreenService implements OnDestroy {
     this.currentUserVille = userVille;
 
     if (!CONFIG.loginSplash.enabled) {
-      console.log('[SplashService] Login splash désactivé');
       return;
     }
 
     if (this.shouldSkipAds()) {
-      console.log('[SplashService] Utilisateur exempté de pubs (admin/partenaire/nouveau)');
       return;
     }
 
     if (!this.shouldShowLoginSplash()) {
-      console.log('[SplashService] Login splash déjà affiché dans les dernières 24h');
       return;
     }
 
@@ -167,24 +164,20 @@ export class SplashScreenService implements OnDestroy {
     this.currentUserVille = userVille;
 
     if (!CONFIG.usageSplash.enabled) {
-      console.log('[SplashService] Usage splash désactivé');
       return;
     }
 
     if (this.shouldSkipAds()) {
-      console.log('[SplashService] Utilisateur exempté de pubs');
       return;
     }
 
     if (this.usageSplashShownThisSession) {
-      console.log('[SplashService] Usage splash déjà affiché cette session');
       return;
     }
 
     // Annuler tout timer existant
     this.cancelUsageTimer();
 
-    console.log(`[SplashService] Timer usage démarré: vérification toutes les 30s`);
 
     // Vérifier toutes les 30 secondes
     this.usageTimerSubscription = interval(30000).pipe(
@@ -227,7 +220,6 @@ export class SplashScreenService implements OnDestroy {
     }
 
     // Toutes les conditions sont remplies !
-    console.log(`[SplashService] Conditions remplies: ${minutesElapsed.toFixed(1)} min, ${this.pagesVisited} pages`);
     this.showSplash('usage', this.currentUserVille);
   }
 
@@ -245,7 +237,6 @@ export class SplashScreenService implements OnDestroy {
 
   private showSplash(source: 'login' | 'usage', userVille?: string): void {
     if (this.dialogRef) {
-      console.log('[SplashService] Splash déjà ouvert');
       return;
     }
 
@@ -253,7 +244,6 @@ export class SplashScreenService implements OnDestroy {
     this.publiciteService.getPublicites('SPLASH_SCREEN', userVille).subscribe({
       next: (publicites) => {
         if (publicites && publicites.length > 0) {
-          console.log('[SplashService] Ouverture splash publicitaire...');
           
           this.dialogRef = this.dialog.open(PubliciteSplashComponent, {
             data: {
@@ -276,7 +266,6 @@ export class SplashScreenService implements OnDestroy {
             // Marquer comme affiché
             if (source === 'login') {
               localStorage.setItem(STORAGE_KEYS.LAST_LOGIN_SPLASH, new Date().toISOString());
-              console.log('[SplashService] Login splash marqué comme affiché');
             } else {
               this.usageSplashShownThisSession = true;
               const currentCount = parseInt(
@@ -284,11 +273,9 @@ export class SplashScreenService implements OnDestroy {
               );
               sessionStorage.setItem(STORAGE_KEYS.SESSION_SPLASH_COUNT, (currentCount + 1).toString());
               this.cancelUsageTimer();
-              console.log('[SplashService] Usage splash marqué comme affiché');
             }
           });
         } else {
-          console.log('[SplashService] Aucune publicité splash disponible');
         }
       },
       error: (err) => {
@@ -347,7 +334,6 @@ export class SplashScreenService implements OnDestroy {
     this.pagesVisited = 0;
     this.initSession();
     
-    console.log('[SplashService] Tous les compteurs réinitialisés');
   }
 
   /**

@@ -167,7 +167,6 @@ trackByDemandeId(index: number, demande: any): any {
 setFilter(statut: 'TOUS' | 'EN_ATTENTE' | 'ACCEPTEE' | 'REFUSEE'): void {
   this.filtreStatut = statut;
   // Tu peux ajouter ici une logique d'analytics si besoin
-  console.log('Filter changed to:', statut);
 }
 
 /**
@@ -431,7 +430,6 @@ exportRequests(): void {
     dateReponse: d.dateReponse ? this.formatCreationDate(d.dateReponse) : ''
   }));
   
-  console.log('Export data:', data);
   // Implémenter l'export CSV/Excel plus tard
 }
 

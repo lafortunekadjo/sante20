@@ -128,7 +128,6 @@ private initWebSocket(): void {
     .pipe(takeUntil(this.destroy$))
     .subscribe({
       next: (notification: AppNotification) => {
-        console.log('[NotificationService] Nouvelle notification reçue:', notification);
         this.handleNewNotification(notification);
       },
       error: (err) => console.error('[NotificationService] Erreur flux notifications:', err)
@@ -141,7 +140,6 @@ private initWebSocket(): void {
     .pipe(takeUntil(this.destroy$))
     .subscribe({
       next: (data) => {
-        console.log('[NotificationService] Nouveau compte non lu:', data.unreadCount);
         this.unreadCountSubject.next(data.unreadCount);
       },
       error: (err) => console.error('[NotificationService] Erreur flux badge:', err)

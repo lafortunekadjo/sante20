@@ -598,7 +598,6 @@ private createMemberFromData(data: ExcelRowData, groupe: any): Observable<{
    * Construire l'objet Membre à partir des données Excel
    */
   private buildMembreFromData(data: ExcelRowData, groupe: any, user: User | null, equipe: Equipe | null ): any {
-    console.log(equipe)
     return {
       id: 0,
       nom: data.nom!,

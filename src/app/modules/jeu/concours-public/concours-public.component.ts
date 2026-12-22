@@ -123,7 +123,6 @@ export class ConcoursPublicComponent implements OnInit, OnDestroy {
         if (!this.isExpired) this.startCountdown();
         this.isLoading = false;
         onLoaded?.();
-        console.log(c)
       },
       error: () => { this.isLoading = false; }
     });

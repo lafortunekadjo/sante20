@@ -424,7 +424,6 @@ private loadProfileData(): void {
     });
       this.profilePhotoUrl = currentUser.profilePhotoUrl || localStorage.getItem('PROFIL_URL_KEY') || null;
       this.memberId = currentUser.userId;
-      console.log(currentUser)
       this.profileForm.patchValue({
         username: currentUser.username || '',
         email: currentUser.email || '',

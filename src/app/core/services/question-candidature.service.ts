@@ -55,7 +55,6 @@ createQuestion(groupeId: number, question: QuestionCandidature): Observable<Ques
         optionsChoix: optionsArray 
     };
 
-    console.log('Payload envoyé au backend:', payload);
 
     // 3. Envoi du nouvel objet 'payload'
     return this.http.post<QuestionCandidature>(

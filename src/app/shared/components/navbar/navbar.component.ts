@@ -95,7 +95,6 @@ export class NavbarComponent implements OnInit, OnDestroy {
     this.authService.isUserReady$
       .pipe(takeUntil(this.destroy$))
       .subscribe(isReady => {
-        console.log('Navbar: isUserReady changed to', isReady);
         if (isReady) {
           this.refreshUserData();
         }
@@ -131,18 +130,12 @@ export class NavbarComponent implements OnInit, OnDestroy {
   }
 
   refreshUserData(): void {
-    console.log('Navbar: Refreshing user data...');
     
     this.roles = this.authService.getRoles() || [];
     this.selectedRole = this.authService.getCurrentRole() || this.roles[0] || null;
     this.user = this.authService.getUser();
     this.loadProfilePhoto();
     
-    console.log('Navbar: User data refreshed', {
-      roles: this.roles,
-      selectedRole: this.selectedRole,
-      user: this.user
-    });
      if (this.roles.includes('MEMBRE') || this.roles.includes('ROLE_MEMBRE')) {
       this.selectedRole = 'MEMBRE';
       this.isMembre = true;
@@ -517,8 +510,8 @@ partagerApp(): void {
   // Si le navigateur supporte le partage natif (ex: Mobile, Chrome, Safari)
   if (navigator.share) {
     navigator.share(shareData)
-      .then(() => console.log('Partage réussi'))
-      .catch((err) => console.log('Erreur de partage:', err));
+      .then(() => {})
+      .catch((err) => {});
   } else {
     // Fallback : Copier le lien dans le presse-papier
     navigator.clipboard.writeText(shareUrl).then(() => {

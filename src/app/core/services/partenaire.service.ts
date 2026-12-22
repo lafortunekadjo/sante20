@@ -176,7 +176,6 @@ export class PartenaireService {
    */
   updatePublicite(id: number, request: UpdatePubliciteRequest, asBrouillon: boolean): Observable<PubliciteDTO> {
     request.soumettre = !asBrouillon;
-    console.log(request)
     return this.http.put<PubliciteDTO>(`${this.API_URL}/publicites/${id}`, request);
   }
 

@@ -29,7 +29,6 @@ export class AnnouncementService {
   constructor(private http: HttpClient) {}
 
   create(groupeId: number, announcement: Announcement): Observable<Announcement> {
-    console.log(announcement)
     return this.http.post<Announcement>(`${this.apiUrl}/groupe/${groupeId}`, announcement);
   }
 

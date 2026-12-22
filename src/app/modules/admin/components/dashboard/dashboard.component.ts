@@ -565,7 +565,6 @@ barChartOptions: ChartConfiguration<'bar'>['options'] = {
 
   exportStats(): void {
     // Implémenter l'export Excel/PDF des statistiques
-    console.log('Export stats:', this.stats);
   }
 
   refreshStats(): void {

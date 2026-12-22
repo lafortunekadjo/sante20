@@ -138,7 +138,6 @@ export class CaisseDetailComponent implements OnInit, OnDestroy {
     this.router.navigate(['/responsable/finances/entree'])
       .then(navigue => {
         if (navigue) {
-          console.log('Navigation réussie vers les entrées !');
         } else {
           console.error('La navigation a échoué (bloquée par un guard ?)');
         }

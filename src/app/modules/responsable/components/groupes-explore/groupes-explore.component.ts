@@ -330,7 +330,6 @@ ngOnInit(): void {
       if (result === 'login') {
         // ✅ CORRECTION : Utiliser query params au lieu de localStorage
         const returnUrl = `/adhesion/${groupe.id}/candidature`;
-        console.log('Redirecting to login with returnUrl:', returnUrl);
         
         this.router.navigate(['/login'], {
           queryParams: { returnUrl: returnUrl }
@@ -338,7 +337,6 @@ ngOnInit(): void {
       } else if (result === 'signup') {
         // ✅ CORRECTION : Utiliser query params au lieu de localStorage
         const returnUrl = `/adhesion/${groupe.id}/candidature`;
-        console.log('Redirecting to signup with returnUrl:', returnUrl);
         
         this.router.navigate(['/signup'], {
           queryParams: { returnUrl: returnUrl }
@@ -607,7 +605,6 @@ applySorting(): void {
 
 // Actions
 exportResults(): void {
-  console.log('Export:', this.filteredGroupes);
   // Tu peux implémenter l'export plus tard
 }
 

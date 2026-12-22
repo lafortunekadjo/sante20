@@ -28,7 +28,6 @@ export class UserService {
     }
 
     createUser(user: any): Observable<User> {
-      console.log(user)
     return this.http.post<User>(`${environment.apiUrl}/user/create`, user).pipe(
       catchError(err => {
         console.error('Erreur lors de la création de l’utilisateur:', err);
@@ -38,7 +37,6 @@ export class UserService {
   }
 
     createUserOnly(user: any): Observable<User> {
-      console.log(user)
     return this.http.post<User>(`${environment.apiUrl}/user/createUser`, user).pipe(
       catchError(err => {
         console.error('Erreur lors de la création de l’utilisateur:', err);
@@ -56,7 +54,6 @@ export class UserService {
   
 
   createUser2(user: any): Observable<User> {
-      console.log(user)
     return this.http.post<User>(`${environment.apiUrl}/user/create2`, user).pipe(
       catchError(err => {
         console.error('Erreur lors de la création de l’utilisateur:', err);

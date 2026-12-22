@@ -92,7 +92,6 @@ checkStatusAndLoad(): void {
       this.hasVoted.set(res.voted === true);
       this.nomines.set(res.players || []);
       this.isLoading.set(false);
-      console.log(res)
     },
     error: (err) => {
       console.error("Erreur My2-0:", err);

@@ -147,7 +147,6 @@ private initTeamColors(): void {
     this.team2ColorLight = this.lightenColor(this.team2Color, 0.85);
   }
 
-  console.log('[Colors] Team1:', this.team1Color, 'Team2:', this.team2Color);
 }
 
 /**
@@ -419,7 +418,6 @@ get equipe2Players(): Presence[] {
         ];
 
       case 'AMICAL':
-        console.log(match)
         const localeName = this.groupeActif?.abreviation || this.groupeActif?.nom || 'Locale';
         let adversaireName = 'Adverse';
         

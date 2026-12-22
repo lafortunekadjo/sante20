@@ -81,9 +81,6 @@ export class MatchEditDialogComponent implements OnInit {
   }
 
   ngOnInit() {
-    console.log('Match reçu:', this.data.match);
-    console.log('Équipes disponibles:', this.data.equipes);
-    console.log('Membres disponibles:', this.data.membres);
     
     this.initializeSelections();
     this.updateEquipesForForfait();
@@ -91,15 +88,12 @@ export class MatchEditDialogComponent implements OnInit {
 
   initializeSelections() {
     const match = this.data.match;
-    console.log(match )
     this.selectedEquipe1Id = this.data.match?.equipe1?.id;
     this.selectedEquipe2Id = this.data.match?.equipe2?.id;
    this.selectedArbitrePrincipalId = this.editMatch?.arbitrePrincipal?.id
     this.selectedRapporteurId = this.editMatch?.rapporteur?.id
     this.selectedArbitreAssistantId =this.editMatch?.arbitreAssistant?.id
     
-    console.log('Équipe 1 ID initialisé:', this.editMatch);
-    console.log('Équipe 2 ID initialisé:', this.selectedEquipe2Id);
     
     // ===== ADVERSAIRE (AMICAL) =====
     this.selectedSourceAdversaire = match.sourceAdversaire || 'MANUEL';
@@ -479,7 +473,6 @@ export class MatchEditDialogComponent implements OnInit {
       payload.equipe2Id = this.selectedEquipe2Id;
     }
 
-    console.log('Payload à envoyer:', payload);
     this.dialogRef.close(payload);
   }
 }

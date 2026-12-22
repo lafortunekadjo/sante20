@@ -60,7 +60,6 @@ export class PrivateChatDialogComponent implements OnInit {
     @Inject(MAT_DIALOG_DATA) public data: PrivateChatDialogData
   ) {
     this.allMembers = data.groupMembers || [];
-        console.log(data)
   }
 
   ngOnInit(): void {

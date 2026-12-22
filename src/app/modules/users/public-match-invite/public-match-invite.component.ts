@@ -123,7 +123,6 @@ export class PublicMatchInviteComponent implements OnInit {
       next: (response) => {
         this.invitation = response;
         this.isLoading = false;
-        console.log(response)
         if (response.valide && !response.dejaSoumis && response.nomEquipePrevue?.trim()) {
           this.nomPrevu = response.nomEquipePrevue.trim();
           this.formData.nomEquipe = this.nomPrevu;      // modifiable : l'organisateur a pu se tromper de nom

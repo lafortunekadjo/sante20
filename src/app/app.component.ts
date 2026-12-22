@@ -54,7 +54,6 @@ export class AppComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    console.log('🚀 Application démarrée');
 
     this.initCapacitor();
     this.initAuthListener();
@@ -96,12 +95,11 @@ export class AppComponent implements OnInit, OnDestroy {
 
           if (token) {
             // WebSocket
-            console.log('🔌 Initialisation WebSocket...');
             this.rxStompService.connect(token);
 
             // Badge notifications initial
             this.notificationService.getBadge().subscribe({
-              next:  (badge) => console.log('📬 Badge:', badge.unreadCount, 'non lues'),
+              next:  (badge) => {},
               error: (err)   => console.warn('Erreur badge:', err)
             });
 
@@ -199,11 +197,9 @@ export class AppComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(event => {
         if (event instanceof NavigationStart) {
-          console.log('🔄 NAV START:', event.url);
           // un appui doit toujours produire un signe visible, même quand la page met du temps à répondre
           this.minuteurBarre ??= setTimeout(() => { this.navigationEnCours = true; }, 150);
         } else if (event instanceof NavigationEnd) {
-          console.log('✅ NAV END:', event.url);
           this.finNavigation();
           this.remonterEnHaut(event.urlAfterRedirects);
         } else if (event instanceof NavigationCancel || event instanceof NavigationError) {
@@ -211,7 +207,6 @@ export class AppComponent implements OnInit, OnDestroy {
         }
         if (event instanceof NavigationCancel) {
           console.warn('⚠️ NAV CANCELLED:', event.url, event);
-            console.trace('Stack trace NavigationCancel');
         } else if (event instanceof NavigationError) {
           console.error('❌ NAV ERROR:', event.url, event.error);
         }

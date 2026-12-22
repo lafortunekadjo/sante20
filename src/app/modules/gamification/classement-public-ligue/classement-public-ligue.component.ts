@@ -45,7 +45,7 @@ export class ClassementPublicLigueComponent implements OnInit {
   chargerClassement(): void {
     this.isLoading.set(true);
     this.xpService.getClassementPublic(this.anneeMois).subscribe({
-      next: c  => { this.classement.set(c); this.isLoading.set(false); console.log(c) },
+      next: c  => { this.classement.set(c); this.isLoading.set(false);  },
       error: () => { this.error.set(true);  this.isLoading.set(false); }
     });
   }

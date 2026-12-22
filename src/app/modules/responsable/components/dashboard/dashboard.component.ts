@@ -496,7 +496,6 @@ export class RDashboardComponent implements OnInit, OnDestroy {
 
           this.preparerExports();
 
-          console.log('Stats chargées:', this.stats);
 
           // Mise à jour des graphiques
           this.updateCharts();
@@ -578,7 +577,6 @@ export class RDashboardComponent implements OnInit, OnDestroy {
    */
   private createTeamComparisonChart(): void {
     if (this.stats.teamComparison && this.stats.teamComparison.length > 0) {
-      console.log('Données pour graphique équipes:', this.stats.teamComparison);
     }
   }
 }

@@ -122,7 +122,6 @@ isOfficialAlsoPlayer(name: string | undefined): boolean {
  * Retourne vrai si on doit afficher la section des officiels
  */
 hasSpecificOfficials(): boolean {
-  console.log(this.data.match)
   const hasArbitre = this.data.match.arbitrePrincipal && !this.isOfficialAlsoPlayer(this.data.match.arbitrePrincipal.nom);
   const hasRapporteur = this.data.match.rapporteur && !this.isOfficialAlsoPlayer(this.data.match.rapporteur.nom);
   return !!(hasArbitre || hasRapporteur);
@@ -162,7 +161,6 @@ hasSpecificOfficials(): boolean {
   }
 
   filterPresences(): void {
-    console.log(this.data.presences)
     let filtered = [...this.presencesList];
 
     // Filtre par équipe

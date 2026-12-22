@@ -811,7 +811,6 @@ isMaterielSanction(sanction: any): boolean {
 onTypeSanctionChange(sanction: any): void {
   // On utilise typeSanctionId pour correspondre au HTML
   const typeDef = this.typeSanctions.find(t => t.id === sanction.typeSanction);
- console.log(typeDef)
   if (typeDef) {
     sanction.montant = typeDef.montantParDefaut || 0;
     sanction.type = typeDef.type; // Crucial pour le *ngIf materiel
@@ -1010,7 +1009,6 @@ onTypeSanctionChange(sanction: any): void {
     this.sanctionFinanceService.getHistoriquePaiements(sanction.id!).subscribe({
       next: (paiements) => {
         // TODO: Ouvrir un dialog avec l'historique des paiements
-        console.log('Historique paiements:', paiements);
       },
       error: (err) => {
         console.error('Erreur chargement historique:', err);

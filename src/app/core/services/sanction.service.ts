@@ -31,7 +31,6 @@ export class SanctionService {
  
 
   applySanction(sanction: any): Observable<Sanction> {
-    console.log(sanction)
     return this.http.post<Sanction>(`${environment.apiUrl}/sanctions`, sanction);
   }
 
@@ -72,7 +71,6 @@ export class SanctionService {
    * @returns Observable avec le type de sanction mis à jour
    */
   updateTypeSanction(id: number, typeSanction: any): Observable<any> {
-    console.log(typeSanction)
     return this.http.put(`${environment.apiUrl}/type-sanctions/${id}`, typeSanction);
   }
 

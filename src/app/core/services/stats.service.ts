@@ -58,7 +58,6 @@ getResponsableStats(startDate?: Date, endDate?: Date, categorie?: string): Obser
     }
   }
 
-  console.log(params.toString());
   return this.http.get(`${environment.apiUrl}/responsable/stats`, { params });
 }
 

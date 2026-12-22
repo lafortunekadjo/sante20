@@ -92,7 +92,6 @@ export class ValidationMatchDialogComponent {
   // Si une date combinée est reçue (ex: "2026-06-25 14:00:00" ou "2026-06-25T14:00:00")
   if (data.demande?.dateProposee) {
     const dateBrute = data.demande.dateProposee; // Ta chaîne brute
-    console.log("Date brute reçue :", dateBrute);
 
     // 1. On normalise le format en remplaçant l'espace par un 'T' si nécessaire
     const dateNormalisee = typeof dateBrute === 'string' ? dateBrute.replace(' ', 'T') : dateBrute;

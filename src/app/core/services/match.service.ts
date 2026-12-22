@@ -37,7 +37,6 @@ export class MatchService {
     .set('startDate', startDate)
     .set('endDate', endDate);
 
-    console.log("les dates " + startDate, endDate)
     
   return this.http.get<Match[]>(`${environment.apiUrl}/matchs/by-date-range`, { params });
 }
@@ -102,7 +101,6 @@ getMatchesForCurrentExercice(groupeId: number): Observable<Match[]> {
   }
 
   updateMatch(id: number, match: any): Observable<Match> {
-    console.log(match)
     return this.http.put<Match>(`${this.matchUrl}/${id}`, match);
   }
 

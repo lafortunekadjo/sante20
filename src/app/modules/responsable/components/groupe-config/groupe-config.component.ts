@@ -379,12 +379,10 @@ ngOnDestroy(): void {
       rayon: this.stadeRayon
     };
 
-    console.log('Données du stade à enregistrer:', stadeData);
 
     // Appel à votre service pour enregistrer le stade
     this.groupeService.createStade(stadeData).subscribe({
       next: (response) => {
-        console.log('Stade créé avec succès:', response);
         this.showSuccessMessage('Stade créé avec succès !');
         this.closeDialog();
          this.isSubmitting.set(false);
@@ -519,7 +517,6 @@ loadVillesEtStades(callback: () => void): void {
         ...this.groupeForm.value
       };
 
-      console.log(groupeData)
 
       this.groupeService.updateGroupe(this.groupe.id, groupeData).subscribe({
         next: () => {

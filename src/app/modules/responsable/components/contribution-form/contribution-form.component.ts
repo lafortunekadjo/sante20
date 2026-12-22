@@ -93,7 +93,6 @@ export class ContributionFormComponent implements OnInit, AfterViewInit{
   ngOnInit(): void {
     this.loadData();
     this.loadContributions();
-    console.log(this.contributions$)
     this.loadMembres();
         this.dateRangeForm = this['fb'].group({
       start: [null],
@@ -117,7 +116,6 @@ export class ContributionFormComponent implements OnInit, AfterViewInit{
     this.isLoading = true;
     this.contributionIndividuelleService.getAllContributionsIndividuelle().subscribe({
       next: (data) => {
-          console.log(data)
         this.dataSource.data = data;
         this.allContributions = data
         this.editingRows = new Array(data.length).fill(false);
@@ -196,11 +194,9 @@ export class ContributionFormComponent implements OnInit, AfterViewInit{
   }
 
   editRow(index: number, contribution: any): void {
-    console.log(contribution)
     this.editingRows[index] = true;
     this.editContribution = { ...contribution };
     this.editContribution.idContribution = contribution.contribution.id
-        console.log(this.editContribution)
   }
 
   isEditFormValid(): boolean {
@@ -209,7 +205,6 @@ export class ContributionFormComponent implements OnInit, AfterViewInit{
 
   saveEdit(index: number): void {
     if (this.isEditFormValid()) {
-       console.log(this.editContribution)
       this.contributionIndividuelleService.updateIndividuelleContribution(this.editContribution.id!, this.editContribution).subscribe({
         next: () => {
           this.loadData();

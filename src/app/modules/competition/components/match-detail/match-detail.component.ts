@@ -1002,9 +1002,6 @@ private compoToOptions(
         if (!exterieur.length && m.exterieur?.id) {
           this.membreApi.getJoueurs(this.competitionId, m.exterieur.id)
             .subscribe(membres => {
-               console.log('Roster domicile chargé:', membres.map(mb => ({
-      id: mb.id, nom: mb.nom, prenom: mb.prenom
-    })));
               this.compoSaisie.update(cs => ({
                 ...cs,
                 exterieur: [...membres]
@@ -1156,7 +1153,6 @@ private compoToOptions(
   saisirFin(): void {
     this.savingFin.set(true);
 
-    console.log(this.hommeDuMatch())
     const dto = {
       hommeDuMatchId: this.hommeDuMatch()?.membreId ?? null,
       commentaire:    this.commentaireMatch || null

@@ -97,7 +97,6 @@ export class ConversationDetailComponent implements OnInit, OnDestroy, OnChanges
   }
 
 ngOnDestroy(): void {
-    console.log('ConversationDetailComponent destroyed for conversation:', this.conversation.id);
     
     // Se désabonner du WebSocket pour cette conversation
     this.websocketService.unsubscribeFromConversation(this.conversation.id);

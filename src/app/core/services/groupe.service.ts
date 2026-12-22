@@ -99,7 +99,6 @@ export class GroupeService {
   }
 
   updateGroupe(id: number, groupe: any): Observable<Groupe> {
-    console.log(groupe)
     return this.http.put<Groupe>(`${environment.apiUrl}/groupes/${id}`, groupe);
   }
 

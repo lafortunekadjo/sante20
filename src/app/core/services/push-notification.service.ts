@@ -26,7 +26,6 @@ export class PushNotificationService {
   // ── Appeler au login ──────────────────────────────────────
   async init(): Promise<void> {
     if (!Capacitor.isNativePlatform()) {
-      console.log('[Push] Web — FCM non disponible');
       return;
     }
     await this.requestPermission();
@@ -54,7 +53,6 @@ export class PushNotificationService {
 
     // 1. Token reçu → envoyer au backend
     PushNotifications.addListener('registration', (token: Token) => {
-      console.log('[Push] Token FCM reçu');
       this.saveTokenToBackend(token.value);
     });
 
@@ -68,7 +66,6 @@ export class PushNotificationService {
     PushNotifications.addListener(
       'pushNotificationReceived',
       (notification: PushNotificationSchema) => {
-        console.log('[Push] Notif foreground:', notification.title);
         // Optionnel : mettre à jour le badge de la cloche sans recharger
         // this.notifBadgeService.increment();
       }
@@ -78,7 +75,6 @@ export class PushNotificationService {
     PushNotifications.addListener(
       'pushNotificationActionPerformed',
       (action: ActionPerformed) => {
-        console.log('[Push] Notif tapée:', action.notification.data);
         this.handleTap(action.notification.data);
       }
     );
@@ -94,7 +90,7 @@ export class PushNotificationService {
       token,
       platform: 'ANDROID'
     }).subscribe({
-      next: () => console.log('[Push] Token FCM sauvegardé'),
+      next: () => {},
       error: (e) => console.error('[Push] Erreur save token:', e)
     });
   }

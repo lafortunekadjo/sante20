@@ -668,8 +668,8 @@ private ajouterCategorieCompetition(): void {
   // Si le navigateur supporte le partage natif (ex: Mobile, Chrome, Safari)
   if (navigator.share) {
     navigator.share(shareData)
-      .then(() => console.log('Partage réussi'))
-      .catch((err) => console.log('Erreur de partage:', err));
+      .then(() => {})
+      .catch((err) => {});
   } else {
     // Fallback : Copier le lien dans le presse-papier
     navigator.clipboard.writeText(shareUrl).then(() => {

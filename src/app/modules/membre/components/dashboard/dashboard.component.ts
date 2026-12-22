@@ -392,7 +392,6 @@ private loadExercices(): void {
         // 2. Gérer les infos de ville du groupe
         this.nomClub = groupe?.nom || '';
         if (groupe && groupe.ville) {
-          console.log('le groupe', groupe)
           this.userVille = groupe.ville.nom;
           
         }
@@ -500,7 +499,6 @@ private collectesVersCartes(): any[] {
 
 calculerStatusContributions(): void {
   if (!this.contributions || !this.mouvementsMembre) return;
-console.log(this.contributions)
   // On transforme les types de contributions en objets enrichis pour le dashboard
   this.contributionsEnCours = this.contributions.map(contrib => {
     const montantVerse = this.getMontantVerse(contrib.id!);
@@ -555,7 +553,6 @@ loadContribution(): void {
       this.isLoading = false;
       this.cdr.markForCheck(); // On notifie Angular du changement
       
-      console.log('Contributions chargées et calculées', res );
     },
     error: (err) => {
       console.error('Erreur lors du chargement des contributions:', err);
@@ -581,8 +578,6 @@ private loadMouvements(): void {
       this.cdr.markForCheck();
 
       // Logs à l'intérieur du 'next' pour voir les vraies données
-      console.log('Contributions initiales:', this.mouvementsMembre);
-      console.log('Contributions calculées pour affichage:', this.contributions);
     },
     error: (err) => {
       console.error('Erreur chargement mouvements:', err);
@@ -866,7 +861,6 @@ private loadMouvements(): void {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (monthlyStats) => {
-          console.log(monthlyStats)
           this.stats.monthlyStats = monthlyStats;
         },
         error: (err) => {

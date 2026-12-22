@@ -60,7 +60,6 @@ export class PresenceService {
   }
 
 savePresences(matchId: number, presences: any[]): Observable<void> {
-    console.log('Présences avant transformation:', presences);
     const payload = presences
       .filter(p => p.present) // Inclure uniquement les présences avec present: true
       .map(presence => ({
@@ -85,7 +84,6 @@ savePresences(matchId: number, presences: any[]): Observable<void> {
         penalti: presence.penalti || 0,
         equipePosition: presence.equipePosition 
       }));
-    console.log('Payload envoyé:', payload);
     return this.http.post<void>(`${this.presenceUrl}/match/${matchId}`, payload);
   }
 

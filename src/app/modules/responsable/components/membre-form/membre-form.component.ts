@@ -594,7 +594,6 @@ hasSanctionsEnabled(): boolean {
       this.expandedRowIndex = globalIndex;
       if (this.dataSource.data[globalIndex]) {
         this.editMembre = { ...this.dataSource.data[globalIndex] };
-        console.log(this.editMembre)
       }
     }
   }

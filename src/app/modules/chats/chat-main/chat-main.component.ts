@@ -128,7 +128,6 @@ export class ChatMainComponent implements OnInit, OnDestroy {
    * Configurer la connexion WebSocket
    */
   setupWebSocket(): void {
-    console.log('Setting up WebSocket connection...');
     
     // Se connecter au WebSocket
     this.websocketService.connect();
@@ -137,11 +136,9 @@ export class ChatMainComponent implements OnInit, OnDestroy {
     this.websocketService.connected$
       .pipe(takeUntil(this.destroy$))
       .subscribe(connected => {
-        console.log('WebSocket connection status:', connected ? 'CONNECTED' : 'DISCONNECTED');
         
         if (connected && this.selectedConversation) {
           // Si une conversation est sélectionnée, s'y abonner
-          console.log('Resubscribing to current conversation:', this.selectedConversation.id);
         }
       });
   }
@@ -393,7 +390,6 @@ private openPrivateDialog(): void {
 }
 
 private createPrivateConversation(otherUserId: number): void {
-  console.log(otherUserId)
   this.chatService.createPrivateConversation(otherUserId).subscribe({
     next: (conversation) => {
       this.snackBar.open(t('ui.ts_conversation_creee_5e06'), 'OK', { duration: 2000 });

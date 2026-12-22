@@ -20,6 +20,5 @@ constructor(
   ) {}
 
     ngOnInit(): void {
-    console.log(this.data);
   }
 }

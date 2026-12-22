@@ -238,7 +238,6 @@ ngOnDestroy(): void {
       caisseId: this.newTypeSanction.caisseId 
     };
 
-    console.log(data)
    
     this.sanctionService.createTypeSanction(data).subscribe({
       next: () => {
