@@ -1,4 +1,5 @@
 // pages/competition-detail/competition-detail.component.ts
+import { ReglementDocComponent } from '../../../../shared/components/reglement-doc/reglement-doc.component';
 import { t as tr } from '../../../../core/i18n/traduire';
 import { AccordPipe } from '../../../../core/pipes/accord.pipe';
 import {
@@ -45,6 +46,7 @@ interface MonAccesDTO {
   standalone: true,
   imports: [
     AccordPipe, CommonModule, RouterModule, ReactiveFormsModule,
+    ReglementDocComponent,
     TabResumeComponent, TabParticipantsComponent,
     TabPhasesComponent, TabStatistiquesComponent,
     TabTirageComponent, TabAwardsComponent,

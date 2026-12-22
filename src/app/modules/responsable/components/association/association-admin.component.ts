@@ -9,8 +9,10 @@ import {
 } from '../../../../core/services/association-api.service';
 import { ModePaiementSponsor } from '../../../../core/services/competition/sponsoring-api.service';
 import { TabSponsorsComponent } from '../../../competition/components/tab-sponsors/tab-sponsors.component';
+import { AssociationGalerieComponent } from './association-galerie.component';
+import { AssociationDemandesComponent } from './association-demandes.component';
 
-type Onglet = 'apercu' | 'niveaux' | 'adherents' | 'sponsors' | 'design' | 'vitrine' | 'qg';
+type Onglet = 'apercu' | 'niveaux' | 'adherents' | 'demandes' | 'sponsors' | 'design' | 'vitrine' | 'galerie' | 'qg';
 
 interface FormNiveau {
   id: number | null; nom: string; description: string; prix: number; dureeMois: number; couleur: string;
@@ -53,7 +55,7 @@ const MODES: { key: ModePaiementSponsor; label: string; icone: string }[] = [
 @Component({
   selector:    'app-association-admin',
   standalone:  true,
-  imports:     [CommonModule, FormsModule, MatIconModule, TabSponsorsComponent],
+  imports:     [CommonModule, FormsModule, MatIconModule, TabSponsorsComponent, AssociationGalerieComponent, AssociationDemandesComponent],
   templateUrl: './association-admin.component.html',
   styleUrls:   ['./association-admin.component.scss']
 })
@@ -70,9 +72,11 @@ export class AssociationAdminComponent implements OnInit {
     { key: 'apercu',    label: 'Aperçu',     icone: 'dashboard' },
     { key: 'niveaux',   label: 'Niveaux',    icone: 'workspace_premium' },
     { key: 'adherents', label: 'Adhérents',  icone: 'badge' },
+    { key: 'demandes',  label: 'Demandes',   icone: 'how_to_reg' },
     { key: 'sponsors',  label: 'Sponsors',   icone: 'handshake' },
     { key: 'design',    label: 'Cartes',     icone: 'palette' },
     { key: 'vitrine',   label: 'Vitrine',    icone: 'storefront' },
+    { key: 'galerie',   label: 'Galerie',    icone: 'photo_library' },
     { key: 'qg',        label: 'QG',         icone: 'location_on' }
   ];
 

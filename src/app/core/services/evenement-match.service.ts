@@ -73,6 +73,9 @@ export class EvenementMatchService {
   /** Ouvre le direct sur un match déjà saisi à la main : la saisie manuelle devient des événements sans minute. */
   amorcer(matchId: number): Observable<LiveMatch> { return this.http.post<LiveMatch>(`${this.url(matchId)}/amorcer`, {}); }
 
+  /** Relance un match terminé : il redevient « en direct ». */
+  relancer(matchId: number): Observable<LiveMatch> { return this.http.post<LiveMatch>(`${this.url(matchId)}/relancer`, {}); }
+
   /** Corrige un événement : minute, buteur ou passeur. */
   modifier(matchId: number, evenementId: number, m: ModifEvenement): Observable<LiveMatch> {
     return this.http.patch<LiveMatch>(`${this.url(matchId)}/${evenementId}`, m);

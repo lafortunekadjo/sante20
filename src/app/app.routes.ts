@@ -130,6 +130,10 @@ export const routes: Routes = [
   loadComponent: () => import('./modules/association/verifier-adhesion/verifier-adhesion.component').then(m => m.VerifierAdhesionComponent)
 },
 {
+  path: 'association/:groupeId/adhesion',
+  loadComponent: () => import('./modules/association/adhesion-association/adhesion-association.component').then(m => m.AdhesionAssociationComponent)
+},
+{
   path: 'association/:groupeId',
   loadComponent: () => import('./modules/association/association-publique/association-publique.component').then(m => m.AssociationPubliqueComponent)
 },

@@ -1,4 +1,5 @@
 import { t } from '../../../../core/i18n/traduire';
+import { ReglementDocComponent } from '../../../../shared/components/reglement-doc/reglement-doc.component';
 import {
   Component, OnInit, inject, signal, computed
 } from '@angular/core';
@@ -129,7 +130,7 @@ type FiltreMatch = 'tous' | 'a_venir' | 'en_cours' | 'termines';
 @Component({
   selector:    'app-competition-publique',
   standalone:  true,
-  imports:     [CommonModule, RouterModule, DatePipe,MatIconModule, TranslateModule, InscriptionModalComponent, PalmaresBannerComponent, InscriptionRapideComponent, PubliciteFeedComponent],
+  imports:     [ReglementDocComponent, CommonModule, RouterModule, DatePipe,MatIconModule, TranslateModule, InscriptionModalComponent, PalmaresBannerComponent, InscriptionRapideComponent, PubliciteFeedComponent],
   templateUrl: './competition-publique.component.html',
   styleUrls:   ['./competition-publique.component.scss']
 })

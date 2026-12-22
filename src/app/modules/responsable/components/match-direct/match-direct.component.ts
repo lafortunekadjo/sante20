@@ -26,9 +26,10 @@ interface Joueur {
   position: number;
 }
 
-type EtatChrono = 'avant' | 'premiere' | 'mitemps' | 'seconde';
+type EtatChrono = 'avant' | 'premiere' | 'mitemps' | 'seconde' | 'termine';
 
-interface Chrono { etat: EtatChrono; demarreLe: number | null; minuteDeBase: number; dureeMiTemps: number; }
+/** En 'termine', `reprise` garde l'état à rétablir et `ecouleMs` le temps déjà joué dans la mi-temps : le chrono repart de là. */
+interface Chrono { etat: EtatChrono; demarreLe: number | null; minuteDeBase: number; dureeMiTemps: number; reprise?: Exclude<EtatChrono, 'termine'>; ecouleMs?: number; }
 
 /** Feuille de saisie d'un événement (ouverte par les gros boutons). */
 /** Correction en cours d'un événement : valeurs modifiées dans la feuille, envoyées à l'enregistrement. */
@@ -109,6 +110,9 @@ export class MatchDirectComponent implements OnInit, OnDestroy {
 
   minuteCourante = computed<number | null>(() => {
     const c = this.chrono();
+    if (c.etat === 'termine') {   // chrono figé : la minute où le match s'est arrêté
+      return c.ecouleMs != null && (c.reprise === 'premiere' || c.reprise === 'seconde') ? c.minuteDeBase + Math.floor(c.ecouleMs / 60000) + 1 : null;
+    }
     if (c.etat === 'avant' || c.etat === 'mitemps' || c.demarreLe == null) return null;
     return c.minuteDeBase + Math.floor((this.maintenant() - c.demarreLe) / 60000) + 1;
   });
@@ -179,7 +183,7 @@ export class MatchDirectComponent implements OnInit, OnDestroy {
   edition = signal<Edition | null>(null);
 
   ouvrirEdition(e: EvenementMatch): void {
-    if (e.type === 'MI_TEMPS' || this.envoi()) return;
+    if (this.envoi()) return;   // la mi-temps se corrige aussi (sa minute)
     this.recherche = '';
     this.edition.set({
       e, minute: e.minute, effacerMinute: false,
@@ -251,7 +255,13 @@ export class MatchDirectComponent implements OnInit, OnDestroy {
     if (!Object.keys(m).length) { this.fermerEdition(); return; }
     this.envoi.set(true);
     this.api.modifier(this.matchId, d.e.id, m).subscribe({
-      next: live => { this.envoi.set(false); this.live.set(live); this.fermerEdition(); },
+      next: live => {
+        this.envoi.set(false);
+        this.live.set(live);
+        // une mi-temps corrigée (45 → 50) devient la durée d'une mi-temps pour la suite du match
+        if (d.e.type === 'MI_TEMPS' && m.minute != null && m.minute >= 1 && m.minute <= 90) this.appliquerDuree(m.minute);
+        this.fermerEdition();
+      },
       error: err => { this.envoi.set(false); this.alerter(err?.error?.message ?? this.translate.instant('direct.saveError')); }
     });
   }
@@ -307,10 +317,49 @@ export class MatchDirectComponent implements OnInit, OnDestroy {
 
   deuxiemeMiTemps(): void { this.modifierChrono({ etat: 'seconde', demarreLe: Date.now(), minuteDeBase: this.chrono().dureeMiTemps }); }
 
-  /** Durée libre d'une mi-temps (1 à 90 min) : sert au repère de mi-temps et à la minute de départ de la 2e période. */
+  /**
+   * Durée libre d'une mi-temps (1 à 90 min), modifiable à tout moment, même match en cours : sert au repère de mi-temps
+   * et à la minute de départ de la 2e période. Pendant la 2e période, la minute courante se décale de l'écart.
+   */
   changerDuree(minutes: number | null): void {
     const v = Math.round(Number(minutes));
-    if (Number.isFinite(v) && v >= 1 && v <= 90) this.modifierChrono({ dureeMiTemps: v });
+    if (!Number.isFinite(v) || v < 1 || v > 90) return;
+    this.appliquerDuree(v);
+    // la mi-temps déjà enregistrée suit la nouvelle durée
+    const mt = this.live()?.evenements.find(e => e.type === 'MI_TEMPS');
+    if (mt && mt.minute !== v) {
+      this.api.modifier(this.matchId, mt.id, { minute: v }).subscribe({
+        next: live => this.live.set(live),
+        error: err => this.alerter(err?.error?.message ?? this.translate.instant('direct.saveError'))
+      });
+    }
+  }
+
+  private appliquerDuree(v: number): void {
+    const c = this.chrono();
+    if (v === c.dureeMiTemps) return;
+    const enSeconde = c.etat === 'seconde' || (c.etat === 'termine' && c.reprise === 'seconde');
+    this.modifierChrono({ dureeMiTemps: v, ...(enSeconde ? { minuteDeBase: c.minuteDeBase + (v - c.dureeMiTemps) } : {}) });
+  }
+
+  /** Fige le chrono : « Terminer » l'arrête, « Relancer » le fait repartir de la minute où il s'est arrêté. */
+  private figerChrono(): void {
+    const c = this.chrono();
+    if (c.etat === 'termine') return;
+    const ecouleMs = c.demarreLe != null ? Math.max(0, Date.now() - c.demarreLe) : 0;
+    this.modifierChrono({ etat: 'termine', reprise: c.etat, ecouleMs, demarreLe: null });
+  }
+
+  relancer(): void {
+    const c = this.chrono();
+    if (c.etat !== 'termine') return;
+    const reprise = c.reprise ?? 'avant';
+    const enJeu = reprise === 'premiere' || reprise === 'seconde';
+    this.modifierChrono({ etat: reprise, demarreLe: enJeu ? Date.now() - (c.ecouleMs ?? 0) : null, reprise: undefined, ecouleMs: undefined });
+    this.api.relancer(this.matchId).subscribe({
+      next: live => this.live.set(live),
+      error: err => this.alerter(err?.error?.message ?? this.translate.instant('direct.saveError'))
+    });
   }
 
   /** Mi-temps : enregistre le repère (le score à ce moment devient le score à la mi-temps) et arrête le chrono. */
@@ -451,6 +500,7 @@ export class MatchDirectComponent implements OnInit, OnDestroy {
   terminer(): void {
     this.api.terminer(this.matchId).subscribe({
       next: () => {
+        this.figerChrono();
         this.snackBar.open(this.translate.instant('direct.finished'), undefined, { duration: 3000 });
         this.router.navigate(['/responsable/presences', this.matchId]);
       },

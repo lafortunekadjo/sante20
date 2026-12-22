@@ -22,6 +22,7 @@ import { QuestionCandidature, TYPE_CHAMP_CONFIG, TypeChamp } from '../../../../c
 import { Stade } from '../../../../core/models/stade';
 import { Ville } from '../../../../core/models/ville';
 import { AuthService } from '../../../../core/services/auth.service';
+import { ReglementDocComponent } from '../../../../shared/components/reglement-doc/reglement-doc.component';
 import { GroupeService } from '../../../../core/services/groupe.service';
 import { QuestionCandidatureService } from '../../../../core/services/question-candidature.service';
 import { finalize, switchMap, takeUntil } from 'rxjs/operators';
@@ -41,6 +42,7 @@ import { SelecteurVilleComponent } from '../../../../shared/components/selecteur
   selector: 'app-groupe-config',
   standalone: true,
   imports: [RouterLink, SelecteurVilleComponent, 
+    ReglementDocComponent,
     NotationConfigComponent,
     CommonModule,
     ReactiveFormsModule,

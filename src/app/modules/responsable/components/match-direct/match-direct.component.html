@@ -47,8 +47,12 @@
           <ng-container *ngSwitchCase="'seconde'">
             <span class="chrono__etat">{{ 'direct.secondHalfRunning' | translate }}</span>
           </ng-container>
+          <ng-container *ngSwitchCase="'termine'">
+            <span class="chrono__etat">{{ 'direct.finished' | translate }}</span>
+            <button class="chrono__btn chrono__btn--principal" (click)="relancer()"><mat-icon>replay</mat-icon>{{ 'direct.resume' | translate }}</button>
+          </ng-container>
         </ng-container>
-        <label class="chrono__duree" *ngIf="chrono().etat !== 'seconde'">{{ 'direct.halfLength' | translate }}
+        <label class="chrono__duree">{{ 'direct.halfLength' | translate }}
           <input type="number" inputmode="numeric" min="1" max="90" step="1" name="dureeMiTemps"
                  [ngModel]="chrono().dureeMiTemps" (ngModelChange)="changerDuree($event)"/>
           <span>min</span>
@@ -83,7 +87,7 @@
         <p class="chrono-liste__vide" *ngIf="!live()?.evenements?.length">{{ 'direct.noEvents' | translate }}</p>
         <article class="evt" *ngFor="let e of live()?.evenements"
                  [class.evt--mitemps]="e.type === 'MI_TEMPS'" [class.evt--eq2]="e.equipePosition === 2"
-                 [class.evt--modifiable]="e.type !== 'MI_TEMPS'" (click)="ouvrirEdition(e)">
+                 [class.evt--modifiable]="true" (click)="ouvrirEdition(e)">
           <span class="evt__minute">{{ e.minute != null ? e.minute + "'" : '—' }}</span>
           <span class="evt__icone">{{ icone(e.type) }}</span>
           <span class="evt__texte">
@@ -173,13 +177,15 @@
             <button class="minute__x" *ngIf="d.minute != null" (click)="edEffacerMinute()" [title]="'direct.clearMinute' | translate"><mat-icon>close</mat-icon></button>
           </div>
 
+          <ng-container *ngIf="d.e.type !== 'MI_TEMPS'">
           <h3 class="feuille__titre">Buteur</h3>
           <button class="joueur joueur--ligne" (click)="edListe('buteur')">
             <span class="joueur__nom">{{ d.buteur ? d.buteur.nom : 'Sans buteur — choisir un joueur' }}</span>
             <mat-icon>chevron_right</mat-icon>
           </button>
+          </ng-container>
 
-          <ng-container *ngIf="edAPasseur(d) && d.buteur">
+          <ng-container *ngIf="d.e.type !== 'MI_TEMPS' && edAPasseur(d) && d.buteur">
             <h3 class="feuille__titre">Passeur</h3>
             <button class="joueur joueur--ligne" (click)="edListe('passeur')">
               <span class="joueur__nom">{{ d.passeur ? d.passeur.nom : 'Aucun passeur — choisir un joueur' }}</span>

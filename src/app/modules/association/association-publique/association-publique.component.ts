@@ -1,6 +1,6 @@
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { AssociationApiService, PresentationDTO } from '../../../core/services/association-api.service';
 
@@ -8,7 +8,7 @@ import { AssociationApiService, PresentationDTO } from '../../../core/services/a
 @Component({
   selector: 'app-association-publique',
   standalone: true,
-  imports: [CommonModule, MatIconModule],
+  imports: [CommonModule, MatIconModule, RouterLink],
   templateUrl: './association-publique.component.html',
   styleUrls: ['./association-publique.component.scss']
 })

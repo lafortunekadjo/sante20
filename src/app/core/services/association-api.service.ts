@@ -160,4 +160,87 @@ export class AssociationApiService {
   urlAffiche(g: number): string { return `${this.pub}/${g}/affiche`; }
   afficheBlob(g: number): Observable<Blob> { return this.http.get(this.urlAffiche(g), { responseType: 'blob' }); }
   carteBlob(code: string): Observable<Blob> { return this.http.get(this.urlCarteImage(code), { responseType: 'blob' }); }
+
+  // ── Galerie et bannière (responsable) ────────────────────
+  galerie(g: number): Observable<PhotoGalerieDTO[]> { return this.http.get<PhotoGalerieDTO[]>(`${this.admin(g)}/galerie`); }
+  ajouterPhoto(g: number, fichier: File, legende?: string): Observable<PhotoGalerieDTO> {
+    const fd = new FormData();
+    fd.append('file', fichier);
+    if (legende) fd.append('legende', legende);
+    return this.http.post<PhotoGalerieDTO>(`${this.admin(g)}/galerie`, fd);
+  }
+  modifierPhoto(g: number, id: number, dto: { legende?: string | null; ordre?: number | null }): Observable<PhotoGalerieDTO> {
+    return this.http.put<PhotoGalerieDTO>(`${this.admin(g)}/galerie/${id}`, dto);
+  }
+  supprimerPhotoGalerie(g: number, id: number): Observable<void> { return this.http.delete<void>(`${this.admin(g)}/galerie/${id}`); }
+  /** Téléverse la bannière de la page publique ; renvoie son adresse. */
+  televerserCouverture(g: number, fichier: File): Observable<{ url: string }> {
+    const fd = new FormData();
+    fd.append('file', fichier);
+    return this.http.post<{ url: string }>(`${this.admin(g)}/couverture`, fd);
+  }
+
+  // ── Adhésion en ligne : réglages et demandes (responsable) ──
+  adhesionConfig(g: number): Observable<AdhesionConfigDTO> { return this.http.get<AdhesionConfigDTO>(`${this.admin(g)}/adhesion-config`); }
+  modifierAdhesionConfig(g: number, dto: AdhesionConfigDTO): Observable<AdhesionConfigDTO> {
+    return this.http.put<AdhesionConfigDTO>(`${this.admin(g)}/adhesion-config`, dto);
+  }
+  demandes(g: number, statut?: StatutDemandeAdhesion | null): Observable<DemandeAdhesionDTO[]> {
+    let p = new HttpParams();
+    if (statut) p = p.set('statut', statut);
+    return this.http.get<DemandeAdhesionDTO[]>(`${this.admin(g)}/demandes`, { params: p });
+  }
+  accepterDemande(g: number, id: number, dto: { montantRecu: number | null; mode: ModePaiementSponsor }): Observable<DemandeAdhesionDTO> {
+    return this.http.post<DemandeAdhesionDTO>(`${this.admin(g)}/demandes/${id}/accepter`, dto);
+  }
+  refuserDemande(g: number, id: number, motif: string): Observable<DemandeAdhesionDTO> {
+    return this.http.post<DemandeAdhesionDTO>(`${this.admin(g)}/demandes/${id}/refuser`, { motif });
+  }
+
+  // ── Adhésion en ligne : la personne qui demande ──────────
+  offreAdhesion(g: number): Observable<OffreAdhesionDTO> { return this.http.get<OffreAdhesionDTO>(`${this.pub}/${g}/adhesion`); }
+  demanderAdhesion(g: number, dto: DemandeAdhesionSaisie, recu?: File | null): Observable<DemandeAdhesionDTO> {
+    const fd = new FormData();
+    fd.append('niveauId', String(dto.niveauId));
+    fd.append('nom', dto.nom);
+    fd.append('prenom', dto.prenom);
+    if (dto.telephone) fd.append('telephone', dto.telephone);
+    if (dto.email) fd.append('email', dto.email);
+    if (dto.message) fd.append('message', dto.message);
+    if (dto.referencePaiement) fd.append('referencePaiement', dto.referencePaiement);
+    if (dto.montantDeclare != null) fd.append('montantDeclare', String(dto.montantDeclare));
+    if (recu) fd.append('recu', recu);
+    return this.http.post<DemandeAdhesionDTO>(`${environment.apiUrl}/adhesions/association/${g}`, fd);
+  }
+  mesDemandes(): Observable<DemandeAdhesionDTO[]> { return this.http.get<DemandeAdhesionDTO[]>(`${environment.apiUrl}/adhesions/mes-demandes`); }
+  annulerDemande(id: number): Observable<DemandeAdhesionDTO> { return this.http.delete<DemandeAdhesionDTO>(`${environment.apiUrl}/adhesions/demandes/${id}`); }
+  /** Le reçu joint : visible par la personne et par le responsable (lu avec le jeton, jamais en lien public). */
+  recuBlob(demandeId: number): Observable<Blob> {
+    return this.http.get(`${environment.apiUrl}/adhesions/demandes/${demandeId}/recu`, { responseType: 'blob' });
+  }
+}
+
+export interface PhotoGalerieDTO { id: number; url: string; legende?: string | null; ordre: number; }
+
+export interface AdhesionConfigDTO { ouverte: boolean; instructions?: string | null; }
+
+export type StatutDemandeAdhesion = 'EN_ATTENTE' | 'ACCEPTEE' | 'REFUSEE' | 'ANNULEE';
+
+export interface DemandeAdhesionDTO {
+  id: number; groupeId: number; groupeNom: string; niveauId: number; niveauNom: string; prix: number;
+  nom: string; prenom: string; telephone?: string | null; email?: string | null; message?: string | null;
+  referencePaiement?: string | null; montantDeclare?: number | null; aRecu: boolean; statut: StatutDemandeAdhesion;
+  motifRefus?: string | null; creeLe: string; dateTraitement?: string | null; traitePar?: string | null; adherentId?: number | null;
+}
+
+export interface DemandeAdhesionSaisie {
+  niveauId: number; nom: string; prenom: string; telephone?: string | null; email?: string | null;
+  message?: string | null; referencePaiement?: string | null; montantDeclare?: number | null;
+}
+
+export interface OffreAdhesionDTO {
+  groupeId: number; groupeNom: string; logoUrl?: string | null; couleur?: string | null; devise: string; ouverte: boolean;
+  instructions?: string | null;
+  niveaux: { id: number; nom: string; description?: string | null; prix: number; dureeMois: number; couleur: string; avantages: string[] }[];
+  maDemande?: DemandeAdhesionDTO | null;
 }

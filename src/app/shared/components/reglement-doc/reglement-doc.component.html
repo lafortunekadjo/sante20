@@ -1,0 +1,45 @@
+<section class="rgl" *ngIf="visible" aria-label="Règlement">
+  <header class="rgl__tete">
+    <mat-icon>gavel</mat-icon>
+    <h3>{{ libelle }}</h3>
+    <span class="rgl__badge" *ngIf="info()?.present && info()?.peutGerer">{{ libelleVisibilite }}</span>
+  </header>
+
+  <ng-container *ngIf="info() as i">
+    <!-- Lecture -->
+    <div class="rgl__fichier" *ngIf="i.present && i.peutLire">
+      <button type="button" class="rgl__btn rgl__btn--principal" (click)="voir()" [disabled]="occupe()">
+        <mat-icon>picture_as_pdf</mat-icon> Voir le {{ libelle.toLowerCase() }}
+      </button>
+      <small>{{ i.nomFichier }} <ng-container *ngIf="i.tailleOctets">· {{ taille(i.tailleOctets) }}</ng-container>
+        <ng-container *ngIf="i.majLe">· mis à jour le {{ i.majLe | date:'dd/MM/yyyy' }}</ng-container></small>
+    </div>
+    <p class="rgl__vide" *ngIf="i.present && !i.peutLire">Ce document est réservé à d'autres personnes.</p>
+    <p class="rgl__vide" *ngIf="!i.present && i.peutGerer">Aucun {{ libelle.toLowerCase() }} pour le moment.</p>
+
+    <!-- Gestion -->
+    <div class="rgl__gestion" *ngIf="i.peutGerer">
+      <fieldset class="rgl__visibilite">
+        <legend>Qui peut le lire ?</legend>
+        <label *ngFor="let v of visibilites" [class.actif]="visibilite === v.cle">
+          <input type="radio" name="visibilite-{{ cible }}-{{ cibleId }}" [value]="v.cle" [ngModel]="visibilite" [ngModelOptions]="{ standalone: true }"
+                 (ngModelChange)="changerVisibilite($event)"/>
+          <span><strong>{{ v.texte }}</strong><small>{{ v.aide }}</small></span>
+        </label>
+      </fieldset>
+
+      <div class="rgl__actions">
+        <label class="rgl__btn" [class.rgl__btn--desactive]="occupe()">
+          <mat-icon>upload_file</mat-icon> {{ i.present ? 'Remplacer le PDF' : 'Déposer le PDF' }}
+          <input type="file" accept="application/pdf,.pdf" (change)="choisirFichier($event)" [disabled]="occupe()" hidden/>
+        </label>
+        <button type="button" class="rgl__btn rgl__btn--danger" *ngIf="i.present" (click)="retirer()" [disabled]="occupe()">
+          <mat-icon>delete_outline</mat-icon> Retirer
+        </button>
+      </div>
+    </div>
+  </ng-container>
+
+  <p class="rgl__ok" *ngIf="message()" role="status">{{ message() }}</p>
+  <p class="rgl__err" *ngIf="erreur()" role="alert">{{ erreur() }}</p>
+</section>
