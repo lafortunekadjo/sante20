@@ -13,7 +13,7 @@ import { MatchService } from '../../../../core/services/match.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PresenceService } from '../../../../core/services/presence.service';
 import { AjoutEvenement, ModifEvenement, EvenementMatch, EvenementMatchService, LiveMatch, TypeEvenementMatch } from '../../../../core/services/evenement-match.service';
-import { Match } from '../../../../core/models/match.model';
+import { Match, nomsAmical, groupeCreateurDe } from '../../../../core/models/match.model';
 import { Presence } from '../../../../core/models/presence.model';
 import { ConfirmationDialogComponent } from '../../../../shared/components/confirmation-dialog/confirmation-dialog.component';
 import { FicheMatchService } from '../../../../core/services/fiche-match.service';
@@ -112,8 +112,9 @@ export class MatchDirectComponent implements OnInit, OnDestroy {
     const m = this.match();
     if (!m) return null;
     const mien = this.auth.getGroupe();
-    if (m.groupe?.id != null && mien != null && Number(m.groupe.id) !== Number(mien))
-      return 'Match créé par ' + (m.groupe.nom || 'l\x27autre groupe') + ' : tu suis les événements en lecture. Ton côté de la feuille (tes joueurs) se gère depuis la feuille du match amical.';
+    const createur = groupeCreateurDe(m);
+    if (createur?.id != null && mien != null && Number(createur.id) !== Number(mien))
+      return 'Match créé par ' + (createur.nom || 'l\x27autre groupe') + ' : tu suis les événements en lecture. Ton côté de la feuille (tes joueurs) se gère depuis la feuille du match amical.';
     if (m.evenementsVerrouilles)
       return 'Ce match amical est validé par les deux équipes : les événements ne se modifient plus. Les joueurs (présences, notes) restent modifiables.';
     return null;
@@ -285,9 +286,7 @@ export class MatchDirectComponent implements OnInit, OnDestroy {
   private nomsEquipes(m: Match): [string, string] {
     switch (m.typeMatch) {
       case 'AMICAL': {
-        const local = (m.groupe as any)?.abreviation || (m.groupe as any)?.nom || 'Locale';
-        const adverse = m.groupeAdverse ? (m.groupeAdverse.abreviation || m.groupeAdverse.nom) : (m.nomAdversaireManuel || 'Adverse');
-        return [local, adverse];
+        return nomsAmical(m);
       }
       case 'ANNIVERSAIRE': return ['Équipe Fêtés', 'Équipe Adverses'];
       default: return [m.equipe1?.nom || 'Équipe 1', m.equipe2?.nom || 'Équipe 2'];

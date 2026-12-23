@@ -10,7 +10,7 @@ import { ClassementEquipes } from '../../../../core/models/stats.model';
 import { forkJoin, Observable, BehaviorSubject, of, Subject, lastValueFrom } from 'rxjs';
 import { catchError, finalize, map, switchMap, tap, takeUntil } from 'rxjs/operators';
 import { Evenement } from '../../../../core/models/evenement.model';
-import { Match, TypeMatch, getScores } from '../../../../core/models/match.model';
+import { Match, TypeMatch, getScores, groupeCreateurDe } from '../../../../core/models/match.model';
 import { Contribution, ContributionIndividuelle } from '../../../../core/models/contribution.model';
 import { Membre } from '../../../../core/models/membre.model';
 import { Presence } from '../../../../core/models/presence.model';
@@ -537,7 +537,7 @@ shouldTruncate(content: string): boolean {
 
       case 'AMICAL':
         // Équipe 1 = le groupe qui a créé le match (pas forcément le nôtre : un amical créé par l'adversaire figure aussi ici)
-        const localeName = match.groupe?.abreviation || match.groupe?.nom ||
+        const localeName = groupeCreateurDe(match)?.abreviation || groupeCreateurDe(match)?.nom ||
                            this.groupeActif?.abreviation || this.groupeActif?.nom || 'Locale';
                            
         let adversaireName = 'Adverse';

@@ -15,6 +15,8 @@ export const CATEGORIES_MATCH: CategorieMatch[] = ['CHAMPIONNAT', 'SEANCE', 'DUE
 export interface Match {
   id: number;
   groupe: Groupe;
+  /** Groupe qui a créé la feuille, en version légère : le serveur ne sérialise pas `groupe`. Utiliser groupeCreateurDe(match). */
+  groupeCreateur?: { id: number; nom: string; abreviation?: string | null };
   typeMatch: TypeMatch;
   /** Catégorie du match (celle choisie, sinon celle par défaut calculée par le serveur) ; '' = par défaut. */
   categorie?: CategorieMatch | '';
@@ -119,6 +121,11 @@ export interface MatchDisplay extends Match {
 
 // ===== Helper functions =====
 
+/** Le groupe qui a créé le match (équipe 1 d'un amical) : `groupe` s'il est présent, sinon la version légère du serveur. */
+export function groupeCreateurDe(match: Match): { id?: number | null; nom?: string | null; abreviation?: string | null } | undefined {
+  return (match as any)?.groupe ?? match?.groupeCreateur;
+}
+
 export function getMatchTitle(match: Match): string {
   switch (match.typeMatch) {
     case 'INTERNE':
@@ -126,10 +133,8 @@ export function getMatchTitle(match: Match): string {
       return `${match.equipe1?.nom || 'Équipe 1'} vs ${match.equipe2?.nom || 'Équipe 2'}`;
     
     case 'AMICAL':
-      if (match.groupeAdverse) {
-        return `${match.groupe.nom} vs ${match.groupeAdverse.nom}`;
-      }
-      return `${match.groupe.nom} vs ${match.nomAdversaireManuel || 'Adversaire'}`;
+      // noms complets dans le titre (équipe 1 = le groupe créateur)
+      return `${groupeCreateurDe(match)?.nom || 'Locale'} vs ${match.groupeAdverse?.nom || match.nomAdversaireManuel || 'Adversaire'}`;
     
     case 'ANNIVERSAIRE':
       const fetes = match.membresAnniversaire?.map(m => m.prenom).join(', ') || '';
@@ -166,7 +171,7 @@ export function getEquipeNames(match: Match): [string, string] {
  * @param repli nom à utiliser si le match ne porte pas son groupe (ex. le groupe actif)
  */
 export function nomsAmical(match: Match, repli?: { abreviation?: string | null; nom?: string | null } | null): [string, string] {
-  const createur: any = match.groupe ?? repli;
+  const createur: any = groupeCreateurDe(match) ?? repli;
   const adverse: any = match.groupeAdverse;
   return [
     createur?.abreviation || createur?.nom || 'Locale',

@@ -9,7 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatMenuModule } from '@angular/material/menu';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../../environment';
-import { Match, TypeMatch, getScores } from '../../../../core/models/match.model';
+import { Match, TypeMatch, getScores, groupeCreateurDe } from '../../../../core/models/match.model';
 import { Groupe } from '../../../../core/models/groupe.model';
 import { of } from 'rxjs';
 import { PresenceService } from '../../../../core/services/presence.service';
@@ -508,7 +508,8 @@ loadMatchDetails(match: any): void {
         match.equipe2?.nom || (match as any).equipe2Nom || this.translate.instant('calendar.teams.team2')
       ];
     case 'AMICAL':
-      const local = match.groupe?.abreviation || match.groupe?.nom || this.data.groupeActif?.abreviation || this.data.groupeActif?.nom || this.translate.instant('calendar.teams.we');   // équipe 1 = le groupe qui a créé le match
+      const createur = groupeCreateurDe(match);
+      const local = createur?.abreviation || createur?.nom || this.data.groupeActif?.abreviation || this.data.groupeActif?.nom || this.translate.instant('calendar.teams.we');   // équipe 1 = le groupe qui a créé le match
       let adv = this.translate.instant('calendar.teams.opponent');
       if (match.groupeAdverse) {
         adv = match.groupeAdverse.abreviation || match.groupeAdverse.nom;

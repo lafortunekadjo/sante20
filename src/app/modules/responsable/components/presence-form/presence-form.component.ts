@@ -33,7 +33,7 @@ import { PresenceService } from '../../../../core/services/presence.service';
 import { GroupeService } from '../../../../core/services/groupe.service';
 import { MembreService } from '../../../../core/services/membre.service';
 import { AuthService } from '../../../../core/services/auth.service';
-import { Match } from '../../../../core/models/match.model';
+import { Match, groupeCreateurDe } from '../../../../core/models/match.model';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas'
 import { MatchImageService } from '../../../../core/services/match-image.service';
@@ -824,7 +824,7 @@ get equipe2Players(): Presence[] {
       case 'AMICAL':
         // L'équipe 1 est toujours le groupe qui a créé la feuille (jamais « le groupe actif » : si l'adversaire ouvre le match,
         // le nom de l'équipe 2 s'affichait deux fois)
-        const createur = match.groupe ?? this.groupeActif;
+        const createur = groupeCreateurDe(match) ?? this.groupeActif;
         const localeName = createur?.abreviation || createur?.nom || 'Locale';
         let adversaireName = 'Adverse';
         
@@ -847,8 +847,9 @@ get equipe2Players(): Presence[] {
   /** Amical entre deux groupes de la plateforme, créé par l'autre groupe : nous en sommes l'adversaire. */
   private estAmicalCreeParUnAutreGroupe(match: Match): boolean {
     const mien = this.groupeActif?.id;
-    return match.typeMatch === 'AMICAL' && mien != null && match.groupe?.id != null && match.groupeAdverse?.id != null
-      && Number(match.groupe.id) !== Number(mien) && Number(match.groupeAdverse.id) === Number(mien);
+    const createur = groupeCreateurDe(match);
+    return match.typeMatch === 'AMICAL' && mien != null && createur?.id != null && match.groupeAdverse?.id != null
+      && Number(createur.id) !== Number(mien) && Number(match.groupeAdverse.id) === Number(mien);
   }
 
   needsTeamSelection(): boolean {

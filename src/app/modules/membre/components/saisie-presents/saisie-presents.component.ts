@@ -1,4 +1,5 @@
 import { Component, DoCheck, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { nomsAmical } from '../../../../core/models/match.model';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -283,9 +284,7 @@ export class SaisiePresentsComponent implements OnInit, DoCheck, OnDestroy {
 
   private nomsEquipes(m: any): [string, string] {
     if (m.typeMatch === 'AMICAL') {
-      const local = m.groupe?.abreviation || m.groupe?.nom || 'Locale';
-      const adverse = m.groupeAdverse ? (m.groupeAdverse.abreviation || m.groupeAdverse.nom) : (m.nomAdversaireManuel || 'Adverse');
-      return [local, adverse];
+      return nomsAmical(m);
     }
     if (m.typeMatch === 'ANNIVERSAIRE') return ['Équipe Fêtés', 'Équipe Adverses'];
     return [m.equipe1?.nom || 'Équipe 1', m.equipe2?.nom || 'Équipe 2'];

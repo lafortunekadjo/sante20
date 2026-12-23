@@ -14,7 +14,7 @@ import { MatInputModule } from '@angular/material/input';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subject } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
-import { Match, getScores } from '../../../../core/models/match.model';
+import { Match, getScores, groupeCreateurDe } from '../../../../core/models/match.model';
 import { Groupe } from '../../../../core/models/groupe.model';
 import { PresenceService } from '../../../../core/services/presence.service';
 import { GeneralService } from '../../../../core/services/general.service';
@@ -521,7 +521,8 @@ ngOnInit(): void {
   /** Amical créé par un autre groupe contre le nôtre : nous sommes l'équipe 2 de la feuille. */
   private estAmicalAdverse(match: Match): boolean {
     const mien = this.authService.getGroupe();
-    return match.typeMatch === 'AMICAL' && mien != null && match.groupe?.id != null && Number(match.groupe.id) !== Number(mien)
+    const createur = groupeCreateurDe(match);
+    return match.typeMatch === 'AMICAL' && mien != null && createur?.id != null && Number(createur.id) !== Number(mien)
       && match.groupeAdverse?.id != null && Number(match.groupeAdverse.id) === Number(mien);
   }
 
