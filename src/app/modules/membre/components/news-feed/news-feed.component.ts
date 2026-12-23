@@ -10,7 +10,7 @@ import { ClassementEquipes } from '../../../../core/models/stats.model';
 import { forkJoin, Observable, BehaviorSubject, of, Subject, lastValueFrom } from 'rxjs';
 import { catchError, finalize, map, switchMap, tap, takeUntil } from 'rxjs/operators';
 import { Evenement } from '../../../../core/models/evenement.model';
-import { Match, TypeMatch } from '../../../../core/models/match.model';
+import { Match, TypeMatch, getScores } from '../../../../core/models/match.model';
 import { Contribution, ContributionIndividuelle } from '../../../../core/models/contribution.model';
 import { Membre } from '../../../../core/models/membre.model';
 import { Presence } from '../../../../core/models/presence.model';
@@ -536,10 +536,9 @@ shouldTruncate(content: string): boolean {
         return [team1, team2];
 
       case 'AMICAL':
-        // Nom de ton groupe (Équipe locale)
-        const localeName = this.groupeActif?.abreviation || 
-                           this.groupeActif?.nom || 
-                           'Locale';
+        // Équipe 1 = le groupe qui a créé le match (pas forcément le nôtre : un amical créé par l'adversaire figure aussi ici)
+        const localeName = match.groupe?.abreviation || match.groupe?.nom ||
+                           this.groupeActif?.abreviation || this.groupeActif?.nom || 'Locale';
                            
         let adversaireName = 'Adverse';
         
@@ -898,9 +897,8 @@ getStaticMembreName(membreObj: any): string {
   // ===== MÉTHODE: Calcul du score =====
 
   getScore(match: Match): string {
-    let team1Score = match.scoreEquipe1;
-    let team2Score = match.scoreEquipe2;
-    return `${team1Score} - ${team2Score}`;
+    const [team1Score, team2Score] = getScores(match);   // même règle que les autres listes
+    return `${team1Score ?? 0} - ${team2Score ?? 0}`;
   }
 
   // ===== MÉTHODE: Liste des buteurs =====

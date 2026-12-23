@@ -150,15 +150,43 @@ export function getEquipeNames(match: Match): [string, string] {
       ];
     
     case 'AMICAL':
-      return [
-        match.groupe.abreviation || match.groupe.nom || 'Locale',
-        match.groupeAdverse?.abreviation || match.nomAdversaireManuel || 'Adverse'
-      ];
-    
+      return nomsAmical(match);
+
     case 'ANNIVERSAIRE':
       return ['Équipe Fêtés', 'Équipe Adverses'];
-    
+
     default:
       return ['Équipe 1', 'Équipe 2'];
   }
+}
+
+/**
+ * Noms des deux équipes d'un amical, toujours dans l'ordre de la feuille : équipe 1 = le groupe qui l'a créée, équipe 2 =
+ * son adversaire. Jamais « le groupe de la personne qui regarde » : quand l'adversaire ouvre le match, son nom s'affichait deux fois.
+ * @param repli nom à utiliser si le match ne porte pas son groupe (ex. le groupe actif)
+ */
+export function nomsAmical(match: Match, repli?: { abreviation?: string | null; nom?: string | null } | null): [string, string] {
+  const createur: any = match.groupe ?? repli;
+  const adverse: any = match.groupeAdverse;
+  return [
+    createur?.abreviation || createur?.nom || 'Locale',
+    adverse ? (adverse.abreviation || adverse.nom || adverse.libelle || 'Adverse')
+            : (match.nomAdversaireManuel || (match as any).adversaire || 'Adverse')
+  ];
+}
+
+/**
+ * Score affiché d'un match, un seul calcul pour toutes les listes.
+ * Dans un amical, le score de l'adversaire existe sous deux formes : `scoreAdversaire` (saisi à la main, ou total de ses
+ * buteurs) et `scoreEquipe2` (recalculé depuis les joueurs listés, buts contre son camp compris). L'une peut valoir 0 ou
+ * rester vide pendant que l'autre est renseignée : on retient la plus grande (comme le fait le serveur pour les rapports).
+ */
+export function getScores(match: Match): [number | null, number | null] {
+  const s1 = match.scoreEquipe1 ?? null;
+  const e2 = match.scoreEquipe2 ?? null;
+  const adv = match.scoreAdversaire ?? null;
+  if (match.typeMatch === 'AMICAL') {
+    return [s1, e2 == null && adv == null ? null : Math.max(e2 ?? 0, adv ?? 0)];
+  }
+  return [s1, e2 ?? adv];
 }

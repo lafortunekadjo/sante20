@@ -9,7 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatMenuModule } from '@angular/material/menu';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../../environment';
-import { Match, TypeMatch } from '../../../../core/models/match.model';
+import { Match, TypeMatch, getScores } from '../../../../core/models/match.model';
 import { Groupe } from '../../../../core/models/groupe.model';
 import { of } from 'rxjs';
 import { PresenceService } from '../../../../core/services/presence.service';
@@ -327,8 +327,8 @@ loadMatchDetails(match: any): void {
     map((presences: any[]) => {
       const isPlayed = this.isMatchPlayed(match);
       
-      let scoreLocal = match.scoreEquipe1 ?? 0;
-      let scoreAdverse = match.scoreEquipe2 ?? match.scoreAdversaire ?? 0;
+      let scoreLocal = getScores(match)[0] ?? 0;
+      let scoreAdverse = getScores(match)[1] ?? 0;
 
       // Map des buteurs stockant l'objet membre pour pouvoir le formater plus tard
       const buteursMap = new Map<string, { membre: any, nomOccasionnel: string, nomAffiche: string, nomAbrege: string, buts: number; penalti: number; butsContreSonCamp: number; total: number }>();
@@ -508,7 +508,7 @@ loadMatchDetails(match: any): void {
         match.equipe2?.nom || (match as any).equipe2Nom || this.translate.instant('calendar.teams.team2')
       ];
     case 'AMICAL':
-      const local = this.data.groupeActif?.abreviation || this.data.groupeActif?.nom || this.translate.instant('calendar.teams.we');
+      const local = match.groupe?.abreviation || match.groupe?.nom || this.data.groupeActif?.abreviation || this.data.groupeActif?.nom || this.translate.instant('calendar.teams.we');   // équipe 1 = le groupe qui a créé le match
       let adv = this.translate.instant('calendar.teams.opponent');
       if (match.groupeAdverse) {
         adv = match.groupeAdverse.abreviation || match.groupeAdverse.nom;
@@ -532,11 +532,9 @@ loadMatchDetails(match: any): void {
 }
 
   // ── Affichage : équipes visibles sans cliquer ──────────────
-  /** Scores (équipe 1, équipe 2) ; pour un amical, l'adversaire vient d'abord de scoreAdversaire. */
+  /** Scores (équipe 1, équipe 2) : la règle commune à toutes les listes (voir getScores). */
   private scoresMatch(m: Match): [number | null | undefined, number | null | undefined] {
-    const adv = m.typeMatch === 'AMICAL'
-      ? (m.scoreAdversaire ?? m.scoreEquipe2) : (m.scoreEquipe2 ?? m.scoreAdversaire);
-    return [m.scoreEquipe1, adv];
+    return getScores(m);
   }
 
   private heure(m: Match): string { return m.heureMatch ? m.heureMatch.slice(0, 5) : ''; }

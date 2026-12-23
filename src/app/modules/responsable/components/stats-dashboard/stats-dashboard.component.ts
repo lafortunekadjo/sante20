@@ -14,7 +14,7 @@ import { MatInputModule } from '@angular/material/input';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subject } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
-import { Match } from '../../../../core/models/match.model';
+import { Match, getScores } from '../../../../core/models/match.model';
 import { Groupe } from '../../../../core/models/groupe.model';
 import { PresenceService } from '../../../../core/services/presence.service';
 import { GeneralService } from '../../../../core/services/general.service';
@@ -526,8 +526,7 @@ ngOnInit(): void {
   }
 
   private getMatchResult(match: Match): 'W' | 'L' | 'N' {
-    let s1 = match.scoreEquipe1 ?? match.scoreAdversaire ?? 0;
-    let s2 = match.scoreEquipe2 ?? match.scoreAdversaire ?? 0;
+    let [s1, s2] = getScores(match).map(v => v ?? 0);   // même règle que les listes de matchs
     if (this.estAmicalAdverse(match)) [s1, s2] = [s2, s1];   // le point de vue est celui de notre équipe
     if (s1 === s2) return 'N'; return s1 > s2 ? 'W' : 'L';
   }

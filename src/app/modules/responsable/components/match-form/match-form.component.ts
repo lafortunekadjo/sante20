@@ -13,7 +13,7 @@ import { Router, RouterModule } from '@angular/router';
 import { forkJoin, Subject, of } from 'rxjs';
 import { takeUntil, catchError } from 'rxjs/operators';
 import { Groupe } from '../../../../core/models/groupe.model';
-import { Match, TypeMatch, SourceAdversaire, CATEGORIES_MATCH } from '../../../../core/models/match.model';
+import { Match, TypeMatch, SourceAdversaire, CATEGORIES_MATCH, nomsAmical, getScores } from '../../../../core/models/match.model';
 import { Presence } from '../../../../core/models/presence.model';
 import { Sanction } from '../../../../core/models/sanction.model';
 import { AmicalAdverse, MatchService } from '../../../../core/services/match.service';
@@ -617,6 +617,9 @@ openPosterDialog(match: Match) {
 }
   // ============ NOMS DES ÉQUIPES ============
 
+  /** Score affiché (équipe 1, équipe 2) : la même règle partout, voir getScores. */
+  scoresDe(match: Match): [number | null, number | null] { return getScores(match); }
+
   getEquipeNames(match: any): [string, string] {
     if (!match || !match.typeMatch) return ['Équipe 1', 'Équipe 2'];
 
@@ -629,16 +632,8 @@ openPosterDialog(match: Match) {
         ];
 
       case 'AMICAL':
-        const localeName = this.groupes?.abreviation || this.groupes?.nom || 'Locale';
-        let adversaireName = 'Adverse';
-        
-        if (match.groupeAdverse) {
-          adversaireName = match.groupeAdverse.abreviation || match.groupeAdverse.nom;
-        } else if (match.nomAdversaireManuel) {
-          adversaireName = match.nomAdversaireManuel;
-        }
-        
-        return [localeName, adversaireName];
+        // équipe 1 = le groupe qui a créé le match (pas forcément le nôtre : un amical créé par l'adversaire figure aussi dans la liste)
+        return nomsAmical(match, this.groupes);
 
       case 'ANNIVERSAIRE':
         return [
