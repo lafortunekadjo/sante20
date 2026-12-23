@@ -17,8 +17,8 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
-import { ActivatedRoute, RouterModule } from '@angular/router';
-import { catchError, forkJoin, switchMap, throwError, of } from 'rxjs';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { catchError, forkJoin, switchMap, throwError, of, EMPTY } from 'rxjs';
 
 import { Membre } from '../../../../core/models/membre.model';
 import { Presence } from '../../../../core/models/presence.model';
@@ -155,6 +155,7 @@ selectedImageFormat: 'full' | 'story' | 'square' = 'full';
     private membreService: MembreService,
     private authService: AuthService,
     private route: ActivatedRoute,
+    private router: Router,
     private snackBar: MatSnackBar,
     private cdr: ChangeDetectorRef,
     private matchImageService: MatchImageService
@@ -648,9 +649,15 @@ get equipe2Players(): Presence[] {
         ]);
       }),
       switchMap(([match, presences, allMembres]) => {
+        // Amical créé par un AUTRE groupe contre le nôtre : la feuille est la sienne (équipe 1 = lui). Ce groupe-ci gère son
+        // côté (équipe 2, ses joueurs) depuis l'écran « amical », comme prévu ; l'ouvrir ici mélangeait les deux équipes.
+        if (this.estAmicalCreeParUnAutreGroupe(match)) {
+          this.router.navigate(['/responsable/amical', match.id], { replaceUrl: true });
+          return EMPTY;
+        }
         this.match = match;
         this.membres = allMembres;
-        
+
         this.equipeNames = this.getEquipeNamesFromMatch(match);
         
         // Si match amical avec groupe adverse, charger ses membres
@@ -815,7 +822,10 @@ get equipe2Players(): Presence[] {
         ];
 
       case 'AMICAL':
-        const localeName = this.groupeActif?.abreviation || this.groupeActif?.nom || 'Locale';
+        // L'équipe 1 est toujours le groupe qui a créé la feuille (jamais « le groupe actif » : si l'adversaire ouvre le match,
+        // le nom de l'équipe 2 s'affichait deux fois)
+        const createur = match.groupe ?? this.groupeActif;
+        const localeName = createur?.abreviation || createur?.nom || 'Locale';
         let adversaireName = 'Adverse';
         
         if (match.groupeAdverse) {
@@ -832,6 +842,13 @@ get equipe2Players(): Presence[] {
       default:
         return ['Équipe 1', 'Équipe 2'];
     }
+  }
+
+  /** Amical entre deux groupes de la plateforme, créé par l'autre groupe : nous en sommes l'adversaire. */
+  private estAmicalCreeParUnAutreGroupe(match: Match): boolean {
+    const mien = this.groupeActif?.id;
+    return match.typeMatch === 'AMICAL' && mien != null && match.groupe?.id != null && match.groupeAdverse?.id != null
+      && Number(match.groupe.id) !== Number(mien) && Number(match.groupeAdverse.id) === Number(mien);
   }
 
   needsTeamSelection(): boolean {
