@@ -278,6 +278,7 @@ ngOnInit(): void {
     .subscribe({
       next: (matchsDuGroupe: Match[]) => {
         // On alimente le signal avec les données de l'API
+        // Y compris les amicaux que d'autres groupes ont créés contre ce groupe : c'est aussi son match
         this.allMatches.set(matchsDuGroupe || []);
         
         // On continue la logique existante de calcul des présences
@@ -346,7 +347,7 @@ ngOnInit(): void {
     matches.forEach(match => {
       const presences = presencesByMatch[match.id] || [];
       presences.forEach(p => {
-        if (!p.membre?.id) return;
+        if (!p.membre?.id || !this.estDeNotreGroupe(p)) return;
         const id = p.membre.id;
         if (!membresMap.has(id)) {
           membresMap.set(id, {
@@ -510,9 +511,24 @@ ngOnInit(): void {
            match.scoreEquipe1 != null || match.scoreEquipe2 != null || match.scoreAdversaire != null;
   }
 
+  /** Un joueur d'un autre groupe (adversaire d'un amical entre deux groupes) compte pour son groupe, pas pour celui-ci. */
+  private estDeNotreGroupe(p: any): boolean {
+    const gid = p.membre?.groupeId;
+    const mien = this.authService.getGroupe();
+    return gid == null || mien == null || Number(gid) === Number(mien);
+  }
+
+  /** Amical créé par un autre groupe contre le nôtre : nous sommes l'équipe 2 de la feuille. */
+  private estAmicalAdverse(match: Match): boolean {
+    const mien = this.authService.getGroupe();
+    return match.typeMatch === 'AMICAL' && mien != null && match.groupe?.id != null && Number(match.groupe.id) !== Number(mien)
+      && match.groupeAdverse?.id != null && Number(match.groupeAdverse.id) === Number(mien);
+  }
+
   private getMatchResult(match: Match): 'W' | 'L' | 'N' {
-    const s1 = match.scoreEquipe1 ?? match.scoreAdversaire ?? 0;
-    const s2 = match.scoreEquipe2 ?? match.scoreAdversaire ?? 0;
+    let s1 = match.scoreEquipe1 ?? match.scoreAdversaire ?? 0;
+    let s2 = match.scoreEquipe2 ?? match.scoreAdversaire ?? 0;
+    if (this.estAmicalAdverse(match)) [s1, s2] = [s2, s1];   // le point de vue est celui de notre équipe
     if (s1 === s2) return 'N'; return s1 > s2 ? 'W' : 'L';
   }
 

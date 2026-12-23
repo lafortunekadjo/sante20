@@ -10,6 +10,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 
 import { MatchService } from '../../../../core/services/match.service';
+import { AuthService } from '../../../../core/services/auth.service';
 import { PresenceService } from '../../../../core/services/presence.service';
 import { AjoutEvenement, ModifEvenement, EvenementMatch, EvenementMatchService, LiveMatch, TypeEvenementMatch } from '../../../../core/services/evenement-match.service';
 import { Match } from '../../../../core/models/match.model';
@@ -81,6 +82,7 @@ export class MatchDirectComponent implements OnInit, OnDestroy {
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);
   private fiches = inject(FicheMatchService);
+  private auth = inject(AuthService);
 
   /** Mode scribe : un membre saisit la feuille ; à la fin il l'envoie au responsable (au lieu de la terminer). */
   readonly scribe = signal(false);
@@ -104,6 +106,19 @@ export class MatchDirectComponent implements OnInit, OnDestroy {
 
   equipe = (n: 1 | 2) => this.joueurs().filter(j => j.position === n);
   aDesJoueurs = computed(() => this.joueurs().length > 0);
+
+  /** Pourquoi on ne peut que lire ce match : amical créé par l'autre groupe, ou événements verrouillés après la double validation. */
+  motifLectureSeule = computed<string | null>(() => {
+    const m = this.match();
+    if (!m) return null;
+    const mien = this.auth.getGroupe();
+    if (m.groupe?.id != null && mien != null && Number(m.groupe.id) !== Number(mien))
+      return 'Match créé par ' + (m.groupe.nom || 'l\x27autre groupe') + ' : tu suis les événements en lecture. Ton côté de la feuille (tes joueurs) se gère depuis la feuille du match amical.';
+    if (m.evenementsVerrouilles)
+      return 'Ce match amical est validé par les deux équipes : les événements ne se modifient plus. Les joueurs (présences, notes) restent modifiables.';
+    return null;
+  });
+  lectureSeule = computed(() => this.motifLectureSeule() !== null);
 
   /** Une équipe sans joueur sur la feuille est une équipe extérieure : ses buts s'enregistrent sans buteur. */
   sansFiche = (n: 1 | 2) => this.equipe(n).length === 0;
@@ -150,7 +165,7 @@ export class MatchDirectComponent implements OnInit, OnDestroy {
         this.live.set(live);
         if (live.miTemps && this.chrono().etat === 'avant') this.modifierChrono({ etat: 'mitemps' });
         this.chargement.set(false);
-        if (!live.evenements.length) this.amorcer();
+        if (!live.evenements.length && !this.lectureSeule()) this.amorcer();
       },
       error: () => { this.chargement.set(false); this.alerter(this.translate.instant('direct.loadError')); }
     });
@@ -183,7 +198,7 @@ export class MatchDirectComponent implements OnInit, OnDestroy {
   edition = signal<Edition | null>(null);
 
   ouvrirEdition(e: EvenementMatch): void {
-    if (this.envoi()) return;   // la mi-temps se corrige aussi (sa minute)
+    if (this.envoi() || this.lectureSeule()) return;   // la mi-temps se corrige aussi (sa minute)
     this.recherche = '';
     this.edition.set({
       e, minute: e.minute, effacerMinute: false,

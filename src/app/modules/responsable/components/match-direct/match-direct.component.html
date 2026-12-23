@@ -20,11 +20,12 @@
       </div>
     </header>
 
+    <p class="lecture-seule" *ngIf="motifLectureSeule() as motif" role="status"><mat-icon>lock</mat-icon> {{ motif }}</p>
     <app-fiche-statut *ngIf="scribe()" [matchId]="matchId"></app-fiche-statut>
     <a class="btn-secondaire" *ngIf="scribe() && aDesJoueurs()" [routerLink]="['/membre/saisie', matchId, 'presents']" style="display:block;text-align:center;margin:6px 0;font-size:13px">Modifier les joueurs présents</a>
 
     <!-- ── Aucun joueur : il faut d'abord pointer les présences ── -->
-    <section class="vide" *ngIf="!aDesJoueurs()">
+    <section class="vide" *ngIf="!aDesJoueurs() && !lectureSeule()">
       <mat-icon>how_to_reg</mat-icon>
       <p>{{ 'direct.needPresences' | translate }}</p>
       <a class="btn-primary" [routerLink]="scribe() ? ['/membre/saisie', matchId, 'presents'] : ['/responsable/presences', matchId]">{{ 'direct.goPresences' | translate }}</a>
@@ -33,7 +34,7 @@
     <ng-container *ngIf="aDesJoueurs() || sansFiche(1) || sansFiche(2)">
 
       <!-- ── Chrono ── -->
-      <section class="chrono">
+      <section class="chrono" *ngIf="!lectureSeule()">
         <ng-container [ngSwitch]="chrono().etat">
           <ng-container *ngSwitchCase="'avant'">
             <button class="chrono__btn chrono__btn--principal" (click)="coupEnvoi()"><mat-icon>play_arrow</mat-icon>{{ 'direct.kickOff' | translate }}</button>
@@ -61,7 +62,7 @@
       </section>
 
       <!-- ── Deux gros boutons « But » ── -->
-      <section class="buts">
+      <section class="buts" *ngIf="!lectureSeule()">
         <button class="but but--1" (click)="ouvrir('BUT', 1)">
           <span class="but__ballon">⚽</span>
           <span class="but__texte">{{ 'direct.goal' | translate }}</span>
@@ -75,7 +76,7 @@
       </section>
 
       <!-- ── Autres événements ── -->
-      <section class="autres">
+      <section class="autres" *ngIf="!lectureSeule()">
         <button class="autre" (click)="ouvrir('PENALTI_RATE', 1)">❌ {{ 'direct.types.PENALTI_RATE' | translate }}</button>
         <button class="autre" (click)="ouvrir('CARTON_JAUNE', 1)">🟨 {{ 'direct.types.CARTON_JAUNE' | translate }}</button>
         <button class="autre" (click)="ouvrir('CARTON_ROUGE', 1)">🟥 {{ 'direct.types.CARTON_ROUGE' | translate }}</button>
@@ -87,18 +88,18 @@
         <p class="chrono-liste__vide" *ngIf="!live()?.evenements?.length">{{ 'direct.noEvents' | translate }}</p>
         <article class="evt" *ngFor="let e of live()?.evenements"
                  [class.evt--mitemps]="e.type === 'MI_TEMPS'" [class.evt--eq2]="e.equipePosition === 2"
-                 [class.evt--modifiable]="true" (click)="ouvrirEdition(e)">
+                 [class.evt--modifiable]="!lectureSeule()" (click)="ouvrirEdition(e)">
           <span class="evt__minute">{{ e.minute != null ? e.minute + "'" : '—' }}</span>
           <span class="evt__icone">{{ icone(e.type) }}</span>
           <span class="evt__texte">
             {{ resume(e) }}
             <small *ngIf="e.type !== 'MI_TEMPS'">{{ nomEquipe(e.equipePosition) }}<ng-container *ngIf="e.minute == null"> · sans minute, touche pour préciser</ng-container></small>
           </span>
-          <button class="evt__suppr" (click)="$event.stopPropagation(); confirmerSuppression(e)" [attr.aria-label]="'direct.delete' | translate"><mat-icon>delete_outline</mat-icon></button>
+          <button class="evt__suppr" *ngIf="!lectureSeule()" (click)="$event.stopPropagation(); confirmerSuppression(e)" [attr.aria-label]="'direct.delete' | translate"><mat-icon>delete_outline</mat-icon></button>
         </article>
       </section>
 
-      <div class="terminer">
+      <div class="terminer" *ngIf="!lectureSeule()">
         <button class="btn-primary terminer__btn" *ngIf="!scribe()" (click)="terminer()"><mat-icon>flag</mat-icon>{{ 'direct.finish' | translate }}</button>
         <button class="btn-primary terminer__btn" *ngIf="scribe()" (click)="envoyerAuResponsable()"><mat-icon>send</mat-icon>Envoyer au responsable</button>
         <p>{{ 'direct.finishHelp' | translate }}</p>

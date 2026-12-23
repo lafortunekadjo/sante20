@@ -606,9 +606,11 @@ shouldTruncate(content: string): boolean {
   private filterAndSortRecentMatches(matches: Match[], allPresences: Presence[], today: Date): Match[] {
     const playedMatchIds = new Set<number>();
     
+    // Un match est « joué » quand des joueurs ont joué ET qu'il a un rapporteur (l'arbitre est facultatif)
     for (const p of allPresences) {
-      if (p.aJoue === true && p.match?.id && p.match.arbitrePrincipal || p.match.arbitrePrincipalNomOccasionnel) {
-        playedMatchIds.add(p.match.id);
+      const match: any = p.match;
+      if (p.aJoue === true && match?.id && (match.rapporteur || (match.rapporteurNomOccasionnel ?? '').toString().trim())) {
+        playedMatchIds.add(match.id);
       }
     }
 

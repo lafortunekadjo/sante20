@@ -30,6 +30,8 @@ export interface Match {
   // ===== ADVERSAIRE EXTERNE (AMICAL) =====
   sourceAdversaire?: SourceAdversaire;
   groupeAdverse?: Groupe;           // Si adversaire = groupe existant
+  /** Amical entre deux groupes validé par les deux équipes : ses événements ne se modifient plus (les joueurs, si). */
+  evenementsVerrouilles?: boolean;
   nomAdversaireManuel?: string;     // Si adversaire saisi manuellement
   invitationId?: number;            // Si adversaire via invitation
   
