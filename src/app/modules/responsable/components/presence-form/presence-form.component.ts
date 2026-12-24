@@ -1582,11 +1582,31 @@ private assignDefaultTeams(): void {
         this.isLoading = false;
         if (this.match) { this.match.matchNonJoue = this.matchNonJoue; this.match.motifNonJoue = journee.motifNonJoue; }
         this.showSnackbar(this.matchNonJoue ? 'Journée enregistrée (match non joué)' : 'Présences enregistrées !', 'success');
+        // Le serveur recalcule le score depuis les buteurs : on relit le match pour que l'en-tête affiche tout de suite le bon
+        // score (il restait à 0 – 0 jusqu'au rechargement de la page).
+        // L'en-tête calcule le score depuis les lignes de la feuille : on les relit aussi (statistiques recalculées par le serveur).
+        forkJoin({
+          match: this.matchService.getMatch(matchId).pipe(catchError(() => of(null))),
+          presences: this.presenceService.getPresencesByMatchId(matchId).pipe(catchError(() => of(null)))
+        }).subscribe(({ match: m, presences }) => {
+          if (m && this.match) {
+            this.match.scoreEquipe1 = m.scoreEquipe1;
+            this.match.scoreEquipe2 = m.scoreEquipe2;
+            this.match.scoreAdversaire = m.scoreAdversaire;
+            this.match.matchNonJoue = m.matchNonJoue;
+          }
+          if (presences) {
+            this.dataSource.data = this.avecOfficiels(presences)
+              .map(p => ({ ...p, present: true, roleArbitre: p.roleArbitre ?? this.roleArbitreDe(p) }));
+          }
+          this.refreshView();
+        });
       },
       error: (err) => {
         console.error('Erreur sauvegarde:', err);
         this.isLoading = false;
-        this.showSnackbar('Erreur lors de l\'enregistrement', 'error');
+        // le serveur explique parfois pourquoi (ex. amical verrouillé) : on le montre au lieu d'un message générique
+        this.showSnackbar(err?.error?.message || 'Erreur lors de l\'enregistrement', 'error');
       }
     });
   }

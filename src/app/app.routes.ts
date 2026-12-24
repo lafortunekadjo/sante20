@@ -824,6 +824,11 @@ export const routes: Routes = [
             path: 'amical/:matchId',
             loadComponent: () => import('./modules/responsable/components/amical-cote/amical-cote.component').then(m => m.AmicalCoteComponent)
           },
+          // Notifications du groupe (le menu Communication pointe ici ; la page existe aussi sous /notifications)
+          {
+            path: 'notifications',
+            component: NotificationsPageComponent
+          },
           // Association sportive du 2-0 : cartes d'adhésion, niveaux, sponsors, QG
           {
             path: 'association',

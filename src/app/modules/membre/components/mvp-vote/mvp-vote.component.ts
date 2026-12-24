@@ -84,7 +84,14 @@ export class MvpVoteComponent implements OnInit {
 
   voter(nomine: { membreId: number; prenom: string; nom: string; photoUrl: string | null }): void {
     const d = this.detail();
-    if (!d || !this.peutVoterPour(nomine.membreId)) return;
+    if (!d) return;
+    if (!this.peutVoterPour(nomine.membreId)) {
+      // Avant, ce toucher ne faisait rien, sans un mot : on dit pourquoi on ne peut pas voter.
+      const cle = d.mesChoix.includes(nomine.membreId) ? 'mvpVote.votedMsg'
+        : d.scrutin.aVote ? 'mvpVote.votedMsg' : 'mvpVote.notEligibleMsg';
+      this.snackBar.open(this.translate.instant(cle), 'OK', { duration: 4000 });
+      return;
+    }
 
     const sheetRef = this.bottomSheet.open(VoteActionSheetComponent, {
       data: { player: nomine, scrutinId: d.scrutin.id, titre: d.scrutin.titre, commentaire: d.regles.commentaire }

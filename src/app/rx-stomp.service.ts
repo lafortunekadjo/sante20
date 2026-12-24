@@ -14,8 +14,9 @@ import { map } from 'rxjs/operators';
 import { environment } from './environment';
 
 
-// Import SockJS - Assure-toi d'avoir installé: npm install sockjs-client @types/sockjs-client
-declare var SockJS: any;
+// SockJS est importé comme module (les autres services font pareil) : avec « declare var SockJS », il fallait un
+// <script> global qui n'existe pas, d'où « ReferenceError: SockJS is not defined » à chaque connexion websocket.
+import SockJS from 'sockjs-client';
 
 @Injectable({
   providedIn: 'root'

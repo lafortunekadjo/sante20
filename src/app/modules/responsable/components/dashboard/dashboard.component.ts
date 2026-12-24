@@ -109,6 +109,12 @@ type FilterMode = 'season' | 'dateRange' | 'year';
 })
 export class RDashboardComponent implements OnInit, OnDestroy {
 
+  /** « vs Vert » pour un adversaire ; « Bleu vs Vert » (match interne) reste tel quel : pas de second « vs ». */
+  libelleAdversaire(opponent: string | null | undefined): string {
+    const o = (opponent ?? '').trim();
+    return /\bvs\b/i.test(o) ? o : 'vs ' + o;
+  }
+
   private destroy$ = new Subject<void>();
 
   // États

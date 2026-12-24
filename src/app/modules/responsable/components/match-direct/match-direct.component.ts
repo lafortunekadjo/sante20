@@ -409,7 +409,10 @@ export class MatchDirectComponent implements OnInit, OnDestroy {
   typesProposes(): TypeEvenementMatch[] {
     const s = this.saisie();
     if (!s) return [];
-    const tous: TypeEvenementMatch[] = [...TYPES_BUT, ...TYPES_AUTRES];
+    // Un carton ne propose que les cartons (avant : But, But sur coup franc, Penalti manqué… sous « Carton jaune »)
+    const tous: TypeEvenementMatch[] = s.type === 'CARTON_JAUNE' || s.type === 'CARTON_ROUGE'
+      ? ['CARTON_JAUNE', 'CARTON_ROUGE']
+      : [...TYPES_BUT, 'PENALTI_RATE'];
     return this.sansFiche(s.equipe) ? tous.filter(t => ['BUT', 'COUP_FRANC_MARQUE', 'PENALTI_MARQUE', 'PENALTI_RATE'].includes(t)) : tous;
   }
 

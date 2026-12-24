@@ -6,6 +6,8 @@ import {
   CibleReglement, ReglementApiService, ReglementInfo, VisibiliteDocument
 } from '../../../core/services/reglement-api.service';
 
+interface Visibilite { cle: VisibiliteDocument; texte: string; aide: string; }
+
 /**
  * Règlement (PDF) d'un 2-0 ou d'une compétition. Pour tout le monde : un bouton « Voir le règlement » quand on a le droit
  * de le lire. Pour ceux qui gèrent : dépôt, remplacement, choix de la visibilité et retrait.
@@ -34,15 +36,26 @@ export class ReglementDocComponent implements OnChanges {
   message = signal<string | null>(null);
   erreur = signal<string | null>(null);
 
-  get visibilites(): { cle: VisibiliteDocument; texte: string; aide: string }[] {
-    const inscrits = this.cible === 'competition';
-    return [
-      { cle: 'PUBLIC', texte: 'Tout le monde', aide: 'Lisible même sans compte (page publique).' },
-      { cle: 'MEMBRES', texte: inscrits ? 'Les inscrits' : 'Les membres du 2-0', aide: inscrits
-          ? 'Équipe d\'organisation et membres des 2-0 inscrits.' : 'Seulement les membres de ce 2-0.' },
-      { cle: 'RESPONSABLES', texte: 'Les responsables', aide: 'Seulement ceux qui gèrent.' }
-    ];
+  /**
+   * Listes FIXES (une par type de cible) : un getter qui recréait la liste à chaque cycle d'affichage faisait reconstruire les
+   * boutons radio à chaque fois, et la page des responsables se figeait dans une boucle d'affichage.
+   */
+  private static readonly VISIBILITES_GROUPE: Visibilite[] = [
+    { cle: 'PUBLIC', texte: 'Tout le monde', aide: 'Lisible même sans compte (page publique).' },
+    { cle: 'MEMBRES', texte: 'Les membres du 2-0', aide: 'Seulement les membres de ce 2-0.' },
+    { cle: 'RESPONSABLES', texte: 'Les responsables', aide: 'Seulement ceux qui gèrent.' }
+  ];
+  private static readonly VISIBILITES_COMPETITION: Visibilite[] = [
+    { cle: 'PUBLIC', texte: 'Tout le monde', aide: 'Lisible même sans compte (page publique).' },
+    { cle: 'MEMBRES', texte: 'Les inscrits', aide: 'Équipe d\'organisation et membres des 2-0 inscrits.' },
+    { cle: 'RESPONSABLES', texte: 'Les responsables', aide: 'Seulement ceux qui gèrent.' }
+  ];
+
+  get visibilites(): Visibilite[] {
+    return this.cible === 'competition' ? ReglementDocComponent.VISIBILITES_COMPETITION : ReglementDocComponent.VISIBILITES_GROUPE;
   }
+
+  trackCle(_: number, v: Visibilite): VisibiliteDocument { return v.cle; }
 
   ngOnChanges(): void { this.charger(); }
 

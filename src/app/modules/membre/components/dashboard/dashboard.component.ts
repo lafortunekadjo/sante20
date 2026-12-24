@@ -721,6 +721,14 @@ private loadMouvements(): void {
   }
 
   /**
+   * Le mois le plus récent de la liste (valeurs « AAAA-MM »), quel que soit l'ordre dans lequel le serveur les renvoie : prendre
+   * « le dernier élément » ouvrait le Palmarès sur avril 2026 en décembre quand la liste arrive du plus récent au plus ancien.
+   */
+  private moisLePlusRecent(mois: { value: string }[]): string {
+    return mois.reduce((a, b) => (b.value > a.value ? b : a)).value;
+  }
+
+  /**
    * Filtre les mois de l'année courante (fallback)
    */
   private filterCurrentYearMonths(): any[] {
@@ -747,7 +755,7 @@ private loadMouvements(): void {
           
           const filteredMonths = this.getFilteredAvailableMonths();
           if (filteredMonths.length > 0) {
-            this.selectedMonth = filteredMonths[filteredMonths.length - 1].value;
+            this.selectedMonth = this.moisLePlusRecent(filteredMonths);
             this.monthFilterForm.patchValue({ selectedMonth: this.selectedMonth });
             this.loadMonthlyStats(this.selectedMonth);
           } else {
@@ -840,7 +848,7 @@ private loadMouvements(): void {
 
           const filteredMonths = this.getFilteredAvailableMonths();
           if (filteredMonths.length > 0) {
-            this.selectedMonth = filteredMonths[filteredMonths.length - 1].value;
+            this.selectedMonth = this.moisLePlusRecent(filteredMonths);
             this.monthFilterForm.patchValue({ selectedMonth: this.selectedMonth });
             this.loadMonthlyStats(this.selectedMonth);
           }

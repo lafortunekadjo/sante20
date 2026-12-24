@@ -346,6 +346,15 @@ export class NavbarComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Rôle montré dans le badge du profil. Un responsable a aussi le rôle MEMBRE : l'affichage prenait celui-ci et écrivait
+   * « Membre ». Le responsable du groupe actif s'affiche « Responsable ».
+   */
+  libelleRoleAffiche(): string {
+    if (this.authService.isResponsable()) return this.getRoleDisplayName('RESPONSABLE');
+    return this.selectedRole ? this.getRoleDisplayName(this.selectedRole) : '';
+  }
+
   getRoleDisplayName(role: string): string {
     switch (role) {
       case 'ADMIN':

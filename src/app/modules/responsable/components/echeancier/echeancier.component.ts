@@ -321,9 +321,15 @@ export class EcheancierComponent implements OnInit, OnDestroy {
     return labels[statut] || statut;
   }
 
+  /** Avancement de 0 à 100 % : un versement supérieur au montant attendu n'affiche plus « Payé 300 % » (voir getTropPercu). */
   getProgressPercentage(echeance: Echeance): number {
-    if (echeance.montantAttendu === 0) return 100;
-    return (echeance.montantPaye / echeance.montantAttendu) * 100;
+    if (!echeance.montantAttendu) return 100;
+    return Math.min(100, (echeance.montantPaye / echeance.montantAttendu) * 100);
+  }
+
+  /** Montant versé au-delà de ce que l'échéance attendait (le serveur le place sur la dernière échéance ouverte). */
+  getTropPercu(echeance: Echeance): number {
+    return Math.max(0, (echeance.montantPaye || 0) - (echeance.montantAttendu || 0));
   }
 
   formatMontant(montant: number | undefined): string {

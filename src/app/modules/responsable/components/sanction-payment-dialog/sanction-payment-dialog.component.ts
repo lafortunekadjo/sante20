@@ -53,7 +53,7 @@ export interface PaymentDialogData {
         </div>
         <div class="header-text">
           <h2>Enregistrer un paiement</h2>
-          <p>Paiement pour {{ data.sanction.membre}} {{ data.sanction.membre }}</p>
+          <p>Paiement pour {{ nomMembre }}</p>
         </div>
         <button mat-icon-button (click)="onCancel()" class="close-btn">
           <mat-icon>close</mat-icon>
@@ -431,6 +431,13 @@ export interface PaymentDialogData {
   `]
 })
 export class SanctionPaymentDialogComponent implements OnInit {
+  /** Nom du membre sanctionné : `membre` est un objet (prénom, nom), pas un texte (d'où « [object Object] »). */
+  get nomMembre(): string {
+    const m: any = (this.data?.sanction as any)?.membre;
+    if (!m) return '';
+    return typeof m === 'string' ? m : ((m.prenom ?? '') + ' ' + (m.nom ?? '')).trim();
+  }
+
   paymentForm: FormGroup;
   isLoading = false;
   errorMessage: string | null = null;

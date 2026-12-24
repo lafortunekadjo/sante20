@@ -965,7 +965,8 @@ openPosterDialog(match: Match) {
             this.loadDataForSelectedExercice();
           },
           error: (err) => {
-            this.showSnackbar('Erreur lors de la modification du match', 'error');
+            // le serveur dit pourquoi (ex. score d'un amical validé par les deux équipes) : on le montre
+            this.showSnackbar(err?.error?.message || 'Erreur lors de la modification du match', 'error');
           }
         });
       }

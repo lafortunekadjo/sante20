@@ -43,7 +43,7 @@ interface ResumeAnnonces {
     </section>
   `,
   styles: [`
-    .ra { margin: 12px 0; border-radius: 14px; border: 1px solid var(--border-color, rgba(128,128,128,.3)); background: var(--background-secondary, #f8fafc); }
+    .ra { margin: 12px 0; color: var(--text-primary, #0f172a); border-radius: 14px; border: 1px solid var(--border-color, rgba(128,128,128,.3)); background: var(--background-secondary, #f8fafc); }
     .ra-tete { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 14px; text-align: left; font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
     .ra-tete span { flex: 1; font-size: 13.5px; } .ra-fleche { opacity: .6; } .ra-rouge { color: #b91c1c; }
     .ra-corps { padding: 0 14px 12px; display: grid; gap: 8px; }

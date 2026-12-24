@@ -19,7 +19,7 @@ const TAILLE_MAX = 10 * 1024 * 1024;
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, MatIconModule],
   template: `
-    <main class="ad" [style.--c]="offre()?.couleur || '#1d4ed8'">
+    <div class="ad" [style.--c]="offre()?.couleur || '#1d4ed8'">
       <p class="ad__etat" *ngIf="chargement()">Chargement…</p>
       <div class="ad__etat" *ngIf="introuvable()">
         <mat-icon>search_off</mat-icon>
@@ -117,7 +117,7 @@ const TAILLE_MAX = 10 * 1024 * 1024;
           </form>
         </ng-container>
       </ng-container>
-    </main>
+    </div>
   `,
   styles: [`
     :host { display: block; height: 100vh; height: 100dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #f1f5f9; color: #1e293b; }
