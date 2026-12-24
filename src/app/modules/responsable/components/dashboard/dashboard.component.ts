@@ -109,6 +109,23 @@ type FilterMode = 'season' | 'dateRange' | 'year';
 })
 export class RDashboardComponent implements OnInit, OnDestroy {
 
+  /**
+   * Liste de démarrage d'un nouveau groupe : inviter ses joueurs, créer un premier match, saisir le score. Chaque étape se coche
+   * toute seule d'après les chiffres du groupe, et la carte disparaît quand les trois sont faites.
+   */
+  etapesDemarrage(): { fait: boolean; titre: string; aide: string; lien: string[] }[] {
+    const membres = this.stats?.memberCount || 0;
+    const matchsJoues = this.stats?.totalMatches || 0;
+    const matchsAVenir = this.stats?.upcomingMatches?.length || 0;
+    return [
+      { fait: membres >= 5, titre: 'Invite tes joueurs', aide: 'Partage ton lien sur WhatsApp : 5 joueurs ou plus.', lien: ['/responsable/invitations'] },
+      { fait: matchsJoues > 0 || matchsAVenir > 0, titre: 'Crée ton premier match', aide: 'Date, lieu, équipes : en quelques secondes.', lien: ['/responsable/matchs'] },
+      { fait: matchsJoues > 0, titre: 'Saisis le score', aide: 'Après le match : score, buteurs, joueurs présents.', lien: ['/responsable/matchs'] }
+    ];
+  }
+  etapesFaites(): number { return this.etapesDemarrage().filter(e => e.fait).length; }
+  demarrageTermine(): boolean { return this.etapesFaites() === 3; }
+
   /** « vs Vert » pour un adversaire ; « Bleu vs Vert » (match interne) reste tel quel : pas de second « vs ». */
   libelleAdversaire(opponent: string | null | undefined): string {
     const o = (opponent ?? '').trim();

@@ -2,7 +2,7 @@ import { t } from '../i18n/traduire';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, Injector, inject } from '@angular/core';
 import { WebPushService } from './web-push.service';
-import { Observable, tap, switchMap, throwError, catchError, map, forkJoin, of, BehaviorSubject, first } from 'rxjs';
+import { Observable, tap, switchMap, throwError, catchError, map, forkJoin, of, BehaviorSubject, first, shareReplay } from 'rxjs';
 import { environment } from '../../environment';
 import { JwtHelperService } from '@auth0/angular-jwt';
 import { User } from '../models/user';
@@ -1066,6 +1066,20 @@ updateGroupeId(newId: number): void {
  * Appelé une fois au login et mis en cache dans localStorage.
  */
 getMesGroupes(): Observable<MonGroupeDTO[]> {
+  // Cette requête partait 4 fois par page (menu, gardes, composants) : les appels groupés dans les 4 secondes partagent la même
+  // réponse. La clé suit le groupe actif et le jeton : un autre compte ou un autre groupe relance la requête.
+  const cle = (localStorage.getItem(this.GROUPE_ID_KEY) ?? '') + '|' + (this.getToken() ?? '').slice(-12);
+  if (this.mesGroupesEnCours && this.mesGroupesEnCours.cle === cle && Date.now() - this.mesGroupesEnCours.le < 4000) {
+    return this.mesGroupesEnCours.obs;
+  }
+  const obs = this.chargerMesGroupes().pipe(shareReplay(1));
+  this.mesGroupesEnCours = { cle, le: Date.now(), obs };
+  return obs;
+}
+
+private mesGroupesEnCours: { cle: string; le: number; obs: Observable<MonGroupeDTO[]> } | null = null;
+
+private chargerMesGroupes(): Observable<MonGroupeDTO[]> {
   return this.http.get<MonGroupeDTO[]>(
     `${environment.apiUrl}/groupes/mes-groupes`
   ).pipe(

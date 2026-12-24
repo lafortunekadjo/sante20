@@ -292,6 +292,6 @@ export class TabAwardsComponent implements OnInit {
   }
 
   nomComplet(j: StatIndividuelleDTO): string {
-    return `${j.prenom ?? ''} ${j.nom}`.trim();
+    return `${j.nom} ${j.prenom ?? ''}`.trim();
   }
 }

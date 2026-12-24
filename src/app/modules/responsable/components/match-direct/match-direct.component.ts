@@ -296,7 +296,7 @@ export class MatchDirectComponent implements OnInit, OnDestroy {
   private versJoueurs(liste: Presence[]): Joueur[] {
     return liste.filter(p => p.aJoue).map(p => {
       const membre = p.membre;
-      const nom = membre ? `${membre.prenom ?? ''} ${membre.nom ?? ''}`.trim() : (p.nomOccasionnel ?? '?');
+      const nom = membre ? `${membre.nom ?? ''} ${membre.prenom ?? ''}`.trim() : (p.nomOccasionnel ?? '?');
       return {
         cle: membre ? 'm' + membre.id : 'o' + p.nomOccasionnel,
         membreId: membre?.id ?? null, nom, nomOccasionnel: membre ? null : (p.nomOccasionnel ?? null),

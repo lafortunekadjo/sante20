@@ -859,7 +859,7 @@ private calculateStats(presences: any[], membres: any[]): void {
     .sort((a, b) => b.total - a.total || nomComplet(a.membre, true).localeCompare(nomComplet(b.membre, true), 'fr')); // total (buts + pen), puis nom
   this.topScorers = this.avecEgalites(tousButeurs, 5, s => s.total);
   this.exportButeurs = tousButeurs.slice(0, 30)
-    .map((s, i) => ({ rang: i + 1, nom: `${s.membre.prenom ?? ''} ${s.membre.nom ?? ''}`.trim(), valeur: String(s.buts) }));
+    .map((s, i) => ({ rang: i + 1, nom: `${s.membre.nom ?? ''} ${s.membre.prenom ?? ''}`.trim(), valeur: String(s.buts) }));
 
   // Top Passeurs (inchangé)
   const tousPasseurs = Array.from(passerMap.entries())
@@ -868,7 +868,7 @@ private calculateStats(presences: any[], membres: any[]): void {
     .sort((a, b) => b.passes - a.passes || nomComplet(a.membre, true).localeCompare(nomComplet(b.membre, true), 'fr'));
   this.topPassers = this.avecEgalites(tousPasseurs, 5, p => p.passes);
   this.exportPasseurs = tousPasseurs.slice(0, 30)
-    .map((p, i) => ({ rang: i + 1, nom: `${p.membre.prenom ?? ''} ${p.membre.nom ?? ''}`.trim(), valeur: String(p.passes) }));
+    .map((p, i) => ({ rang: i + 1, nom: `${p.membre.nom ?? ''} ${p.membre.prenom ?? ''}`.trim(), valeur: String(p.passes) }));
 }
 
 private preloadMedia(url: string, token: string): Observable<any> {
@@ -971,7 +971,7 @@ getHommeDuMatch(match: Match): string {
 
   private getDisplayName(p: any): string {
   if (p.nomOccasionnel) return p.nomOccasionnel;
-  if (p.membre) return `${p.membre.prenom || ''} ${p.membre.nom || ''}`.trim();
+  if (p.membre) return `${p.membre.nom || ''} ${p.membre.prenom || ''}`.trim();
   return 'Joueur inconnu';
 }
 

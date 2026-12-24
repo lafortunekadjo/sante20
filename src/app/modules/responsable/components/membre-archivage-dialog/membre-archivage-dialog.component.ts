@@ -52,7 +52,7 @@ export class MembreArchivageDialogComponent implements OnInit {
   ) {}
 
   get nom(): string {
-    return `${this.data.membre.prenom ?? ''} ${this.data.membre.nom ?? ''}`.trim();
+    return `${this.data.membre.nom ?? ''} ${this.data.membre.prenom ?? ''}`.trim();
   }
 
   ngOnInit(): void {

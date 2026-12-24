@@ -367,7 +367,7 @@ export class AssociationAdminComponent implements OnInit {
   }
 
   supprimerAdherent(a: AdherentDTO): void {
-    if (!confirm(`Supprimer ${a.prenom ?? ''} ${a.nom} ?`)) return;
+    if (!confirm(`Supprimer ${a.nom} ${a.prenom ?? ''} ?`)) return;
     this.api.supprimerAdherent(this.g, a.id).subscribe({
       next: () => { this.fermerAdherent(); this.rafraichir(); },
       error: e => this.erreurForm.set(this.msg(e, 'Suppression impossible.'))

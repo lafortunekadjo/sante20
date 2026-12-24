@@ -168,7 +168,7 @@ export class VotesGestionComponent implements OnInit {
     if (!groupeId) return;
     this.membres.getMembresByGroupeId(groupeId).subscribe({
       next: liste => this.membresGroupe.set(
-        liste.map(m => ({ id: m.id, nom: `${m.prenom ?? ''} ${m.nom ?? ''}`.trim() }))
+        liste.map(m => ({ id: m.id, nom: `${m.nom ?? ''} ${m.prenom ?? ''}`.trim() }))
              .sort((a, b) => a.nom.localeCompare(b.nom))
       ),
       error: err => this.afficherErreur(err)

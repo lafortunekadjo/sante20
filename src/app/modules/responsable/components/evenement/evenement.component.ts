@@ -142,7 +142,7 @@ export class EvenementComponent implements OnInit, OnDestroy {
   pourcent(v: number, total: number): number { return total > 0 ? Math.min(100, Math.round((v / total) * 100)) : 0; }
   nomMembre(id: number | null | undefined): string {
     const m = this.membres.find(x => x.id === id);
-    return m ? `${m.prenom ?? ''} ${m.nom ?? ''}`.trim() : '';
+    return m ? `${m.nom ?? ''} ${m.prenom ?? ''}`.trim() : '';
   }
 
   // ── Formulaire ────────────────────────────────────────────

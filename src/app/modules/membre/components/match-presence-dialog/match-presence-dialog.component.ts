@@ -224,7 +224,7 @@ hasSpecificOfficials(): boolean {
       return presence.nomOccasionnel;
     }
     if (presence.membre) {
-      return `${presence.membre.prenom || ''} ${presence.membre.nom || ''}`.trim();
+      return `${presence.membre.nom || ''} ${presence.membre.prenom || ''}`.trim();
     }
     return 'Joueur inconnu';
   }

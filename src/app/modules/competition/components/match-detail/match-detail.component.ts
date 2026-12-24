@@ -728,11 +728,11 @@ private compoToOptions(
       joueurPrenom:      sel?.prenom,
       passeurId:         passeur?.membreId,
       passeurNom:        passeur
-        ? `${passeur.prenom ?? ''} ${passeur.nom}`.trim()
+        ? `${passeur.nom} ${passeur.prenom ?? ''}`.trim()
         : undefined,
       joueurSortantId:   sortant?.membreId,
       joueurSortantNom:  sortant
-        ? `${sortant.prenom ?? ''} ${sortant.nom}`.trim()
+        ? `${sortant.nom} ${sortant.prenom ?? ''}`.trim()
         : undefined,
     };
 

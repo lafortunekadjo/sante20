@@ -32,8 +32,8 @@ function borner(texte: string): string {
   return texte.length > 50 ? texte.slice(0, 50) : texte;
 }
 
-/** Nom d'une personne : « Prénom Nom », sans « null » ni espace en trop quand une des deux parties manque. */
-export function nomComplet(p: { prenom?: string | null; nom?: string | null } | null | undefined, nomEnPremier = false): string {
+/** Nom d'une personne : « Nom Prénom » (l'ordre choisi partout dans l'application), sans « null » ni espace en trop quand une des deux parties manque. */
+export function nomComplet(p: { prenom?: string | null; nom?: string | null } | null | undefined, nomEnPremier = true): string {
   const prenom = (p?.prenom ?? '').toString().trim();
   const nom = (p?.nom ?? '').toString().trim();
   return (nomEnPremier ? [nom, prenom] : [prenom, nom]).filter(Boolean).join(' ');

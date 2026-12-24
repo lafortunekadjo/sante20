@@ -163,7 +163,7 @@ export class OfficielsComponent implements OnInit {
 
   // ── Supprimer ─────────────────────────────────────────────
   supprimer(o: OfficielDTO): void {
-    if (!confirm(`Retirer ${o.prenom ?? ''} ${o.nom} ?`)) return;
+    if (!confirm(`Retirer ${o.nom} ${o.prenom ?? ''} ?`)) return;
     this.api.supprimerOfficiel(this.competition.id, o.id).subscribe({
       next: () => this.charger()
     });

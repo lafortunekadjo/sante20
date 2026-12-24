@@ -149,6 +149,6 @@ export class CompositionEquipeComponent implements OnChanges {
     });
   }
 
-  nomComplet(l: LigneCompo): string { return `${l.prenom ?? ''} ${l.nom ?? ''}`.trim(); }
+  nomComplet(l: LigneCompo): string { return `${l.nom ?? ''} ${l.prenom ?? ''}`.trim(); }
   abrege(poste: string | null): string { return (poste ?? '').slice(0, 3).toUpperCase(); }
 }

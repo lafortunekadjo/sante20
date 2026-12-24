@@ -125,7 +125,7 @@ export class HomeComponent implements OnInit {
   /** « 12 » reste « 12 », 137 devient « 130+ », 2 480 devient « 2400+ » : un ordre de grandeur honnête, jamais gonflé. */
   arrondi(n: number): string {
     if (n < 10) return String(n);
-    const pas = n < 100 ? 10 : n < 1000 ? 50 : 100;
+    const pas = n < 1000 ? 10 : 100;   // 176 groupes s'affichent « 170+ » (avant « 150+ », loin du compte d'Explorer)
     return Math.floor(n / pas) * pas + '+';
   }
 

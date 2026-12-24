@@ -84,6 +84,8 @@ export class PresenceFormComponent implements OnInit {
 
   dataSource = new MatTableDataSource<Presence>([]);
   isLoading = true;
+  /** Vrai pendant l'enregistrement : l'écran dit « Enregistrement en cours » et un second toucher est ignoré. */
+  isSaving = false;
   isGeneratingPdf = false;
   match: Match | null = null;
   groupeActif: Groupe | null = null;
@@ -1201,7 +1203,7 @@ get equipe2Players(): Presence[] {
 
   get absentsExcusesListe(): { nom: string; motif: string }[] {
     return this.membresNonPresents.filter(m => this.absencesExcusees.has(m.id!))
-      .map(m => ({ nom: `${m.prenom ?? ''} ${m.nom ?? ''}`.trim(), motif: this.absencesExcusees.get(m.id!) || '' }));
+      .map(m => ({ nom: `${m.nom ?? ''} ${m.prenom ?? ''}`.trim(), motif: this.absencesExcusees.get(m.id!) || '' }));
   }
 
   // ===== JOURNÉE (match non joué, absences excusées) =====
@@ -1219,7 +1221,7 @@ get equipe2Players(): Presence[] {
 
   get absentsFiltres(): Membre[] {
     const q = this.absentSearch.trim().toLowerCase();
-    return this.membresNonPresents.filter(m => !q || `${m.prenom ?? ''} ${m.nom ?? ''}`.toLowerCase().includes(q));
+    return this.membresNonPresents.filter(m => !q || `${m.nom ?? ''} ${m.prenom ?? ''}`.toLowerCase().includes(q));
   }
 
   get nbAbsentsExcuses(): number {
@@ -1556,12 +1558,14 @@ private assignDefaultTeams(): void {
   // ===== SAUVEGARDE =====
 
   savePresences(): void {
+    if (this.isSaving) return;   // enregistrement déjà en cours : pas de doublon si on touche deux fois
     if (!this.isPresenceValid()) {
       this.showSnackbar('Veuillez compléter les informations requises', 'error');
       return;
     }
 
     this.isLoading = true;
+    this.isSaving = true;
     const matchId = this.match!.id;
     const presencesToSave = this.dataSource.data.filter(p => p.present);
 
@@ -1580,6 +1584,7 @@ private assignDefaultTeams(): void {
     ).subscribe({
       next: () => {
         this.isLoading = false;
+        this.isSaving = false;
         if (this.match) { this.match.matchNonJoue = this.matchNonJoue; this.match.motifNonJoue = journee.motifNonJoue; }
         this.showSnackbar(this.matchNonJoue ? 'Journée enregistrée (match non joué)' : 'Présences enregistrées !', 'success');
         // Le serveur recalcule le score depuis les buteurs : on relit le match pour que l'en-tête affiche tout de suite le bon
@@ -1605,6 +1610,7 @@ private assignDefaultTeams(): void {
       error: (err) => {
         console.error('Erreur sauvegarde:', err);
         this.isLoading = false;
+        this.isSaving = false;
         // le serveur explique parfois pourquoi (ex. amical verrouillé) : on le montre au lieu d'un message générique
         this.showSnackbar(err?.error?.message || 'Erreur lors de l\'enregistrement', 'error');
       }

@@ -38,6 +38,19 @@
     <p>{{ 'dashboard.loading' | translate }}…</p>
   </div>
 
+  <!-- ══ DÉMARRAGE : 3 étapes, cochées toutes seules, tant qu'elles ne sont pas faites ══ -->
+  <section class="db-demarrage" *ngIf="!isLoading && !demarrageTermine()" aria-label="Pour bien démarrer">
+    <h2>Pour bien démarrer</h2>
+    <div class="db-demarrage-barre" role="progressbar" [attr.aria-valuenow]="etapesFaites()" aria-valuemin="0" aria-valuemax="3">
+      <div class="db-demarrage-fill" [style.width.%]="etapesFaites() / 3 * 100"></div>
+    </div>
+    <a class="db-etape" *ngFor="let e of etapesDemarrage(); let i = index" [routerLink]="e.lien" [class.fait]="e.fait">
+      <mat-icon>{{ e.fait ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+      <span><strong>{{ i + 1 }}. {{ e.titre }}</strong><small>{{ e.aide }}</small></span>
+      <mat-icon class="db-etape-fleche">chevron_right</mat-icon>
+    </a>
+  </section>
+
   <!-- ══ CONTENU ══════════════════════════════════════════ -->
   <div *ngIf="!isLoading" class="db-tabs-wrapper">
 

@@ -1038,11 +1038,15 @@ openPosterDialog(match: Match) {
     }
   }
 
+  /** Vrai pendant un enregistrement : l'écran dit « Enregistrement en cours » (et non « Chargement ») et on ne relance pas. */
+  isSaving = false;
+
   saveMatch() {
-    if (!this.isCreateFormValid()) return;
+    if (!this.isCreateFormValid() || this.isSaving) return;   // un second toucher pendant l'attente créait des doublons
 
     this.isLoading = true;
-    
+    this.isSaving = true;
+
     const payload: any = {
       typeMatch: this.newMatch.typeMatch,
       categorie: this.newMatch.categorie || null,
@@ -1086,6 +1090,7 @@ openPosterDialog(match: Match) {
     
     this.matchService.createMatch(payload).subscribe({
       next: () => {
+        this.isSaving = false;
         this.showSnackbar('Match créé avec succès', 'success');
         this.loadDataForSelectedExercice();
         this.toggleCreateRow();
@@ -1093,8 +1098,9 @@ openPosterDialog(match: Match) {
         this.setTab('list');
       },
       error: (err) => {
-  
-        this.showSnackbar('Erreur lors de la création du match', 'error');
+
+        this.showSnackbar(err?.error?.message || 'Erreur lors de la création du match', 'error');
+        this.isSaving = false;
         this.isLoading = false;
       }
     });
